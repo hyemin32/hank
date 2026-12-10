@@ -3,87 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>홈 · Hank</title>
+<title>Hank · 행정학과 선후배를 한 타래로</title>
+<meta name="description" content="행정학과 재학생과 졸업생을 실타래처럼 잇는 커리어 네트워킹 서비스">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
-<div class="wrap">
-<nav class="side" id="side" data-page="home"></nav>
-<main>
-<div id="top"></div>
-<section class="cols" style="align-items:flex-end;gap:32px">
-<div class="page-head" style="flex:1 1 420px">
-<div class="eyebrow">행정학과 선후배를 잇는 한 타래</div>
-<h1 style="font-size:44px">혜민님, 오늘은<br>어떤 선배와 이어질까요?</h1>
-<p>관심 직무를 고르면 그 길을 먼저 걸어간 선배를 찾아 드려요. 연락처 없이 질문하고, 답이 오면 실이 이어집니다.</p>
-</div>
-<div class="row-btns"><a class="btn" href="seniors.html">선배 찾기</a><a class="btn line" href="board.html#ask">질문 남기기</a></div>
-</section>
-<div class="thread-line" aria-hidden="true"><svg viewBox="0 0 1000 90" preserveAspectRatio="none"><path d="M0 60 C 160 60, 220 10, 380 24 S 560 86, 700 52 S 900 8, 1000 40" fill="none" stroke="#EE6A24" stroke-width="2.2" stroke-linecap="round"/></svg></div>
-<div class="cols">
-<div class="main-col">
-<section>
-<div class="sec-head"><h2>나와 이어질 선배</h2><span class="muted" style="font-size:14px">관심 직무 · 공기업</span><a class="more" href="seniors.html">전체 보기</a></div>
-<ul class="list">
-<li data-tags=""><div class="senior">
-<div class="avatar ">김</div>
-<div class="info"><div><span class="name">선배 A</span> <span class="meta">공기업 행정직 · 2019년 졸업</span></div><div class="meta">NCS 준비 · 인턴 경험 · 자기소개서</div></div>
-<div class="count">이어 준 실<b>12</b></div>
+<body class="landing">
 
-<a class="btn line sm" href="board.html#ask">질문하기</a>
-</div></li>
-<li data-tags=""><div class="senior">
-<div class="avatar wine">이</div>
-<div class="info"><div><span class="name">선배 B</span> <span class="meta">국가직 7급 행정 · 2017년 졸업</span></div><div class="meta">공부 순서 · 면접 · 공직 생활</div></div>
-<div class="count">이어 준 실<b>8</b></div>
+<header class="land-head">
+  <a class="brand" href="index.html"><img src="assets/logo.svg" alt="Hank 로고"><span>Hank</span></a>
+  <nav class="land-links">
+    <a href="home.html" id="go-home">둘러보기</a>
+    <a class="btn sm" href="#join">가입하기</a>
+  </nav>
+</header>
 
-<a class="btn line sm" href="board.html#ask">질문하기</a>
-</div></li>
-<li data-tags=""><div class="senior">
-<div class="avatar cocoa">박</div>
-<div class="info"><div><span class="name">선배 C</span> <span class="meta">병원행정 · 원무 · 2020년 졸업</span></div><div class="meta">병원 취업 · 자격증 · 직무 전환</div></div>
-<div class="count">이어 준 실<b>5</b></div>
+<!-- 페이지 전체를 지나가는 긴 실 (스크롤하면 그려져요) -->
+<svg class="story-thread" id="story-thread" aria-hidden="true"><path id="story-path" fill="none" stroke="#EE6A24" stroke-width="3" stroke-linecap="round"/></svg>
 
-<a class="btn line sm" href="board.html#ask">질문하기</a>
-</div></li>
-</ul>
-</section>
-<section>
-<div class="sec-head"><h2>질문 게시판</h2><a class="more" href="board.html">전체 보기</a></div>
-<ul class="list">
-<li><div class="q"><span class="tag">#공기업</span><div class="body"><a class="title" href="board.html">공기업 NCS는 몇 학년부터 준비하셨나요?</a><div class="sub">익명 · 2시간 전</div></div><span class="stat hot">선배 답변 3</span></div></li>
-<li><div class="q"><span class="tag">#국가직 7급</span><div class="body"><a class="title" href="board.html">국가직 7급 행정학 공부 순서가 궁금해요</a><div class="sub">3학년 · 어제</div></div><span class="stat">답변 1</span></div></li>
-<li><div class="q"><span class="tag">#병원행정</span><div class="body"><a class="title" href="board.html">병원행정으로 가려면 어떤 자격증이 도움이 되나요?</a><div class="sub">익명 · 방금</div></div><span class="stat">답변 기다리는 중</span></div></li>
-</ul>
-</section>
-</div>
-<aside>
-<section>
-<h2>진로 타래</h2>
-<ul class="list">
-<li class="yarn-row"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40"><defs><clipPath id="y1"><circle cx="18" cy="18" r="13"/></clipPath></defs><path d="M26 28 C 30 34, 36 34, 38 30" fill="none" stroke="#EE6A24" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="18" r="14" fill="#EE6A24"/><g clip-path="url(#y1)" fill="none" stroke="#FBF6EE" stroke-width="1.8" stroke-linecap="round"><path d="M4 12 C 12 7, 24 8, 32 15"/><path d="M4 18 C 12 13, 25 14, 32 21"/><path d="M5 24 C 13 19, 25 20, 31 27"/><path d="M22 4 C 16 12, 16 22, 20 32"/></g></svg><a href="threads.html#public">공기업 타래</a><span class="muted" style="font-size:13px">사례 6</span></li>
-<li class="yarn-row"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40"><defs><clipPath id="y2"><circle cx="18" cy="18" r="13"/></clipPath></defs><path d="M26 28 C 30 34, 36 34, 38 30" fill="none" stroke="#8C2F39" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="18" r="14" fill="#8C2F39"/><g clip-path="url(#y2)" fill="none" stroke="#FBF6EE" stroke-width="1.8" stroke-linecap="round"><path d="M4 12 C 12 7, 24 8, 32 15"/><path d="M4 18 C 12 13, 25 14, 32 21"/><path d="M5 24 C 13 19, 25 20, 31 27"/><path d="M22 4 C 16 12, 16 22, 20 32"/></g></svg><a href="threads.html#gov">국가직 7급 타래</a><span class="muted" style="font-size:13px">사례 4</span></li>
-<li class="yarn-row"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40"><defs><clipPath id="y3"><circle cx="18" cy="18" r="13"/></clipPath></defs><path d="M26 28 C 30 34, 36 34, 38 30" fill="none" stroke="#A8691A" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="18" r="14" fill="#A8691A"/><g clip-path="url(#y3)" fill="none" stroke="#FBF6EE" stroke-width="1.8" stroke-linecap="round"><path d="M4 12 C 12 7, 24 8, 32 15"/><path d="M4 18 C 12 13, 25 14, 32 21"/><path d="M5 24 C 13 19, 25 20, 31 27"/><path d="M22 4 C 16 12, 16 22, 20 32"/></g></svg><a href="threads.html#private">사기업 타래</a><span class="muted" style="font-size:13px">사례 3</span></li>
-<li class="yarn-row"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40"><defs><clipPath id="y4"><circle cx="18" cy="18" r="13"/></clipPath></defs><path d="M26 28 C 30 34, 36 34, 38 30" fill="none" stroke="#5C4636" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="18" r="14" fill="#5C4636"/><g clip-path="url(#y4)" fill="none" stroke="#FBF6EE" stroke-width="1.8" stroke-linecap="round"><path d="M4 12 C 12 7, 24 8, 32 15"/><path d="M4 18 C 12 13, 25 14, 32 21"/><path d="M5 24 C 13 19, 25 20, 31 27"/><path d="M22 4 C 16 12, 16 22, 20 32"/></g></svg><a href="threads.html#etc">병원행정·NGO 타래</a><span class="muted" style="font-size:13px">사례 2</span></li>
-</ul>
-</section>
-<section>
-<h2 style="margin-bottom:12px">많이 찾는 직무</h2>
-<div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px"><a href="seniors.html" style="color:#2E211A;text-decoration:none">#공기업</a><a href="seniors.html" style="color:#2E211A;text-decoration:none">#국가직 7급</a><a href="seniors.html" style="color:#2E211A;text-decoration:none">#지방직</a><a href="seniors.html" style="color:#2E211A;text-decoration:none">#사기업</a><a href="seniors.html" style="color:#2E211A;text-decoration:none">#병원행정</a><a href="seniors.html" style="color:#2E211A;text-decoration:none">#NGO</a></div>
-</section>
-<section class="box">
-<h3>선배라면, 실을 이어 주세요</h3>
-<p>프로필을 등록하면 후배가 연락처 없이 질문할 수 있어요.</p>
-<a href="profile.html#senior" style="font-size:14px;font-weight:700;text-decoration:none">프로필 등록하기 →</a>
-</section>
-</aside>
-</div>
-<p class="demo-note">지금 보이는 선배·질문은 모두 시연용 예시입니다.</p>
+<main class="land">
+
+  <!-- 1. 환영 -->
+  <section class="land-sec hero">
+    <div class="pill reveal">환영합니다</div>
+    <h1 class="reveal" style="--d:.1s">행정학과 선후배를<br><span class="accent">한 타래</span>로 잇다</h1>
+    <p class="reveal" style="--d:.25s">Hank는 우리 학과 재학생과 졸업생만 쓰는 진로 네트워크예요.<br>궁금한 길을 먼저 걸어간 선배와, 실 한 가닥으로 이어져 보세요.</p>
+    <div class="hero-logo reveal" style="--d:.4s">
+      <svg role="img" aria-label="한 실로 이어진 두 사람" viewBox="0 0 300 210"><defs><clipPath id="hb"><circle cx="252" cy="146" r="28"/></clipPath></defs><path class="draw" d="M238 168 C 204 192, 172 174, 150 140 C 126 104, 58 100, 56 140 C 54 180, 124 182, 150 140 C 172 104, 212 98, 232 122" fill="none" stroke="#EE6A24" stroke-width="9" stroke-linecap="round"/><path d="M51 150 C 44 110, 70 86, 100 86 C 130 86, 148 106, 158 128 C 140 112, 120 106, 100 107 C 76 108, 60 126, 60 150 Z" fill="#EE6A24"/><path d="M142 128 C 154 106, 174 86, 202 86 C 226 86, 240 100, 244 116 C 232 108, 220 106, 204 107 C 182 108, 164 120, 150 140 Z" fill="#F59A52"/><circle cx="99" cy="54" r="22" fill="#EE6A24"/><circle cx="201" cy="54" r="22" fill="#F59A52"/><circle cx="252" cy="146" r="30" fill="#EE6A24"/><g clip-path="url(#hb)" fill="none" stroke="#FFF4EA" stroke-width="3.6" stroke-linecap="round"><path d="M226 128 C 242 118, 266 122, 282 136"/><path d="M224 140 C 242 130, 268 134, 284 150"/><path d="M224 153 C 244 143, 268 147, 284 163"/><path d="M228 166 C 246 157, 266 160, 280 174"/><path d="M262 118 C 250 132, 248 152, 256 174"/></g></svg>
+    </div>
+    <div class="scroll-cue reveal" style="--d:.7s"><span>아래로 내려 보세요</span><svg aria-hidden="true" width="18" height="28" viewBox="0 0 18 28"><path d="M9 2 C 3 8, 15 12, 9 18 M4 21 L9 26 L14 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  </section>
+
+  <!-- 2. 고민 -->
+  <section class="land-sec knot" data-side="right">
+    <h2 class="reveal">선배에게 묻고 싶은 건 많은데,<br>연락처도, 아는 선배도 없었죠.</h2>
+    <div class="bubbles">
+      <span class="bubble reveal" style="--d:.1s">공기업 NCS는 언제부터 준비해요?</span>
+      <span class="bubble reveal alt" style="--d:.25s">7급 공부 순서가 궁금해요</span>
+      <span class="bubble reveal" style="--d:.4s">병원행정엔 어떤 자격증이 필요할까?</span>
+      <span class="bubble reveal alt" style="--d:.55s">행정학과에서 사기업도 갈 수 있나요?</span>
+      <span class="bubble reveal" style="--d:.7s">교환학생, 취업에 도움이 될까?</span>
+    </div>
+  </section>
+
+  <!-- 3. 실로 잇기 -->
+  <section class="land-sec knot" data-side="left">
+    <div class="eyebrow reveal">실로 잇기</div>
+    <h2 class="reveal" style="--d:.1s">겹치는 관심사만큼,<br>실이 이어져요</h2>
+    <p class="reveal" style="--d:.2s">관심 직무, 관심 분야, 자격증, 경력을 적으면<br>같은 길을 걸어간 선배와 자동으로 실이 이어져요. 겹칠수록 실이 늘어나요.</p>
+    <div class="match reveal" style="--d:.3s" id="match">
+      <div class="match-person"><span class="avatar" style="background:#8C2F39">털</span><b>털실초보</b><small>3학년 재학생</small></div>
+      <svg class="match-line" viewBox="0 0 400 140" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 70 C 70 10, 130 130, 200 70 S 330 10, 400 70" fill="none" stroke="#EE6A24" stroke-width="3" stroke-linecap="round"/>
+        <path d="M0 76 C 80 130, 140 20, 200 76 S 320 130, 400 76" fill="none" stroke="#B84A15" stroke-width="2" stroke-linecap="round"/>
+        <path d="M0 64 C 60 40, 150 100, 200 64 S 340 40, 400 64" fill="none" stroke="#8C2F39" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div class="match-person"><span class="avatar" style="background:#EE6A24">주</span><b>주황털실</b><small>공기업 행정직 선배</small></div>
+      <div class="match-tags"><span class="mini-tag pop-in" style="--d:.9s">공기업 행정직</span><span class="mini-tag pop-in" style="--d:1.05s">컴퓨터활용능력</span><span class="mini-tag pop-in" style="--d:1.2s">행정</span></div>
+    </div>
+  </section>
+
+  <!-- 4. 기능 -->
+  <section class="land-sec knot" data-side="right">
+    <div class="eyebrow reveal">Hank에서 할 수 있는 일</div>
+    <h2 class="reveal" style="--d:.1s">네 가닥의 실</h2>
+    <div class="feat-grid">
+      <article class="feat reveal" style="--d:.1s"><span class="feat-yarn" data-color="#EE6A24"></span><h3>진로 타래</h3><p>공기업, 공무원, 사기업, 병원·NGO까지. 선배들이 걸어온 길을 직무별 사례집으로 모았어요.</p></article>
+      <article class="feat reveal" style="--d:.25s"><span class="feat-yarn" data-color="#8C2F39"></span><h3>선배 찾기</h3><p>직무, 분야, 자격증, 경력 키워드로 나와 실이 이어진 선배를 찾아요.</p></article>
+      <article class="feat reveal" style="--d:.4s"><span class="feat-yarn" data-color="#A8691A"></span><h3>질문 게시판</h3><p>모두가 볼 수 있게 묻고, 여러 선배의 답을 한 번에 받아요.</p></article>
+      <article class="feat reveal" style="--d:.55s"><span class="feat-yarn" data-color="#5C4636"></span><h3>비공개 질문</h3><p>연락처 없이 선배 한 분에게만 조용히 물어봐요.</p></article>
+    </div>
+  </section>
+
+  <!-- 5. 7일 재배정 -->
+  <section class="land-sec knot" data-side="left">
+    <div class="eyebrow reveal">끊기지 않는 실</div>
+    <h2 class="reveal" style="--d:.1s">7일 동안 답이 없으면,<br>다른 선배에게 실이 다시 이어져요</h2>
+    <ol class="timeline reveal" style="--d:.2s">
+      <li class="pop-in" style="--d:.3s"><b>1일</b>비공개 질문을 보내요</li>
+      <li class="pop-in" style="--d:.55s"><b>3일</b>선배에게 한 번 더 알려요</li>
+      <li class="pop-in" style="--d:.8s"><b>7일</b>답이 없으면 진로국이 같은 분야 선배에게 넘겨요</li>
+    </ol>
+  </section>
+
+  <!-- 6. 안심 -->
+  <section class="land-sec knot" data-side="right">
+    <h2 class="reveal">안심하고 묻고 답하도록</h2>
+    <div class="safe-grid">
+      <div class="safe reveal" style="--d:.1s"><h3>서로는 닉네임으로</h3><p>학생끼리는 닉네임만 보여요. 이름과 연락처는 진로국과 교수님만 확인해요.</p></div>
+      <div class="safe reveal" style="--d:.25s"><h3>우리 학과만</h3><p>학번으로 학과 구성원인지 확인한 뒤에 쓸 수 있어요.</p></div>
+      <div class="safe reveal" style="--d:.4s"><h3>진로국이 지켜요</h3><p>부적절한 답변은 자동으로 진로국에 알려지고, 신고된 회원은 다시 가입할 수 없어요.</p></div>
+    </div>
+  </section>
+
+  <!-- 7. 가입 -->
+  <section class="land-sec join" id="join">
+    <div class="join-yarn reveal" aria-hidden="true"></div>
+    <h2 class="reveal" style="--d:.1s">실타래를 연결하러<br>가볼까요?</h2>
+    <p class="reveal" style="--d:.2s">나에게 맞는 쪽을 골라 주세요. 3분이면 끝나요.</p>
+    <div class="join-btns">
+      <a class="join-card reveal" style="--d:.3s" href="signup.html?type=student"><b>재학생으로 가입하기</b><span>궁금한 길을 먼저 간 선배를 만나요</span></a>
+      <a class="join-card wine reveal" style="--d:.45s" href="signup.html?type=alumni"><b>졸업생으로 가입하기</b><span>후배에게 내 경험을 실로 이어 줘요</span></a>
+    </div>
+    <a class="reveal" style="--d:.6s" href="home.html" id="already">이미 가입했어요 · 홈으로</a>
+  </section>
 </main>
-</div>
-<script src="assets/layout.js"></script>
+<footer class="land-foot">Hank · 행정학과 진로 네트워크 · 시연용 페이지예요</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/landing.js"></script>
 </body>
 </html>

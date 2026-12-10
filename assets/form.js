@@ -1,0 +1,122 @@
+/* =====================================================================
+   가입·프로필 입력 칸 그리기
+   data.js 의 PROFILE_SECTIONS 를 읽어서 칸을 만들어요. 가입 화면과 내 프로필이 같이 써요.
+   ===================================================================== */
+const HankForm = (() => {
+  const { esc } = Hank;
+
+  const sectionsFor = (type) => PROFILE_SECTIONS.filter((s) => !s.for || s.for === type);
+  const titleOf = (s, type) => (type === 'alumni' && s.titleAlumni) || s.title;
+  const descOf = (s, type) => (type === 'alumni' && s.descAlumni) || s.desc;
+
+  const chip = (v, on) => `<button type="button" class="chip" data-value="${esc(v)}" aria-pressed="${on ? 'true' : 'false'}">${esc(v)}</button>`;
+
+  function field(f, values) {
+    const v = values[f.key];
+    const lock = f.private ? '<span class="lock" title="진로국·교수님만 볼 수 있어요">비공개</span>' : '';
+    const req = f.required ? ' required' : '';
+    const label = f.label ? `<span class="field-label">${esc(f.label)}${f.required ? ' <em>*</em>' : ''}${lock}</span>` : '';
+    const hint = f.hint ? `<span class="note">${esc(f.hint)}</span>` : '';
+    switch (f.type) {
+      case 'select':
+        return `<label class="field" data-key="${f.key}" data-type="select">${label}<select${req}><option value="">골라 주세요</option>${f.options.map((o) => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>${hint}</label>`;
+      case 'chips': {
+        const sel = v || [];
+        const extra = sel.filter((x) => !f.options.includes(x));
+        return `<div class="field" data-key="${f.key}" data-type="chips"${f.required ? ' data-required="1"' : ''}>${label}
+          <div class="chips pick">${f.options.concat(extra).map((o) => chip(o, sel.includes(o))).join('')}</div>
+          ${f.custom ? `<div class="add-row"><input type="text" placeholder="목록에 없으면 직접 적고 추가" aria-label="직접 입력"><button type="button" class="btn sm line add-btn">추가</button></div>` : ''}${hint}</div>`;
+      }
+      case 'checks': {
+        const sel = v || [];
+        const extra = sel.filter((x) => !f.options.includes(x));
+        return `<div class="field" data-key="${f.key}" data-type="checks">${label}
+          <div class="check-grid">${f.options.concat(extra).map((o) => `<label class="check box"><input type="checkbox" value="${esc(o)}"${sel.includes(o) ? ' checked' : ''}> ${esc(o)}</label>`).join('')}</div>
+          ${f.custom ? `<div class="add-row"><input type="text" placeholder="목록에 없으면 직접 적고 추가" aria-label="직접 입력"><button type="button" class="btn sm line add-btn">추가</button></div>` : ''}${hint}</div>`;
+      }
+      case 'story': {
+        const kws = values[f.keywords] || [];
+        return `<div class="field story" data-key="${f.key}" data-type="story" data-kw="${f.keywords}">${label}
+          <textarea placeholder="${esc(f.placeholder || '')}">${esc(v || '')}</textarea>
+          <div class="add-row"><button type="button" class="btn sm find-kw">키워드 찾기</button><span class="note">글을 읽고 매칭에 쓸 키워드를 골라 드려요. 맞는 것만 남겨 주세요.</span></div>
+          <div class="chips kw-box">${kws.map((k) => chip(k, true)).join('')}</div></div>`;
+      }
+      default:
+        return `<label class="field" data-key="${f.key}" data-type="text">${label}<input type="${f.type === 'number' ? 'number' : f.type === 'tel' ? 'tel' : 'text'}" value="${esc(v ?? '')}" placeholder="${esc(f.placeholder || '')}"${req}>${hint}</label>`;
+    }
+  }
+
+  const section = (s, values, type) => s.fields.filter((f) => !f.for || f.for === type).map((f) => field(f, values)).join('');
+
+  // 칩 누르기, 직접 추가, 키워드 찾기
+  function wire(root) {
+    root.addEventListener('click', (e) => {
+      const c = e.target.closest('.chip');
+      if (c && root.contains(c)) { c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true'); return; }
+      const add = e.target.closest('.add-btn');
+      if (add) {
+        const f = add.closest('.field');
+        const inp = add.parentElement.querySelector('input');
+        const val = inp.value.trim();
+        if (!val) return;
+        if (f.dataset.type === 'chips') {
+          const ex = f.querySelector(`.chip[data-value="${CSS.escape(val)}"]`);
+          if (ex) ex.setAttribute('aria-pressed', 'true'); else f.querySelector('.chips').insertAdjacentHTML('beforeend', chip(val, true));
+        } else {
+          const ex = [...f.querySelectorAll('input[type=checkbox]')].find((x) => x.value === val);
+          if (ex) ex.checked = true; else f.querySelector('.check-grid').insertAdjacentHTML('beforeend', `<label class="check box"><input type="checkbox" value="${esc(val)}" checked> ${esc(val)}</label>`);
+        }
+        inp.value = '';
+        return;
+      }
+      const find = e.target.closest('.find-kw');
+      if (find) {
+        const f = find.closest('.field');
+        const text = f.querySelector('textarea').value;
+        const box = f.querySelector('.kw-box');
+        const found = Hank.extractKeywords(text);
+        if (!text.trim()) { showToast('먼저 줄글을 적어 주세요'); return; }
+        if (!found.length) { showToast('찾은 키워드가 없어요. 체크박스로 골라 주세요'); return; }
+        found.forEach((k) => { if (!box.querySelector(`.chip[data-value="${CSS.escape(k)}"]`)) box.insertAdjacentHTML('beforeend', chip(k, true)); });
+        box.classList.add('pop');
+        setTimeout(() => box.classList.remove('pop'), 600);
+        showToast(`키워드 ${found.length}개를 찾았어요. 아닌 건 눌러서 빼 주세요`);
+      }
+    });
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.matches('.add-row input')) { e.preventDefault(); e.target.parentElement.querySelector('.add-btn').click(); }
+    });
+  }
+
+  function collect(root, into = {}) {
+    root.querySelectorAll('.field[data-key]').forEach((f) => {
+      const k = f.dataset.key;
+      switch (f.dataset.type) {
+        case 'chips': into[k] = [...f.querySelectorAll('.chip[aria-pressed="true"]')].map((c) => c.dataset.value); break;
+        case 'checks': into[k] = [...f.querySelectorAll('input:checked')].map((c) => c.value); break;
+        case 'story':
+          into[k] = f.querySelector('textarea').value.trim();
+          into[f.dataset.kw] = [...f.querySelectorAll('.kw-box .chip[aria-pressed="true"]')].map((c) => c.dataset.value);
+          break;
+        case 'select': into[k] = f.querySelector('select').value; break;
+        default: into[k] = f.querySelector('input').value.trim();
+      }
+    });
+    return into;
+  }
+
+  // 빈 칸 확인. 문제가 있으면 안내 문장을 돌려줘요.
+  function check(root, values) {
+    for (const f of root.querySelectorAll('.field[data-key]')) {
+      const k = f.dataset.key;
+      const name = f.querySelector('.field-label')?.childNodes[0]?.textContent.trim() || '이 항목';
+      const req = f.querySelector('[required]') || f.dataset.required;
+      if (req && (!values[k] || (Array.isArray(values[k]) && !values[k].length))) return f.dataset.type === 'chips' ? '하나 이상 골라 주세요' : `${name}을(를) 적어 주세요`;
+      if (k === 'phone' && values.phone && !/^01\d-?\d{3,4}-?\d{4}$/.test(values.phone)) return '전화번호를 010-0000-0000 모양으로 적어 주세요';
+      if (k === 'studentId' && values.studentId && !/^\d{8,10}$/.test(values.studentId)) return '학번은 숫자 8~10자리로 적어 주세요';
+    }
+    return '';
+  }
+
+  return { sectionsFor, titleOf, descOf, section, wire, collect, check };
+})();

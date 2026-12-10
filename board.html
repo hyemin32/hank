@@ -14,6 +14,7 @@
 <nav class="side" id="side" data-page="board"></nav>
 <main>
 <div id="top"></div>
+
 <section class="page-head">
 <div class="eyebrow">질문 게시판</div>
 <h1>궁금한 건 편하게 물어보세요</h1>
@@ -26,34 +27,50 @@
 <button type="button" role="tab" data-filter="many" aria-selected="false">답변 많은</button>
 <button type="button" role="tab" data-filter="none" aria-selected="false">아직 답변 없음</button>
 </div><a class="more" href="#ask">질문 남기기</a></div>
-<ul class="list" id="q-list">
-<li data-tags="many"><div class="q"><span class="tag">#공기업</span><div class="body"><a class="title" href="#">공기업 NCS는 몇 학년부터 준비하셨나요?</a><div class="sub">익명 · 2시간 전</div></div><span class="stat hot">선배 답변 3</span></div></li>
-<li data-tags=""><div class="q"><span class="tag">#국가직 7급</span><div class="body"><a class="title" href="#">국가직 7급 행정학 공부 순서가 궁금해요</a><div class="sub">3학년 · 어제</div></div><span class="stat">답변 1</span></div></li>
-<li data-tags="none"><div class="q"><span class="tag">#병원행정</span><div class="body"><a class="title" href="#">병원행정으로 가려면 어떤 자격증이 도움이 되나요?</a><div class="sub">익명 · 방금</div></div><span class="stat">답변 기다리는 중</span></div></li>
-<li data-tags="many"><div class="q"><span class="tag">#사기업</span><div class="body"><a class="title" href="#">행정학 전공으로 사기업 인사팀 지원할 때 강점이 있을까요?</a><div class="sub">4학년 · 3일 전</div></div><span class="stat hot">선배 답변 4</span></div></li>
-<li data-tags=""><div class="q"><span class="tag">#지방직</span><div class="body"><a class="title" href="#">지방직 합격 후 첫 발령지는 어떻게 정해지나요?</a><div class="sub">익명 · 4일 전</div></div><span class="stat">답변 2</span></div></li>
-<li data-tags="none"><div class="q"><span class="tag">#NGO</span><div class="body"><a class="title" href="#">NGO 인턴은 학기 중에도 할 수 있나요?</a><div class="sub">2학년 · 5일 전</div></div><span class="stat">답변 기다리는 중</span></div></li>
-</ul>
+<ul class="list" id="q-list"></ul>
 </section>
 <section id="ask" class="card">
-<h2 style="font-size:24px;margin-bottom:6px">질문 남기기</h2>
-<p class="note" style="margin:0 0 18px">연락처는 적지 마세요. 답변은 Hank 알림으로 받아요.</p>
-<form class="form" data-demo="질문을 보냈어요. 답이 오면 알려 드릴게요.">
-<div class="field"><span>질문 방식</span>
+<h2 class="card-title">질문 남기기</h2>
+<p class="note">연락처는 적지 마세요. 답변은 Hank 알림으로 받아요.</p>
+<form class="form" id="ask-form">
+<div class="field"><span class="field-label">질문 방식</span>
 <label class="check"><input type="radio" name="kind" value="public" checked> 공개 질문 · 게시판에 올라가고 여러 선배가 답할 수 있어요</label>
 <label class="check"><input type="radio" name="kind" value="private"> 비공개 질문 · 고른 선배 한 분만 볼 수 있어요 (7일 미답변 시 다른 선배에게 재배정)</label>
 </div>
-<label class="field">직무<select name="job"><option>공기업</option><option>국가직 7급</option><option>지방직</option><option>사기업</option><option>병원행정</option><option>NGO</option><option>기타</option></select></label>
-<label class="field">받을 선배 (비공개 질문일 때)<select name="to"><option>자동으로 골라 주세요</option><option>선배 A · 공기업 행정직</option><option>선배 B · 국가직 7급</option><option>선배 C · 병원행정</option></select></label>
+<label class="field">직무<select name="tag" id="ask-tag"></select></label>
+<label class="field" id="to-field">받을 선배<select name="to" id="ask-to"></select></label>
 <label class="field">제목<input name="title" required placeholder="예: NCS는 몇 학년부터 준비하면 좋을까요?"></label>
 <label class="field">내용<textarea name="body" required placeholder="지금 상황과 궁금한 점을 적어 주세요"></textarea></label>
-<label class="check"><input type="checkbox" name="anon" checked> 이름 대신 '익명'으로 보여 주기</label>
+<label class="check"><input type="checkbox" name="anon" checked> 닉네임 대신 '익명'으로 보여 주기</label>
 <div><button class="btn" type="submit">질문 보내기</button></div>
 </form>
 </section>
-<p class="demo-note">지금 보이는 선배·질문은 모두 시연용 예시입니다.</p>
+<p class="demo-note">선배·질문은 시연용 예시예요. 입력한 내용은 지금 쓰는 브라우저에만 저장돼요.</p>
 </main>
 </div>
+<script src="assets/data.js"></script>
+<script src="assets/store.js"></script>
 <script src="assets/layout.js"></script>
+<script src="assets/questions.js"></script>
+<script>
+
+document.getElementById('q-list').innerHTML = Hank.questions().filter(q => q.kind === 'public').map(qRow).join('');
+document.getElementById('ask-tag').innerHTML = JOBS.map(j => `<option>${Hank.esc(j)}</option>`).join('') + '<option>기타</option>';
+const seniors = Hank.members().filter(m => m.type === 'alumni' && m.id !== 'me' && !m.banned);
+document.getElementById('ask-to').innerHTML = '<option value="">나와 실이 가장 많이 이어진 선배에게</option>' + seniors.map(m => `<option value="${m.id}">${Hank.esc(m.nickname)} · ${Hank.esc(m.job)}</option>`).join('');
+const to = new URLSearchParams(location.search).get('to');
+const f = document.getElementById('ask-form');
+if (to) { f.to.value = to; f.kind.value = 'private'; const m = Hank.member(to); if (m.job && JOBS.includes(m.job)) f.tag.value = m.job; }
+f.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (Hank.flagWords(f.title.value + f.body.value).length) { showToast('부적절한 표현이나 연락처 요청은 쓸 수 없어요'); return; }
+  const id = 'q' + Date.now();
+  Hank.addQuestion({ id, tag: f.tag.value, title: f.title.value.trim(), body: f.body.value.trim(), author: ME.demo ? 's1' : 'me', anon: f.anon.checked, when: '방금', kind: f.kind.value, to: f.to.value, answers: [] });
+  showToast(f.kind.value === 'private' ? '비공개 질문을 보냈어요. 7일 안에 답이 없으면 다른 선배에게 넘어가요' : '질문을 올렸어요');
+  setTimeout(() => location.href = f.kind.value === 'private' ? 'my-questions.html' : 'question.html?id=' + id, 900);
+});
+watchReveal();
+
+</script>
 </body>
 </html>

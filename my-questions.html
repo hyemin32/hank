@@ -14,29 +14,38 @@
 <nav class="side" id="side" data-page="mine"></nav>
 <main>
 <div id="top"></div>
+
 <section class="page-head">
 <div class="eyebrow">내 질문</div>
 <h1>내가 보낸 질문과 답변</h1>
-<p>비공개 질문은 보낸 날부터 7일을 기다려요. 그때까지 답이 없으면 진로국이 같은 분야의 다른 선배에게 넘겨 드려요.</p>
+<p>비공개 질문은 보낸 날부터 7일을 기다려요. 그때까지 답이 없으면 진로국이 같은 분야의 다른 선배에게 실을 다시 이어 드려요.</p>
 </section>
 <section>
-<div class="sec-head"><h2>새 답변 2개</h2></div>
+<div class="sec-head"><h2>새 답변</h2></div>
 <ul class="list">
-<li><div class="q"><span class="tag">#국가직 7급</span><div class="body"><a class="title" href="#">국가직 7급 행정학 공부 순서가 궁금해요</a><div class="sub">공개 · 선배 B님이 답변 · 오늘</div></div><span class="pill done">새 답변</span></div></li>
-<li><div class="q"><span class="tag">#공기업</span><div class="body"><a class="title" href="#">NCS는 몇 학년부터 준비하셨나요?</a><div class="sub">비공개 · 선배 A님에게 · 어제 답변</div></div><span class="pill done">새 답변</span></div></li>
+<li><div class="q"><span class="tag">#국가직 공무원</span><div class="body"><a class="title" href="question.html?id=q2">국가직 7급 행정학 공부 순서가 궁금해요</a><div class="sub">공개 · 7급가는길 선배가 답변 · 오늘</div></div><span class="pill done">새 답변</span></div></li>
+<li><div class="q"><span class="tag">#공기업 행정직</span><div class="body"><a class="title" href="question.html?id=q1">NCS는 몇 학년부터 준비하셨나요?</a><div class="sub">공개 · 주황털실 선배 외 2명 · 어제</div></div><span class="pill done">새 답변</span></div></li>
 </ul>
 </section>
 <section>
 <div class="sec-head"><h2>답을 기다리는 중</h2></div>
-<ul class="list">
-<li><div class="q"><span class="tag">#병원행정</span><div class="body"><a class="title" href="#">병원행정사 자격증, 학교 다니면서 따도 될까요?</a><div class="sub">비공개 · 선배 C님에게 · 3일 전 보냄</div></div><span class="pill wait">4일 남음</span></div></li>
-<li><div class="q"><span class="tag">#NGO</span><div class="body"><a class="title" href="#">NGO 인턴 지원서에 봉사 경험은 얼마나 중요할까요?</a><div class="sub">비공개 · 선배 F님 → 선배 H님에게 다시 보냄 · 8일 전</div></div><span class="pill move">다른 선배에게 재배정</span></div></li>
+<ul class="list" id="waiting">
+<li><div class="q"><span class="tag">#병원행정</span><div class="body"><span class="title">병원행정사 자격증, 학교 다니면서 따도 될까요?</span><div class="sub">비공개 · 원무과실타래 선배에게 · 3일 전 보냄</div><div class="wait-thread" style="--p:.43"><span></span></div></div><span class="pill wait">4일 남음</span></div></li>
+<li><div class="q"><span class="tag">#NGO·국제개발</span><div class="body"><span class="title">NGO 인턴 지원서에 봉사 경험은 얼마나 중요할까요?</span><div class="sub">비공개 · 멀리가는실 → 정책뜨개 선배에게 다시 이어짐 · 8일 전</div><div class="wait-thread moved" style="--p:1"><span></span></div></div><span class="pill move">다른 선배에게 재배정</span></div></li>
 </ul>
 </section>
 <div><a class="btn" href="board.html#ask">새 질문 남기기</a></div>
-<p class="demo-note">지금 보이는 선배·질문은 모두 시연용 예시입니다.</p>
+<p class="demo-note">선배·질문은 시연용 예시예요. 입력한 내용은 지금 쓰는 브라우저에만 저장돼요.</p>
 </main>
 </div>
+<script src="assets/data.js"></script>
+<script src="assets/store.js"></script>
 <script src="assets/layout.js"></script>
+<script>
+
+const mine = Hank.read('questions', []).filter(q => q.kind === 'private');
+document.getElementById('waiting').insertAdjacentHTML('afterbegin', mine.map(q => `<li><div class="q"><span class="tag">#${Hank.esc(q.tag)}</span><div class="body"><span class="title">${Hank.esc(q.title)}</span><div class="sub">비공개 · ${q.to ? Hank.esc(Hank.nick(q.to)) + ' 선배에게' : '실이 가장 많이 이어진 선배에게'} · 방금 보냄</div><div class="wait-thread" style="--p:.05"><span></span></div></div><span class="pill wait">7일 남음</span></div></li>`).join(''));
+
+</script>
 </body>
 </html>

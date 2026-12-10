@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가입하기 · Hank</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="signup-page">
+<header class="land-head static">
+  <a class="brand" href="index.html"><img src="assets/logo.svg" alt="Hank 로고"><span>Hank</span></a>
+  <span class="muted" id="who"></span>
+</header>
+<main class="signup">
+  <!-- 진행 표시: 실타래에서 실이 풀려 나와 매듭(단계)을 지나가요 -->
+  <div class="progress" aria-hidden="true">
+    <span class="progress-yarn" id="p-yarn"></span>
+    <svg viewBox="0 0 600 40" preserveAspectRatio="none"><path class="track" d="M0 20 C 50 6, 100 34, 150 20 S 250 6, 300 20 S 400 34, 450 20 S 550 6, 600 20"/><path class="done" id="p-line" d="M0 20 C 50 6, 100 34, 150 20 S 250 6, 300 20 S 400 34, 450 20 S 550 6, 600 20"/></svg>
+    <div class="knots" id="p-knots"></div>
+  </div>
+  <p class="step-count" id="step-count"></p>
+  <form class="card step-card" id="step" novalidate></form>
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/store.js"></script>
+<script>window.showToast = (m) => { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; t.classList.add('show'); clearTimeout(window.__t); window.__t = setTimeout(() => t.classList.remove('show'), 2600); };</script>
+<script src="assets/form.js"></script>
+<script src="assets/signup.js"></script>
+</body>
+</html>

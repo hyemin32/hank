@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>홈 · Hank</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="side" id="side" data-page="home"></nav>
+<main>
+<div id="top"></div>
+
+<section class="cols hero-row">
+<div class="page-head">
+<div class="eyebrow">행정학과 선후배를 잇는 한 타래</div>
+<h1 class="big" id="greet">오늘은<br>어떤 선배와 이어질까요?</h1>
+<p id="greet-sub">관심 직무를 고르면 그 길을 먼저 걸어간 선배를 찾아 드려요. 연락처 없이 질문하고, 답이 오면 실이 이어집니다.</p>
+</div>
+<div class="row-btns"><a class="btn" href="seniors.html">선배 찾기</a><a class="btn line" href="board.html#ask">질문 남기기</a></div>
+</section>
+<div class="thread-line" aria-hidden="true"><svg viewBox="0 0 1000 90" preserveAspectRatio="none"><path d="M0 60 C 160 60, 220 10, 380 24 S 560 86, 700 52 S 900 8, 1000 40" fill="none" stroke="#EE6A24" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+<div class="my-threads reveal" id="my-threads"></div>
+<div class="cols">
+<div class="main-col">
+<section>
+<div class="sec-head"><h2 id="match-title">나와 이어질 선배</h2><span class="muted small" id="match-sub"></span><a class="more" href="seniors.html">전체 보기</a></div>
+<ul class="list" id="match-list"></ul>
+</section>
+<section>
+<div class="sec-head"><h2>질문 게시판</h2><a class="more" href="board.html">전체 보기</a></div>
+<ul class="list" id="q-list"></ul>
+</section>
+</div>
+<aside>
+<section>
+<h2>진로 타래</h2>
+<ul class="list" id="yarn-list"></ul>
+</section>
+<section>
+<h2 style="margin-bottom:12px">많이 찾는 직무</h2>
+<div class="tag-cloud" id="tag-cloud"></div>
+</section>
+<section class="box" id="side-box"></section>
+</aside>
+</div>
+<p class="demo-note">선배·질문은 시연용 예시예요. 입력한 내용은 지금 쓰는 브라우저에만 저장돼요.</p>
+</main>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/layout.js"></script>
+<script src="assets/questions.js"></script>
+<script>
+
+const isAlumni = ME.type === 'alumni';
+document.getElementById('greet').innerHTML = `${Hank.esc(ME.nickname)}님, 오늘은<br>${isAlumni ? '어떤 후배에게 실을 이어 줄까요?' : '어떤 선배와 이어질까요?'}`;
+if (isAlumni) document.getElementById('greet-sub').textContent = '선배님의 한 줄 답이 후배에게는 길이 돼요. 답을 기다리는 질문을 확인해 보세요.';
+
+// 내 실 (내가 고른 키워드)
+const mine = Hank.tagsOf(ME);
+document.getElementById('my-threads').innerHTML = `<span class="label">${threadIcon()} 내 실</span>${mine.slice(0, 10).map(t => `<span class="mini-tag">${Hank.esc(t)}</span>`).join('')}<a href="profile.html" class="small">고치기</a>`;
+
+// 나와 실이 많이 이어진 사람
+const others = Hank.members().filter(m => m.id !== 'me' && !m.banned && m.type !== ME.type)
+  .map(m => ({ m, n: Hank.sharedThreads(ME, m).length })).sort((a, b) => b.n - a.n).slice(0, 3);
+if (isAlumni) {
+  document.getElementById('match-title').textContent = '나와 이어질 후배';
+  document.getElementById('match-list').innerHTML = others.map(({ m }) => `<li class="reveal"><div class="senior">${Hank.avatar(m)}<div class="info"><div><span class="name">${Hank.esc(m.nickname)}</span> <span class="meta">${Hank.esc(m.grade || '재학생')}</span></div><div class="meta">관심: ${Hank.esc((m.jobs || []).join(', '))}</div><div class="shared">${threadIcon()}<span>이어진 실 ${Hank.sharedThreads(ME, m).length}가닥</span></div></div><a class="btn line sm" href="board.html">질문 보러 가기</a></div></li>`).join('');
+} else {
+  document.getElementById('match-sub').textContent = '겹치는 실이 많은 순서';
+  document.getElementById('match-list').innerHTML = others.map(({ m }) => seniorRow(m)).join('');
+}
+
+// 질문
+document.getElementById('q-list').innerHTML = Hank.questions().filter(q => q.kind === 'public').slice(0, 3).map(qRow).join('');
+
+// 진로 타래
+document.getElementById('yarn-list').innerHTML = THREAD_CASES.map(t => `<li class="yarn-row">${Hank.yarn(t.color)}<a href="threads.html#${t.id}">${Hank.esc(t.title)}</a><span class="muted small">사례 ${t.cases.length}</span></li>`).join('');
+document.getElementById('tag-cloud').innerHTML = JOBS.slice(0, 10).map(j => `<a href="seniors.html?q=${encodeURIComponent(j)}">#${Hank.esc(j)}</a>`).join('');
+document.getElementById('side-box').innerHTML = isAlumni
+  ? '<h3>내 길을 타래에 엮어 주세요</h3><p>내가 걸어온 길을 사례로 남기면 진로국 확인 뒤 진로 타래에 올라가요.</p><a href="threads.html" class="strong">사례 남기기 →</a>'
+  : '<h3>실을 더 늘려 보세요</h3><p>자격증과 경력을 적을수록 더 많은 선배와 실이 이어져요.</p><a href="profile.html" class="strong">프로필 채우기 →</a>';
+watchReveal();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+/* ===== 질문·답변·신고 도우미 ===== */
+function qRow(q) {
+  const n = q.answers.filter((a) => !a.hidden).length;
+  return `<li data-tags="${n >= 2 ? 'many' : n === 0 ? 'none' : ''}" class="reveal"><div class="q"><span class="tag">#${Hank.esc(q.tag)}</span>
+    <div class="body"><a class="title" href="question.html?id=${q.id}">${Hank.esc(q.title)}</a><div class="sub">${q.anon ? '익명' : Hank.esc(Hank.nick(q.author))} · ${Hank.esc(q.when)}</div></div>
+    <span class="stat${n >= 2 ? ' hot' : ''}">${n ? `선배 답변 ${n}` : '답변 기다리는 중'}</span></div></li>`;
+}
+
+// 신고 창 열기. 신고하면 진로국 관리자 페이지에 바로 떠요.
+function openReport(info) {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'modal';
+  dlg.innerHTML = `<form method="dialog" class="form">
+    <h2>이 답변 신고하기</h2>
+    <p class="note">신고는 진로국에 바로 전달돼요. 신고한 사람은 상대에게 알려지지 않아요.</p>
+    <blockquote>${Hank.esc(info.text)}</blockquote>
+    <div class="field"><span class="field-label">신고 이유</span>${REPORT_REASONS.map((r, i) => `<label class="check"><input type="radio" name="reason" value="${Hank.esc(r)}"${i === 0 ? ' checked' : ''}> ${Hank.esc(r)}</label>`).join('')}</div>
+    <label class="field">더 알려 줄 내용 (선택)<textarea name="detail" rows="3"></textarea></label>
+    <div class="step-btns"><button type="button" class="btn line" value="cancel">취소</button><button class="btn" value="ok">신고하기</button></div>
+  </form>`;
+  document.body.appendChild(dlg);
+  dlg.querySelector('button[value=cancel]').onclick = () => dlg.close();
+  dlg.addEventListener('close', () => {
+    if (dlg.returnValue === 'ok') {
+      const f = dlg.querySelector('form');
+      Hank.addReport({ ...info, reason: f.reason.value + (f.detail.value.trim() ? ' · ' + f.detail.value.trim() : ''), auto: false, by: ME.demo ? 's1' : 'me' });
+      showToast('신고가 진로국에 접수됐어요');
+    }
+    dlg.remove();
+  });
+  dlg.showModal();
+}

@@ -14,37 +14,97 @@
 <nav class="side" id="side" data-page="profile"></nav>
 <main>
 <div id="top"></div>
+
 <section class="page-head">
 <div class="eyebrow">내 프로필</div>
-<h1>혜민님의 프로필</h1>
-<p>Hank는 행정학과 구성원만 쓸 수 있어요. 학교 메일로 학과 인증을 마친 뒤 이용할 수 있어요.</p>
+<h1 id="p-title">내 프로필</h1>
+<p>가입할 때 적은 내용을 모두 여기서 고칠 수 있어요. <span class="lock">비공개</span> 표시가 있는 항목은 진로국과 교수님만 볼 수 있어요.</p>
 </section>
-<section class="cols" style="gap:32px">
-<div class="card" style="flex:1 1 380px">
-<form class="form" data-demo="프로필을 저장했어요.">
-<div style="display:flex;align-items:center;gap:16px"><div class="avatar wine" style="width:72px;height:72px;flex-basis:72px;font-size:28px">혜</div><div><div class="name" style="font-size:18px;font-weight:700">서혜민</div><div class="muted" style="font-size:14px">행정학과 재학생 · <span class="pill done">학과 인증 완료</span></div></div></div>
-<label class="field">학년<select><option>1학년</option><option>2학년</option><option selected>3학년</option><option>4학년</option><option>졸업생</option></select></label>
-<label class="field">관심 직무<select><option selected>공기업</option><option>국가직 7급</option><option>지방직</option><option>사기업</option><option>병원행정</option><option>NGO</option></select></label>
-<label class="field">한 줄 소개<input placeholder="예: 공기업 행정직을 준비하고 있어요"></label>
-<label class="check"><input type="checkbox" checked> 내 질문에 답이 오면 알림 받기</label>
-<div><button class="btn" type="submit">저장하기</button></div>
-</form>
-</div>
-<div class="card" id="senior" style="flex:1 1 320px">
-<h2 style="font-size:22px;margin-bottom:6px">선배로 등록하기</h2>
-<p class="note" style="margin:0 0 18px">졸업한 선배라면 직무와 경력을 등록해 주세요. 후배는 연락처 없이 Hank 안에서만 질문해요.</p>
-<form class="form" data-demo="선배 등록을 신청했어요. 진로국 확인 후 공개돼요.">
-<label class="field">지금 하는 일<input placeholder="예: 공기업 행정직"></label>
-<label class="field">졸업 연도<input type="number" placeholder="2019"></label>
-<label class="field">답해 줄 수 있는 주제<input placeholder="예: NCS, 인턴, 자기소개서"></label>
-<label class="check"><input type="checkbox" checked> 비공개 질문 받기 (7일 안에 못 답하면 다른 선배에게 넘어가요)</label>
-<div><button class="btn line" type="submit">등록 신청</button></div>
-</form>
-</div>
+<div class="my-threads" id="my-threads"></div>
+<form id="profile-form" class="profile-sections" novalidate></form>
+<section class="card grad-card hidden" id="grad-card">
+
 </section>
-<p class="demo-note">지금 보이는 선배·질문은 모두 시연용 예시입니다.</p>
+<p class="demo-note">선배·질문은 시연용 예시예요. 입력한 내용은 지금 쓰는 브라우저에만 저장돼요.</p>
 </main>
 </div>
+<script src="assets/data.js"></script>
+<script src="assets/store.js"></script>
 <script src="assets/layout.js"></script>
+<script src="assets/form.js"></script>
+<script>
+
+const me = Hank.me() || { ...ME };
+const type = me.type || 'student';
+document.getElementById('p-title').textContent = `${me.nickname}님의 프로필`;
+const form = document.getElementById('profile-form');
+HankForm.wire(form);
+
+function drawThreads() {
+  const t = Hank.tagsOf(me);
+  document.getElementById('my-threads').innerHTML = `<span class="label">${threadIcon()} 내 실 ${t.length}가닥</span>${t.map(x => `<span class="mini-tag">${Hank.esc(x)}</span>`).join('')}`;
+}
+drawThreads();
+
+form.innerHTML = HankForm.sectionsFor(type).map(s => `
+  <section class="card reveal">
+    <div class="sec-head"><h2>${Hank.esc(HankForm.titleOf(s, type))}${s.optional ? ' <span class="opt">선택</span>' : ''}</h2></div>
+    <p class="note">${Hank.esc(HankForm.descOf(s, type))}</p>
+    <div class="form">${HankForm.section(s, me, type)}</div>
+  </section>`).join('') + '<div class="save-bar"><button class="btn" type="submit">저장하기</button></div>';
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = HankForm.collect(form, { ...me });
+  const err = HankForm.check(form, v);
+  if (err) { showToast(err); return; }
+  v.keywords = [...new Set([...(v.certKeywords || []), ...(v.careerKeywords || [])])];
+  delete v.demo;
+  Hank.saveMe(v);
+  Object.assign(me, v);
+  drawThreads();
+  showToast('프로필을 저장했어요. 실이 다시 이어졌어요');
+});
+
+// 재학생 → 졸업생 전환
+const card = document.getElementById('grad-card');
+if (type === 'student') {
+  card.classList.remove('hidden');
+  card.innerHTML = `<div class="grad-row"><div>${Hank.yarn('#8C2F39', 48)}</div><div style="flex:1"><h2>졸업하셨나요?</h2><p class="note">졸업생으로 바꾸면 후배들이 선배님을 찾고 질문할 수 있어요. 지금까지의 실은 그대로 남아요.</p></div><button type="button" class="btn wine" id="grad-btn">졸업했어요</button></div>`;
+  document.getElementById('grad-btn').onclick = openGrad;
+}
+
+function openGrad() {
+  const work = PROFILE_SECTIONS.find(s => s.id === 'work');
+  const dlg = document.createElement('dialog');
+  dlg.className = 'modal grad';
+  dlg.innerHTML = `<form class="form" novalidate>
+    <div class="celebrate" aria-hidden="true">${Hank.yarn('#EE6A24', 88)}<svg class="burst" viewBox="0 0 200 120"><path d="M100 60 C 60 10, 20 40, 4 20"/><path d="M100 60 C 140 10, 180 40, 196 20"/><path d="M100 60 C 70 100, 30 90, 10 110"/><path d="M100 60 C 130 100, 170 90, 190 110"/></svg></div>
+    <h2 class="pop-in" style="--d:.2s">졸업을 축하해요, ${Hank.esc(me.nickname)}님!</h2>
+    <p class="muted pop-in" style="--d:.35s">이제 후배들에게 실을 이어 줄 차례예요.<br>지금 하는 일을 알려 주시면 졸업생으로 바꿔 드릴게요.</p>
+    <div class="form">${HankForm.section(work, me, 'alumni')}</div>
+    <div class="step-btns"><button type="button" class="btn line" data-x>다음에 할게요</button><button class="btn">졸업생으로 바꾸기</button></div>
+  </form>`;
+  document.body.appendChild(dlg);
+  const f = dlg.querySelector('form');
+  dlg.querySelector('[data-x]').onclick = () => { dlg.close(); dlg.remove(); };
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = HankForm.collect(f, { ...me });
+    const err = HankForm.check(f, v);
+    if (err) { showToast(err); return; }
+    v.type = 'alumni';
+    v.graduatedOn = new Date().toISOString().slice(0, 10);
+    delete v.demo; delete v.grade;
+    Hank.saveMe(v);
+    dlg.close(); dlg.remove();
+    showToast('졸업생이 되었어요. 축하해요!');
+    setTimeout(() => location.reload(), 1200);
+  });
+  dlg.showModal();
+}
+watchReveal();
+
+</script>
 </body>
 </html>
