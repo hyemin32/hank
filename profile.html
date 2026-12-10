@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 프로필 · Hank</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="side" id="side" data-page="profile"></nav>
+<main>
+<div id="top"></div>
+<section class="page-head">
+<div class="eyebrow">내 프로필</div>
+<h1>혜민님의 프로필</h1>
+<p>Hank는 행정학과 구성원만 쓸 수 있어요. 학교 메일로 학과 인증을 마친 뒤 이용할 수 있어요.</p>
+</section>
+<section class="cols" style="gap:32px">
+<div class="card" style="flex:1 1 380px">
+<form class="form" data-demo="프로필을 저장했어요.">
+<div style="display:flex;align-items:center;gap:16px"><div class="avatar wine" style="width:72px;height:72px;flex-basis:72px;font-size:28px">혜</div><div><div class="name" style="font-size:18px;font-weight:700">서혜민</div><div class="muted" style="font-size:14px">행정학과 재학생 · <span class="pill done">학과 인증 완료</span></div></div></div>
+<label class="field">학년<select><option>1학년</option><option>2학년</option><option selected>3학년</option><option>4학년</option><option>졸업생</option></select></label>
+<label class="field">관심 직무<select><option selected>공기업</option><option>국가직 7급</option><option>지방직</option><option>사기업</option><option>병원행정</option><option>NGO</option></select></label>
+<label class="field">한 줄 소개<input placeholder="예: 공기업 행정직을 준비하고 있어요"></label>
+<label class="check"><input type="checkbox" checked> 내 질문에 답이 오면 알림 받기</label>
+<div><button class="btn" type="submit">저장하기</button></div>
+</form>
+</div>
+<div class="card" id="senior" style="flex:1 1 320px">
+<h2 style="font-size:22px;margin-bottom:6px">선배로 등록하기</h2>
+<p class="note" style="margin:0 0 18px">졸업한 선배라면 직무와 경력을 등록해 주세요. 후배는 연락처 없이 Hank 안에서만 질문해요.</p>
+<form class="form" data-demo="선배 등록을 신청했어요. 진로국 확인 후 공개돼요.">
+<label class="field">지금 하는 일<input placeholder="예: 공기업 행정직"></label>
+<label class="field">졸업 연도<input type="number" placeholder="2019"></label>
+<label class="field">답해 줄 수 있는 주제<input placeholder="예: NCS, 인턴, 자기소개서"></label>
+<label class="check"><input type="checkbox" checked> 비공개 질문 받기 (7일 안에 못 답하면 다른 선배에게 넘어가요)</label>
+<div><button class="btn line" type="submit">등록 신청</button></div>
+</form>
+</div>
+</section>
+<p class="demo-note">지금 보이는 선배·질문은 모두 시연용 예시입니다.</p>
+</main>
+</div>
+<script src="assets/layout.js"></script>
+</body>
+</html>
