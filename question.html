@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211g">
+<link rel="stylesheet" href="assets/style.css?v=20261211h">
 </head>
 <body>
 <div class="wrap">
@@ -41,12 +41,12 @@
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261211g"></script>
+<script src="assets/data.js?v=20261211h"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211g"></script>
-<script src="assets/store.js?v=20261211g"></script>
-<script type="text/hank" src="assets/layout.js?v=20261211g"></script>
-<script type="text/hank" src="assets/questions.js?v=20261211g"></script>
+<script src="assets/config.js?v=20261211h"></script>
+<script src="assets/store.js?v=20261211h"></script>
+<script type="text/hank" src="assets/layout.js?v=20261211h"></script>
+<script type="text/hank" src="assets/questions.js?v=20261211h"></script>
 <script type="text/hank">
 
 const id = new URLSearchParams(location.search).get('id');
@@ -61,7 +61,11 @@ if (q.hidden && !myQ && !Hank.isStaff()) {
   document.getElementById('q').innerHTML = `<span class="tag">#${Hank.esc(q.tag)}</span><div class="hidden-note">🚫 ${Hank.esc(Hank.hiddenText(q.reason))}</div>`;
   document.getElementById('a-form').classList.add('hidden');
 } else
-document.getElementById('q').innerHTML = (q.hidden ? `<div class="hidden-note">🚫 ${Hank.esc(Hank.hiddenText(q.reason))} (다른 사람에게는 이 안내만 보여요)</div>` : '') + `<span class="tag">#${Hank.esc(q.tag)}</span><h1>${Hank.esc(q.title)}</h1><p class="sub">${q.anon ? '익명' : Hank.esc(Hank.nick(q.author)) + (Hank.badgeOf(Hank.member(q.author)) ? ' · ' + Hank.esc(Hank.badgeOf(Hank.member(q.author))) : '')} · ${Hank.esc(q.when)}${q.kind === 'private' ? ' · 비공개 질문' : ''}</p>${q.body ? `<p>${Hank.esc(q.body)}</p>` : ''}${q.kind === 'public' && !myQ && !q.hidden ? `<button type="button" class="link-btn report" id="q-report">${flag} 질문 신고</button>` : ''}`;
+document.getElementById('q').innerHTML = (q.hidden ? `<div class="hidden-note">🚫 ${Hank.esc(Hank.hiddenText(q.reason))} (다른 사람에게는 이 안내만 보여요)</div>` : '') + `<span class="tag">#${Hank.esc(q.tag)}</span><h1>${Hank.esc(q.title)}</h1><p class="sub">${q.anon ? '익명' : Hank.esc(Hank.nick(q.author)) + (Hank.badgeOf(Hank.member(q.author)) ? ' · ' + Hank.esc(Hank.badgeOf(Hank.member(q.author))) : '')} · ${Hank.esc(q.when)}${q.kind === 'private' ? ' · 비공개 질문' : ''}</p>${q.author && !q.anon && q.author !== ME.id && !Hank.member(q.author).gone ? `<button type="button" class="btn line xs asker-btn" data-person-open="${q.author}">질문한 사람 프로필 보기</button>` : q.anon && q.kind === 'private' && (q.to === ME.id || Hank.isStaff()) && !myQ ? '<button type="button" class="btn line xs asker-btn" id="asker-anon">질문한 사람 정보 보기 (익명)</button>' : ''}${q.body ? `<p>${Hank.esc(q.body)}</p>` : ''}${q.kind === 'public' && !myQ && !q.hidden ? `<button type="button" class="link-btn report" id="q-report">${flag} 질문 신고</button>` : ''}`;
+document.getElementById('asker-anon')?.addEventListener('click', async () => {
+  try { const c = await Hank.askerCard(q.id); if (c) openAskerCard(c); else showToast(Hank.isDemo() ? '예시 화면에서는 볼 수 없어요' : '질문한 사람 정보를 볼 수 없어요'); } catch (ex) { showToast(ex.message); }
+});
+document.querySelector('[data-person-open]')?.addEventListener('click', (e) => openPerson(e.currentTarget.dataset.personOpen));
 document.getElementById('q-report')?.addEventListener('click', () => openReport({ kind: 'question', target: q.author || null, question: q.id, text: q.title + '\n' + (q.body || ''), onDone: () => location.reload() }));
 // 실타래 버튼: 답변이 도움이 됐을 때 한 번 보낼 수 있어요 (내 답변에는 못 보내요)
 function thanksBtn(a) {
@@ -107,6 +111,6 @@ f.addEventListener('submit', async (e) => {
 });
 
 </script>
-<script src="assets/boot.js?v=20261211g"></script>
+<script src="assets/boot.js?v=20261211h"></script>
 </body>
 </html>

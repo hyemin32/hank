@@ -46,7 +46,7 @@ main{flex:1;min-width:0;padding:32px 48px 64px;display:flex;flex-direction:colum
 .page-head{display:flex;flex-direction:column;gap:10px}
 .eyebrow{font-size:14px;font-weight:700;color:var(--wine)}
 .page-head h1{font-size:38px;line-height:1.3;letter-spacing:-1px}
-.page-head p{margin:0;max-width:620px;font-size:16px;line-height:1.75;color:var(--cocoa-soft)}
+.page-head p{margin:0;max-width:900px;font-size:16px;line-height:1.75;color:var(--cocoa-soft)}
 
 .btn{height:48px;padding:0 24px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:var(--orange-dark);color:#fff;font-weight:700;text-decoration:none;border:0;cursor:pointer;font-size:15px}
 .btn:hover{background:#9E3E10;color:#fff}
@@ -523,3 +523,54 @@ p,h1,h2,h3,li{text-wrap:pretty}
 .word-chip{display:inline-flex;align-items:center;gap:6px;height:34px}
 .word-chip .x{border:0;background:none;cursor:pointer;font-size:16px;line-height:1;color:var(--wine)}
 .banned-words{margin:10px 0}
+
+/* ----- 메뉴 부제 (실 잇기 · 선배·동문 찾기) ----- */
+.nav-label{display:flex;flex-direction:column;line-height:1.25}
+.nav-label small{font-size:11px;font-weight:400;color:var(--cocoa-soft)}
+
+/* ----- 실 잇기 카드 (미리 보기 프로필) ----- */
+.p-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.p-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px 16px 14px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;cursor:pointer;transition:box-shadow .2s,transform .2s,border-color .2s}
+.p-card::before{content:"";position:absolute;left:18px;right:18px;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--orange);opacity:.85}
+.p-card:hover,.p-card:focus-visible{border-color:var(--orange);box-shadow:0 10px 26px rgba(46,33,23,.10);transform:translateY(-2px);outline:none}
+.p-card.hidden{display:none}
+.p-name{font-family:var(--serif);font-weight:700;font-size:18px;margin-top:6px}
+.p-meta{font-size:13px;color:var(--cocoa-soft)}
+.p-topics{font-size:13px;color:var(--cocoa);background:var(--cream);border-radius:10px;padding:8px 10px;width:100%;line-height:1.5}
+.p-topics span{display:block;font-size:11px;color:var(--wine);font-weight:700;margin-bottom:2px}
+.p-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;min-height:24px}
+.p-shared{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--orange-dark);width:100%;justify-content:center}
+.p-foot{margin-top:auto;padding-top:10px;border-top:1px dashed var(--line);width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.p-thanks{font-size:13px;color:var(--cocoa-soft);white-space:nowrap}
+.p-thanks b{color:var(--cocoa)}
+.heart.sm{width:34px;height:34px}
+.heart.sm svg{width:15px;height:15px}
+.btn.xs{height:34px;padding:0 12px;font-size:13px;white-space:nowrap}
+.list>li[data-person]{cursor:pointer}
+.list>li[data-person]:hover{background:rgba(238,106,36,.04)}
+
+/* ----- 자세한 프로필 창 ----- */
+.person-modal{max-height:calc(100vh - 40px);overflow:auto}
+.pd{position:relative;display:flex;flex-direction:column;gap:16px}
+.pd-x{position:absolute;right:-8px;top:-10px;width:40px;height:40px;border:0;background:none;font-size:28px;line-height:1;color:var(--cocoa-soft);cursor:pointer}
+.pd-head{display:flex;gap:18px;align-items:center;padding-right:28px}
+.pd-head h2{font-size:24px}
+.pd-head p{margin:4px 0 0}
+.pd-stats{font-size:14px;color:var(--cocoa-soft);display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.pd-row{background:#fff;border-radius:12px;padding:12px 14px}
+.pd-row h3{font-family:var(--sans);font-size:13px;color:var(--wine);margin-bottom:6px}
+.pd-row p{margin:6px 0 0;font-size:14px;line-height:1.6}
+.chips-static{display:flex;flex-wrap:wrap;gap:6px}
+.pd-case{background:#fff;border:1px solid var(--orange);border-radius:12px;padding:14px 16px}
+.pd-case h3{font-size:17px;margin-bottom:4px}
+.pd-btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding-top:4px}
+
+/* ----- 진로 타래 학년별 칸 ----- */
+.case-stages{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.case-stages legend{font-weight:700;font-size:15px;margin-bottom:8px;padding:0}
+.case-stages legend .muted{font-weight:400;display:block}
+.stage{display:flex;align-items:center;gap:10px}
+.stage span{flex:0 0 64px;font-weight:700;font-size:14px;color:var(--wine)}
+.stage input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:#fff}
+@media (max-width:560px){.p-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.pd-head{flex-direction:column;text-align:center}}
+.asker-btn{margin-top:10px}
