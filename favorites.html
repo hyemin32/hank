@@ -22,18 +22,20 @@
 </section>
 <section><ul class="list" id="fav-list"></ul></section>
 <section class="box"><h3>더 많은 선배를 만나 보세요</h3><p>직무와 키워드로 선배를 골라 볼 수 있어요.</p><a href="seniors.html" class="strong">선배 찾기 →</a></section>
-<p class="demo-note">선배·질문은 시연용 예시예요. 입력한 내용은 지금 쓰는 브라우저에만 저장돼요.</p>
 </main>
 </div>
 <script src="assets/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
 <script src="assets/store.js"></script>
-<script src="assets/layout.js"></script>
-<script>
+<script type="text/hank" src="assets/layout.js"></script>
+<script type="text/hank">
 
 const favs = Hank.favs().map(id => Hank.member(id)).filter(m => m.type === 'alumni');
 document.getElementById('fav-list').innerHTML = favs.length ? favs.map(m => seniorRow(m)).join('') : '<li class="empty">아직 담아 둔 선배가 없어요.</li>';
 watchReveal();
 
 </script>
+<script src="assets/boot.js"></script>
 </body>
 </html>

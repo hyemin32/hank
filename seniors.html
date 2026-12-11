@@ -25,17 +25,18 @@
 <p class="muted small hidden" id="q-note"></p>
 <ul class="list" id="senior-list"></ul>
 </section>
-<p class="demo-note">선배·질문은 시연용 예시예요. 입력한 내용은 지금 쓰는 브라우저에만 저장돼요.</p>
 </main>
 </div>
 <script src="assets/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
 <script src="assets/store.js"></script>
-<script src="assets/layout.js"></script>
-<script>
+<script type="text/hank" src="assets/layout.js"></script>
+<script type="text/hank">
 
 const groups = ['공기업 행정직', '국가직 공무원', '지방직 공무원', '사기업 HR(인사)', '병원행정', 'NGO·국제개발', '정책연구'];
 document.getElementById('filters').innerHTML = '<button type="button" class="chip" data-filter="all" aria-pressed="true">전체</button>' + groups.map(g => `<button type="button" class="chip" data-filter="${g}" aria-pressed="false">${g}</button>`).join('');
-const seniors = Hank.members().filter(m => m.type === 'alumni' && m.id !== 'me' && !m.banned)
+const seniors = Hank.members().filter(m => m.type === 'alumni' && m.id !== ME.id && !m.banned)
   .sort((a, b) => Hank.sharedThreads(ME, b).length - Hank.sharedThreads(ME, a).length);
 const list = document.getElementById('senior-list');
 list.innerHTML = seniors.map(m => seniorRow(m)).join('');
@@ -51,5 +52,6 @@ if (q) {
 watchReveal();
 
 </script>
+<script src="assets/boot.js"></script>
 </body>
 </html>

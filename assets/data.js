@@ -76,6 +76,9 @@ const PROFILE_SECTIONS = [
       { key: 'grade', label: '학년', type: 'select', for: 'student', required: true, options: ['1학년', '2학년', '3학년', '4학년', '휴학 중', '졸업 유예'] },
       { key: 'phone', label: '전화번호', type: 'tel', required: true, private: true, placeholder: '010-0000-0000' },
       { key: 'nickname', label: '닉네임', type: 'text', required: true, placeholder: '예: 주황털실', hint: 'Hank 안에서는 이 이름으로만 보여요. 서로를 익명으로 만나요.' },
+      // signupOnly: 가입할 때만 묻고 내 프로필에서는 안 보여요
+      { key: 'email', label: '이메일 (로그인할 때 써요)', type: 'email', required: true, private: true, signupOnly: true, placeholder: 'hank@example.com' },
+      { key: 'password', label: '비밀번호', type: 'password', required: true, signupOnly: true, placeholder: '6자 이상', hint: '6자 이상으로 적어 주세요.' },
     ],
   },
   {

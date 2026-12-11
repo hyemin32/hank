@@ -48,14 +48,15 @@
 <section class="box" id="side-box"></section>
 </aside>
 </div>
-<p class="demo-note">선배·질문은 시연용 예시예요. 입력한 내용은 지금 쓰는 브라우저에만 저장돼요.</p>
 </main>
 </div>
 <script src="assets/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
 <script src="assets/store.js"></script>
-<script src="assets/layout.js"></script>
-<script src="assets/questions.js"></script>
-<script>
+<script type="text/hank" src="assets/layout.js"></script>
+<script type="text/hank" src="assets/questions.js"></script>
+<script type="text/hank">
 
 const isAlumni = ME.type === 'alumni';
 document.getElementById('greet').innerHTML = `${Hank.esc(ME.nickname)}님, 오늘은<br>${isAlumni ? '어떤 후배에게 실을 이어 줄까요?' : '어떤 선배와 이어질까요?'}`;
@@ -66,7 +67,7 @@ const mine = Hank.tagsOf(ME);
 document.getElementById('my-threads').innerHTML = `<span class="label">${threadIcon()} 내 실</span>${mine.slice(0, 10).map(t => `<span class="mini-tag">${Hank.esc(t)}</span>`).join('')}<a href="profile.html" class="small">고치기</a>`;
 
 // 나와 실이 많이 이어진 사람
-const others = Hank.members().filter(m => m.id !== 'me' && !m.banned && m.type !== ME.type)
+const others = Hank.members().filter(m => m.id !== ME.id && !m.banned && m.type !== ME.type)
   .map(m => ({ m, n: Hank.sharedThreads(ME, m).length })).sort((a, b) => b.n - a.n).slice(0, 3);
 if (isAlumni) {
   document.getElementById('match-title').textContent = '나와 이어질 후배';
@@ -88,5 +89,6 @@ document.getElementById('side-box').innerHTML = isAlumni
 watchReveal();
 
 </script>
+<script src="assets/boot.js"></script>
 </body>
 </html>

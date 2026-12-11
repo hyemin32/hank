@@ -11,6 +11,11 @@
   if (me) {
     document.getElementById('go-home').textContent = me.nickname + '님 홈으로';
     document.getElementById('already').textContent = me.nickname + '님, 이미 가입했어요 · 홈으로';
+  } else {
+    document.getElementById('go-home').textContent = '로그인';
+    document.getElementById('go-home').href = 'login.html';
+    document.getElementById('already').textContent = '이미 가입했어요 · 로그인';
+    document.getElementById('already').href = 'login.html';
   }
 
   // 1) 튀어나오기

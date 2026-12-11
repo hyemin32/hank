@@ -42,11 +42,12 @@ const HankForm = (() => {
           <div class="chips kw-box">${kws.map((k) => chip(k, true)).join('')}</div></div>`;
       }
       default:
-        return `<label class="field" data-key="${f.key}" data-type="text">${label}<input type="${f.type === 'number' ? 'number' : f.type === 'tel' ? 'tel' : 'text'}" value="${esc(v ?? '')}" placeholder="${esc(f.placeholder || '')}"${req}>${hint}</label>`;
+        return `<label class="field" data-key="${f.key}" data-type="text">${label}<input type="${['number', 'tel', 'email', 'password'].includes(f.type) ? f.type : 'text'}" value="${f.type === 'password' ? '' : esc(v ?? '')}" placeholder="${esc(f.placeholder || '')}"${f.type === 'password' ? ' autocomplete="new-password"' : f.type === 'email' ? ' autocomplete="email"' : ''}${req}>${hint}</label>`;
     }
   }
 
-  const section = (s, values, type) => s.fields.filter((f) => !f.for || f.for === type).map((f) => field(f, values)).join('');
+  // 이미 가입한 사람(values.id 있음)에게는 가입 전용 칸(이메일·비밀번호)을 안 보여 줘요
+  const section = (s, values, type) => s.fields.filter((f) => (!f.for || f.for === type) && !(f.signupOnly && values.id)).map((f) => field(f, values)).join('');
 
   // 칩 누르기, 직접 추가, 키워드 찾기
   function wire(root) {
@@ -99,7 +100,7 @@ const HankForm = (() => {
           into[f.dataset.kw] = [...f.querySelectorAll('.kw-box .chip[aria-pressed="true"]')].map((c) => c.dataset.value);
           break;
         case 'select': into[k] = f.querySelector('select').value; break;
-        default: into[k] = f.querySelector('input').value.trim();
+        default: { const inp = f.querySelector('input'); into[k] = inp.type === 'password' ? inp.value : inp.value.trim(); }
       }
     });
     return into;
@@ -113,6 +114,8 @@ const HankForm = (() => {
       const req = f.querySelector('[required]') || f.dataset.required;
       if (req && (!values[k] || (Array.isArray(values[k]) && !values[k].length))) return f.dataset.type === 'chips' ? '하나 이상 골라 주세요' : `${name}을(를) 적어 주세요`;
       if (k === 'phone' && values.phone && !/^01\d-?\d{3,4}-?\d{4}$/.test(values.phone)) return '전화번호를 010-0000-0000 모양으로 적어 주세요';
+      if (k === 'email' && values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) return '이메일 주소를 확인해 주세요';
+      if (k === 'password' && values.password && values.password.length < 6) return '비밀번호는 6자 이상으로 적어 주세요';
       if (k === 'studentId' && values.studentId && !/^\d{8,10}$/.test(values.studentId)) return '학번은 숫자 8~10자리로 적어 주세요';
     }
     return '';

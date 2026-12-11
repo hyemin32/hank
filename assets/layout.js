@@ -11,8 +11,26 @@ const MENU = [
   { id: 'profile',   label: '내 프로필',   href: 'profile.html',      icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' },
 ];
 
-// 가입 전이면 시연용 이름을 보여 줘요
-const ME = Hank.me() || { nickname: '털실초보', type: 'student', jobs: ['공기업 행정직', '기획·전략'], fields: ['환경', '행정'], certs: ['컴퓨터활용능력'], careers: ['봉사활동'], demo: true };
+// 로그인한 나 (boot.js 가 로그인을 확인한 뒤에 이 파일을 실행해요)
+const ME = Hank.me() || { nickname: '손님', type: 'student', jobs: [], fields: [], certs: [], careers: [] };
+
+// 메뉴 숫자: 졸업생은 답을 기다리는 비공개 질문, 재학생은 내 질문에 달린 답변 수
+(function () {
+  const qs = Hank.questions();
+  const mine = MENU.find((m) => m.id === 'mine');
+  mine.badge = ME.type === 'alumni'
+    ? qs.filter((q) => q.kind === 'private' && q.to === ME.id && !q.answers.some((a) => !a.hidden)).length
+    : 0;
+})();
+
+// 알림: 최근 7일 동안 내 질문에 달린 답변
+function myNotice() {
+  const recent = Hank.questions().filter((q) => q.owner === ME.id)
+    .flatMap((q) => q.answers.filter((a) => !a.hidden && a.by !== ME.id && Hank.daysSince(a.created) < 7).map((a) => ({ q, a })));
+  if (!recent.length) return '새 알림이 없어요';
+  const { q, a } = recent[recent.length - 1];
+  return `${Hank.nick(a.by)} 선배가 '${q.title}'에 답했어요${recent.length > 1 ? ` 외 ${recent.length - 1}개` : ''}`;
+}
 
 (function () {
   const side = document.getElementById('side');
@@ -29,7 +47,8 @@ const ME = Hank.me() || { nickname: '털실초보', type: 'student', jobs: ['공
       <svg class="side-thread" aria-hidden="true" viewBox="0 0 200 400" preserveAspectRatio="none"><path d="M30 0 C 10 80, 60 120, 40 200 S 10 320, 60 400" fill="none" stroke="#EE6A24" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2 7"/></svg>
       <div class="side-foot">
         <a class="admin" href="index.html">처음 화면 보기</a>
-        <a class="admin" href="admin.html">관리자 (진로국·교수님)</a>
+        ${Hank.isStaff() ? '<a class="admin" href="admin.html">관리자 (진로국·교수님)</a>' : ''}
+        <a class="admin" href="#" id="logout">로그아웃</a>
       </div>`;
   }
 
@@ -41,9 +60,8 @@ const ME = Hank.me() || { nickname: '털실초보', type: 'student', jobs: ['공
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6A5648" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
         <input type="search" name="q" placeholder="닉네임, 직무, 키워드로 선배를 찾아보세요" aria-label="검색">
       </form>
-      <button type="button" class="icon-btn" aria-label="알림" data-toast="새 알림: 7급가는길 선배가 내 질문에 답했어요">${svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>')}</button>
+      <button type="button" class="icon-btn" aria-label="알림" data-toast="${Hank.esc(myNotice())}">${svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>')}</button>
       <a class="me-link" href="profile.html" aria-label="내 프로필">${Hank.avatar(ME, 46)}</a>`;
-    if (ME.demo) top.insertAdjacentHTML('afterend', `<div class="demo-bar">아직 가입 전이라 예시 계정(털실초보)으로 보고 있어요. <a href="index.html#join">가입하고 내 실 잇기</a></div>`);
   }
 
   // 아래쪽에 잠깐 뜨는 안내 문구
@@ -60,6 +78,7 @@ const ME = Hank.me() || { nickname: '털실초보', type: 'student', jobs: ['공
   };
 
   document.addEventListener('click', (e) => {
+    if (e.target.closest('#logout')) { e.preventDefault(); Hank.logout().then(() => location.href = 'login.html'); return; }
     const t = e.target.closest('[data-toast]');
     if (t) { e.preventDefault(); showToast(t.dataset.toast); }
     // 관심 선배 하트 버튼
@@ -86,7 +105,7 @@ const ME = Hank.me() || { nickname: '털실초보', type: 'student', jobs: ['공
   // 화면에 들어오면 슝 하고 나타나는 효과
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: 0.15 }) : null;
   window.watchReveal = (root = document) => root.querySelectorAll('.reveal:not(.in)').forEach((el) => (io ? io.observe(el) : el.classList.add('in')));
-  window.addEventListener('DOMContentLoaded', () => watchReveal());
+  if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', () => watchReveal()); else watchReveal();
 })();
 
 // 선배 한 줄 (홈, 선배 찾기, 관심 선배에서 같이 씀)

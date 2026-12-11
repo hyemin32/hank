@@ -4,7 +4,17 @@
 (function () {
   const { esc } = Hank;
   const main = document.getElementById('admin-main');
-  let role = 'career';
+  // 진로국·교수님 계정이 아니면 들어올 수 없어요
+  if (!Hank.isStaff()) {
+    document.querySelector('.admin-tabs')?.classList.add('hidden');
+    document.querySelector('.role')?.classList.add('hidden');
+    main.innerHTML = '<h1>관리자만 볼 수 있어요</h1><p class="muted">진로국·교수님 계정으로 로그인해야 이 화면을 볼 수 있어요. 권한이 필요하면 운영진에게 알려 주세요.</p><p><a class="btn" href="home.html">학생 화면으로</a></p>';
+    return;
+  }
+  let role = Hank.me().role === 'professor' ? 'prof' : 'career';
+  document.querySelectorAll('[data-role]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.role === role));
+  const today = new Date().toISOString().slice(0, 10);
+  const run = async (job, ok) => { try { await job(); if (ok) showToast(ok); } catch (ex) { showToast(ex.message); } render(); };
   let tab = 'overview';
   let kwPicked = [];
 
@@ -24,6 +34,7 @@
     const ms = Hank.members();
     const qs = Hank.questions();
     const newR = Hank.reports().filter((r) => r.status === 'new');
+    const stale = qs.filter((q) => q.kind === 'private' && !q.hidden && Hank.daysSince(q.assigned) >= 7 && !q.answers.some((a) => !a.hidden));
     return `
       <h1>오늘의 Hank</h1>
       <div class="stats">
@@ -36,8 +47,7 @@
         <ul class="list">${newR.map((r) => `<li><div class="q"><span class="pill ${r.auto ? 'move' : 'wait'}">${r.auto ? '자동 감지' : '회원 신고'}</span><div class="body"><span class="title">“${esc(r.text)}”</span><div class="sub">${who(r.target)} · ${esc(r.reason)} · ${esc(r.when)}</div></div></div></li>`).join('')}</ul></section>` : ''}
       <section><div class="sec-head"><h2>7일 미답변 비공개 질문 재배정</h2></div>
         <div class="table-box"><table><thead><tr><th>직무</th><th>질문</th><th>처음 받은 선배</th><th>기다린 날</th><th></th></tr></thead><tbody>
-          <tr><td>#NGO·국제개발</td><td>NGO 인턴 지원서에 봉사 경험은…</td><td>${who('m6')}</td><td>8일</td><td><button class="btn sm line" data-toast="정책뜨개 선배에게 실을 다시 이었어요">다른 선배에게</button></td></tr>
-          <tr><td>#지방직 공무원</td><td>지방직 면접에서 자주 나오는 질문이…</td><td>${who('m4')}</td><td>7일</td><td><button class="btn sm line" data-toast="7급가는길 선배에게 실을 다시 이었어요">다른 선배에게</button></td></tr>
+          ${stale.map((q) => `<tr><td>#${esc(q.tag)}</td><td>${esc(q.title)}</td><td>${q.to ? who(q.to) : '-'}</td><td>${Hank.daysSince(q.assigned)}일</td><td><button class="btn sm line" data-reassign="${q.id}">다른 선배에게</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">7일 넘게 기다리는 비공개 질문이 없어요</td></tr>'}
         </tbody></table></div></section>`;
   }
 
@@ -54,7 +64,7 @@
     const q = (document.getElementById('m-q')?.value || '').trim();
     const t = document.querySelector('#m-type [aria-pressed="true"]')?.dataset.t || 'all';
     const list = Hank.members().filter((m) => (t === 'all' || (t === 'banned' ? m.banned : m.type === t)) && (!q || [m.name, m.nickname, m.studentId, ...Hank.tagsOf(m)].join(' ').includes(q)));
-    document.getElementById('m-rows').innerHTML = list.map((m) => `<tr data-id="${m.id}" tabindex="0"><td><b>${esc(m.name || '-')}</b></td><td>${esc(m.nickname)}${m.id === 'me' ? ' <span class="pill done">방금 가입</span>' : ''}</td><td>${typeName(m)}</td><td>${esc(m.studentId || '-')}</td><td>${esc(m.phone || '-')}</td><td>${esc(m.job || (m.jobs || []).slice(0, 2).join(', '))}</td><td>${esc(m.joined || '-')}</td><td>${m.banned ? '<span class="pill move">방출</span>' : '<span class="pill wait">정상</span>'}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">찾는 회원이 없어요</td></tr>';
+    document.getElementById('m-rows').innerHTML = list.map((m) => `<tr data-id="${m.id}" tabindex="0"><td><b>${esc(m.name || '-')}</b></td><td>${esc(m.nickname)}${m.joined === today ? ' <span class="pill done">오늘 가입</span>' : ''}</td><td>${typeName(m)}</td><td>${esc(m.studentId || '-')}</td><td>${esc(m.phone || '-')}</td><td>${esc(m.job || (m.jobs || []).slice(0, 2).join(', '))}</td><td>${esc(m.joined || '-')}</td><td>${m.banned ? '<span class="pill move">방출</span>' : '<span class="pill wait">정상</span>'}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">찾는 회원이 없어요</td></tr>';
   }
 
   // ---------- Q&A ----------
@@ -75,7 +85,7 @@
       return `<article class="report-card${r.status === 'new' ? ' new' : ''}">
         <div class="report-top"><span class="pill ${r.auto ? 'move' : 'wait'}">${r.auto ? '자동 감지' : '회원 신고'}</span><span class="muted small">${esc(r.when)}</span>${r.status !== 'new' ? `<span class="pill done">${r.status === 'banned' ? '방출 처리' : r.status === 'hidden' ? '답변 숨김' : '문제없음'}</span>` : ''}</div>
         <blockquote>${esc(r.text)}</blockquote>
-        <div class="small">대상: <b>${esc(r.targetNick || m.nickname)}</b>${m.name ? ` (${esc(m.name)} · ${esc(m.studentId)} · ${esc(m.phone)})` : ''} · 사유: ${esc(r.reason)}${r.question ? ` · <a href="question.html?id=${r.question}" target="_blank">질문 보기</a>` : ''}</div>
+        <div class="small">대상: <b>${esc(r.targetNick || m.nickname)}</b>${m.name ? ` (${esc(m.name)} · ${esc(m.studentId)} · ${esc(m.phone)})` : ''} · 사유: ${esc(r.reason)}${r.question ? ` · <a href="question.html?id=${r.question}" target="_blank">질문 보기</a>` : ''}${r.by && !r.auto ? ` · 신고한 사람: ${who(r.by)}` : ''}</div>
         ${r.status === 'new' ? `<div class="row-btns"><button class="btn sm line" data-r="${r.id}" data-act="ok">문제없음</button><button class="btn sm line" data-r="${r.id}" data-act="hidden">답변만 숨기기</button><button class="btn sm danger" data-r="${r.id}" data-act="ban" data-target="${esc(r.target)}"${role === 'prof' ? ' disabled title="방출은 진로국만 할 수 있어요"' : ''}>방출하기</button></div>${role === 'prof' ? '<p class="note">방출은 진로국만 할 수 있어요.</p>' : ''}` : ''}
       </article>`;
     };
@@ -83,7 +93,7 @@
       <div class="report-list">${rs.map(card).join('') || '<p class="muted">들어온 신고가 없어요</p>'}</div>
       <section><div class="sec-head"><h2>방출된 회원 (재가입 금지)</h2></div>
       <div class="table-box"><table><thead><tr><th>닉네임</th><th>이름</th><th>학번</th><th>방출일</th><th></th></tr></thead><tbody>
-      ${banned.map((b) => `<tr><td>${esc(b.nickname)}</td><td>${esc(b.name || '-')}</td><td>${esc(b.studentId || '-')}</td><td>${esc(b.when)}</td><td>${role === 'career' ? `<button class="btn sm line" data-unban="${b.id}">방출 취소</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">아직 없어요</td></tr>'}
+      ${banned.map((b) => `<tr><td>${esc(b.nickname)}</td><td>${esc(b.name || '-')}</td><td>${esc(b.studentId || '-')}</td><td>${esc(b.when)}</td><td>${role === 'career' && b.id ? `<button class="btn sm line" data-unban="${b.id}">방출 취소</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">아직 없어요</td></tr>'}
       </tbody></table></div></section>`;
   }
 
@@ -147,7 +157,7 @@
       <div class="step-btns"><button class="btn line" value="no">취소</button><button class="btn danger" value="yes">방출하기</button></div></form>`;
     document.body.appendChild(dlg);
     dlg.addEventListener('close', () => {
-      if (dlg.returnValue === 'yes') { Hank.ban(m); Hank.setReportStatus(r, 'banned'); showToast(`${m.nickname}님을 방출했어요. 다시 가입할 수 없어요`); render(); }
+      if (dlg.returnValue === 'yes') run(async () => { await Hank.setReportStatus(r, 'banned'); await Hank.ban(m); }, `${m.nickname}님을 방출했어요. 다시 가입할 수 없어요`);
       dlg.remove();
     });
     dlg.showModal();
@@ -180,13 +190,13 @@
     const act = e.target.closest('[data-act]');
     if (act) {
       if (act.dataset.act === 'ban') { confirmBan(act.dataset.r, act.dataset.target); return; }
-      Hank.setReportStatus(act.dataset.r, act.dataset.act);
-      showToast(act.dataset.act === 'ok' ? '문제없음으로 처리했어요' : '답변을 숨겼어요');
-      render();
+      run(() => Hank.setReportStatus(act.dataset.r, act.dataset.act), act.dataset.act === 'ok' ? '문제없음으로 처리했어요' : '답변을 숨겼어요');
       return;
     }
     const ub = e.target.closest('[data-unban]');
-    if (ub) { Hank.unban(ub.dataset.unban); showToast('방출을 취소했어요'); render(); }
+    if (ub) { run(() => Hank.unban(ub.dataset.unban), '방출을 취소했어요'); return; }
+    const ra = e.target.closest('[data-reassign]');
+    if (ra) { run(async () => { const to = await Hank.reassign(ra.dataset.reassign); showToast(to ? `${Hank.nick(to)} 선배에게 실을 다시 이었어요` : '넘길 선배가 없어요'); }); }
   });
   document.addEventListener('input', (e) => {
     if (e.target.id === 'm-q') memberRows();

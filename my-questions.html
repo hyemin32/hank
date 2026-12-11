@@ -20,32 +20,60 @@
 <h1>내가 보낸 질문과 답변</h1>
 <p>비공개 질문은 보낸 날부터 7일을 기다려요. 그때까지 답이 없으면 진로국이 같은 분야의 다른 선배에게 실을 다시 이어 드려요.</p>
 </section>
+<section id="to-me-sec" class="hidden">
+<div class="sec-head"><h2>나에게 온 비공개 질문</h2></div>
+<ul class="list" id="to-me"></ul>
+</section>
 <section>
-<div class="sec-head"><h2>새 답변</h2></div>
-<ul class="list">
-<li><div class="q"><span class="tag">#국가직 공무원</span><div class="body"><a class="title" href="question.html?id=q2">국가직 7급 행정학 공부 순서가 궁금해요</a><div class="sub">공개 · 7급가는길 선배가 답변 · 오늘</div></div><span class="pill done">새 답변</span></div></li>
-<li><div class="q"><span class="tag">#공기업 행정직</span><div class="body"><a class="title" href="question.html?id=q1">NCS는 몇 학년부터 준비하셨나요?</a><div class="sub">공개 · 주황털실 선배 외 2명 · 어제</div></div><span class="pill done">새 답변</span></div></li>
-</ul>
+<div class="sec-head"><h2>답변이 달린 질문</h2></div>
+<ul class="list" id="answered"></ul>
 </section>
 <section>
 <div class="sec-head"><h2>답을 기다리는 중</h2></div>
-<ul class="list" id="waiting">
-<li><div class="q"><span class="tag">#병원행정</span><div class="body"><span class="title">병원행정사 자격증, 학교 다니면서 따도 될까요?</span><div class="sub">비공개 · 원무과실타래 선배에게 · 3일 전 보냄</div><div class="wait-thread" style="--p:.43"><span></span></div></div><span class="pill wait">4일 남음</span></div></li>
-<li><div class="q"><span class="tag">#NGO·국제개발</span><div class="body"><span class="title">NGO 인턴 지원서에 봉사 경험은 얼마나 중요할까요?</span><div class="sub">비공개 · 멀리가는실 → 정책뜨개 선배에게 다시 이어짐 · 8일 전</div><div class="wait-thread moved" style="--p:1"><span></span></div></div><span class="pill move">다른 선배에게 재배정</span></div></li>
-</ul>
+<ul class="list" id="waiting"></ul>
 </section>
 <div><a class="btn" href="board.html#ask">새 질문 남기기</a></div>
-<p class="demo-note">선배·질문은 시연용 예시예요. 입력한 내용은 지금 쓰는 브라우저에만 저장돼요.</p>
 </main>
 </div>
 <script src="assets/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
 <script src="assets/store.js"></script>
-<script src="assets/layout.js"></script>
-<script>
+<script type="text/hank" src="assets/layout.js"></script>
+<script type="text/hank">
+const E = Hank.esc;
+const all = Hank.questions();
+const live = (q) => q.answers.filter((a) => !a.hidden);
+const mine = all.filter((q) => q.owner === ME.id);
+const sub = (q) => `${q.kind === 'private' ? `비공개 · ${q.to ? E(Hank.nick(q.to)) + ' 선배에게' : '배정 기다리는 중'}` : '공개'} · ${E(q.when)}`;
 
-const mine = Hank.read('questions', []).filter(q => q.kind === 'private');
-document.getElementById('waiting').insertAdjacentHTML('afterbegin', mine.map(q => `<li><div class="q"><span class="tag">#${Hank.esc(q.tag)}</span><div class="body"><span class="title">${Hank.esc(q.title)}</span><div class="sub">비공개 · ${q.to ? Hank.esc(Hank.nick(q.to)) + ' 선배에게' : '실이 가장 많이 이어진 선배에게'} · 방금 보냄</div><div class="wait-thread" style="--p:.05"><span></span></div></div><span class="pill wait">7일 남음</span></div></li>`).join(''));
+// 답변이 달린 내 질문
+const answered = mine.filter((q) => live(q).length);
+document.getElementById('answered').innerHTML = answered.map((q) => {
+  const ans = live(q); const last = ans[ans.length - 1];
+  const isNew = Hank.daysSince(last.created) < 3;
+  return `<li><div class="q"><span class="tag">#${E(q.tag)}</span><div class="body"><a class="title" href="question.html?id=${q.id}">${E(q.title)}</a><div class="sub">${q.kind === 'private' ? '비공개' : '공개'} · ${E(Hank.nick(last.by))} 선배${ans.length > 1 ? ` 외 ${ans.length - 1}명` : ''}가 답변 · ${E(last.when)}</div></div>${isNew ? '<span class="pill done">새 답변</span>' : `<span class="stat">답변 ${ans.length}</span>`}</div></li>`;
+}).join('') || '<li class="empty">아직 답변이 달린 질문이 없어요.</li>';
 
+// 답을 기다리는 내 질문
+const waiting = mine.filter((q) => !live(q).length);
+document.getElementById('waiting').innerHTML = waiting.map((q) => {
+  if (q.kind !== 'private') return `<li><div class="q"><span class="tag">#${E(q.tag)}</span><div class="body"><a class="title" href="question.html?id=${q.id}">${E(q.title)}</a><div class="sub">${sub(q)}</div></div><span class="pill wait">답변 기다리는 중</span></div></li>`;
+  const d = Hank.daysSince(q.assigned);
+  const moved = q.assigned && q.created && new Date(q.assigned) - new Date(q.created) > 60000;
+  return `<li><div class="q"><span class="tag">#${E(q.tag)}</span><div class="body"><a class="title" href="question.html?id=${q.id}">${E(q.title)}</a><div class="sub">${sub(q)}${moved ? ' · 다른 선배에게 다시 이어짐' : ''}</div><div class="wait-thread${moved ? ' moved' : ''}" style="--p:${Math.min(1, Math.max(0.05, d / 7)).toFixed(2)}"><span></span></div></div><span class="pill ${d >= 7 ? 'move' : 'wait'}">${d >= 7 ? '재배정 기다리는 중' : (7 - d) + '일 남음'}</span></div></li>`;
+}).join('') || '<li class="empty">기다리는 질문이 없어요.</li>';
+
+// 졸업생: 나에게 온 비공개 질문
+if (ME.type === 'alumni') {
+  const toMe = all.filter((q) => q.kind === 'private' && q.to === ME.id);
+  document.getElementById('to-me-sec').classList.remove('hidden');
+  document.getElementById('to-me').innerHTML = toMe.map((q) => {
+    const done = live(q).some((a) => a.by === ME.id);
+    return `<li><div class="q"><span class="tag">#${E(q.tag)}</span><div class="body"><a class="title" href="question.html?id=${q.id}">${E(q.title)}</a><div class="sub">${q.anon ? '익명' : E(Hank.nick(q.author))} · ${E(q.when)}</div></div>${done ? '<span class="pill done">답변함</span>' : `<a class="btn sm" href="question.html?id=${q.id}">답하러 가기</a>`}</div></li>`;
+  }).join('') || '<li class="empty">아직 받은 비공개 질문이 없어요.</li>';
+}
 </script>
+<script src="assets/boot.js"></script>
 </body>
 </html>

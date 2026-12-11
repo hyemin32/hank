@@ -28,10 +28,13 @@
   </nav>
   <main class="admin-main" id="admin-main"></main>
 </div>
-<p class="demo-note">시연용 관리자 화면이에요. 실제 서비스에서는 진로국·교수님 계정으로 로그인해야 들어올 수 있어요.</p>
+<p class="demo-note">진로국·교수님 계정으로 로그인한 사람만 볼 수 있는 화면이에요.</p>
 <script src="assets/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
 <script src="assets/store.js"></script>
-<script>window.showToast = (m) => { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; t.classList.add('show'); clearTimeout(window.__t); window.__t = setTimeout(() => t.classList.remove('show'), 2600); };</script>
-<script src="assets/admin.js"></script>
+<script type="text/hank">window.showToast = (m) => { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; t.classList.add('show'); clearTimeout(window.__t); window.__t = setTimeout(() => t.classList.remove('show'), 2600); };</script>
+<script type="text/hank" src="assets/admin.js"></script>
+<script src="assets/boot.js"></script>
 </body>
 </html>

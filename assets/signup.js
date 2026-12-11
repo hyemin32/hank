@@ -46,25 +46,44 @@
     if (e.target.id === 'skip') { i++; i < sections.length ? render() : finish(); }
   });
 
-  form.addEventListener('submit', (e) => {
+  let busy = false;
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (busy) return;
     HankForm.collect(form, values);
     const err = HankForm.check(form, values);
     if (err) { showToast(err); return; }
-    if (sections[i].id === 'basic') {
-      if (Hank.isBannedStudentId(values.studentId)) { showToast('이 학번은 진로국 결정으로 가입할 수 없어요'); return; }
-      if (Hank.members().some((m) => m.id !== 'me' && m.nickname === values.nickname)) { showToast('이미 쓰는 닉네임이에요. 다른 닉네임을 적어 주세요'); return; }
-    }
-    i++;
-    i < sections.length ? render() : finish();
+    busy = true;
+    try {
+      if (sections[i].id === 'basic') {
+        const r = await Hank.signupCheck(values.studentId, values.nickname);
+        if (r === 'banned') { showToast('이 학번은 진로국 결정으로 가입할 수 없어요'); return; }
+        if (r === 'student_id_taken') { showToast('이미 가입한 학번이에요. 로그인해 주세요'); return; }
+        if (r === 'nickname_taken') { showToast('이미 쓰는 닉네임이에요. 다른 닉네임을 적어 주세요'); return; }
+      }
+      i++;
+      if (i < sections.length) render(); else await finish();
+    } catch (ex) {
+      showToast(ex.message);
+      if (i >= sections.length) i = sections.length - 1;
+    } finally { busy = false; }
   });
 
-  function finish() {
+  async function finish() {
     if (type === 'alumni') { values.topics = values.topics || ''; }
     values.keywords = [...new Set([...(values.certKeywords || []), ...(values.careerKeywords || [])])];
-    Hank.saveMe(values);
+    showToast('가입하는 중이에요…');
+    const result = await Hank.signup(values);
     progress(sections.length);
-    const linked = Hank.members().filter((m) => m.id !== 'me' && m.type !== type && Hank.sharedThreads(values, m).length).length;
+    if (result === 'confirm') {
+      form.innerHTML = `<div class="done-screen"><div class="done-yarn">${Hank.yarn('#EE6A24', 120)}</div>
+        <h1>메일함을 확인해 주세요</h1><p class="muted">${Hank.esc(values.email)} 로 인증 메일을 보냈어요. 링크를 누른 뒤 로그인하면 가입이 끝나요.</p>
+        <a class="btn big" href="login.html">로그인하러 가기</a></div>`;
+      document.getElementById('step-count').textContent = '메일 인증 기다리는 중';
+      return;
+    }
+    await Hank.load();
+    const linked = Hank.members().filter((m) => m.id !== Hank.myId() && m.type !== type && Hank.sharedThreads(values, m).length).length;
     form.innerHTML = `
       <div class="done-screen">
         <div class="done-yarn">${Hank.yarn('#EE6A24', 120)}</div>

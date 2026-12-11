@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body class="signup-page">
+<body class="signup-page" data-auth="none">
 <header class="land-head static">
   <a class="brand" href="index.html"><img src="assets/logo.svg" alt="Hank 로고"><span>Hank</span></a>
   <span class="muted" id="who"></span>
@@ -25,9 +25,12 @@
   <form class="card step-card" id="step" novalidate></form>
 </main>
 <script src="assets/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
 <script src="assets/store.js"></script>
-<script>window.showToast = (m) => { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; t.classList.add('show'); clearTimeout(window.__t); window.__t = setTimeout(() => t.classList.remove('show'), 2600); };</script>
-<script src="assets/form.js"></script>
-<script src="assets/signup.js"></script>
+<script type="text/hank">window.showToast = (m) => { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; t.classList.add('show'); clearTimeout(window.__t); window.__t = setTimeout(() => t.classList.remove('show'), 2600); };</script>
+<script type="text/hank" src="assets/form.js"></script>
+<script type="text/hank" src="assets/signup.js"></script>
+<script src="assets/boot.js"></script>
 </body>
 </html>
