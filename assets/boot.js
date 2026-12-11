@@ -3,7 +3,7 @@
    1) Supabase에서 데이터를 불러오고
    2) 로그인이 필요한 페이지인데 로그인 전이면 로그인 화면으로 보내고
    3) 그다음에 type="text/hank" 로 표시한 화면 코드를 순서대로 실행해요.
-   페이지마다 <body data-auth="member|staff|none"> 로 로그인 필요 여부를 정해요. (기본: member)
+   페이지마다 <body data-auth="member|staff|none"> 로 로그인 필요 여부를 정해요. (기본: member, 관리자 화면: staff)
    ===================================================================== */
 (async function () {
   const need = document.body.dataset.auth || 'member';
@@ -24,10 +24,16 @@
     return;
   }
 
-  if (need !== 'none') {
+  if (Hank.isDemo()) {
+    // 예시로 둘러보기: 로그인 없이 가상 정보로 보여 줘요 (관리자 화면은 제외)
+    if (need === 'staff') { location.replace('home.html'); return; }
+  } else if (need === 'member') {
     if (!Hank.session()) { location.replace('login.html?next=' + encodeURIComponent(here + location.search + location.hash)); return; }
+    if (Hank.staffStatus() !== 'none') { location.replace('admin.html'); return; }   // 관리자 계정은 관리자 화면만
     if (!Hank.me()) { location.replace('index.html#join'); return; }   // 계정은 있지만 프로필을 아직 안 만든 경우
     if (Hank.me().banned) { await Hank.logout(); location.replace('login.html?banned=1'); return; }
+  } else if (need === 'staff') {
+    if (!Hank.session()) { location.replace('login.html?next=admin.html'); return; }
   }
 
   // 화면 코드 실행 (순서대로)

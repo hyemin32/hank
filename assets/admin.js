@@ -4,15 +4,66 @@
 (function () {
   const { esc } = Hank;
   const main = document.getElementById('admin-main');
-  // 진로국·교수님 계정이 아니면 들어올 수 없어요
+  const ROLE_NAME = { career: '진로국', professor: '교수님', assistant: '조교' };
+  const st = Hank.staff();
+  document.getElementById('admin-logout').onclick = (e) => { e.preventDefault(); Hank.logout().then(() => (location.href = 'login.html')); };
+
+  // ---------- 관리자 입장 확인 (로그인할 때마다) ----------
   if (!Hank.isStaff()) {
     document.querySelector('.admin-tabs')?.classList.add('hidden');
-    document.querySelector('.role')?.classList.add('hidden');
-    main.innerHTML = '<h1>관리자만 볼 수 있어요</h1><p class="muted">진로국·교수님 계정으로 로그인해야 이 화면을 볼 수 있어요. 권한이 필요하면 운영진에게 알려 주세요.</p><p><a class="btn" href="home.html">학생 화면으로</a></p>';
+    const status = Hank.staffStatus();
+    if (status === 'none') {
+      main.innerHTML = '<h1>관리자만 볼 수 있어요</h1><p class="muted">교수님·조교·진로국 계정으로 로그인해야 이 화면을 볼 수 있어요.</p><p><a class="btn" href="index.html">처음 화면으로</a></p>';
+      return;
+    }
+    if (status === 'pending') {
+      main.innerHTML = `<h1>승인을 기다리고 있어요</h1><p class="muted">${esc(st.name)} ${ROLE_NAME[st.role] || ''}님의 관리자 가입 신청이 진로국에 전달됐어요. 진로국이 승인하면 이 화면을 쓸 수 있어요.</p>`;
+      return;
+    }
+    // need_checkin: ① 이메일 인증번호 → ② 이름·서약
+    const isCareerAcc = st.role === 'career';
+    main.innerHTML = `<section class="gate card">
+      <h1>관리자 본인 확인</h1>
+      <p class="muted">학생 개인정보를 보호하기 위해, 관리자는 <b>로그인할 때마다</b> 이메일 인증을 해야 해요.</p>
+      <div id="gate-step1" class="form">
+        <p>${esc(Hank.session().user.email)} 로 인증번호를 보낼게요.</p>
+        <div class="row-btns"><button class="btn" id="g-send" type="button">인증번호 보내기</button></div>
+        <div id="g-code-box" class="hidden">
+          <label class="field"><span class="field-label">인증번호</span><input id="g-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="메일로 받은 숫자"></label>
+          <div class="row-btns"><button class="btn" id="g-verify" type="button">확인</button></div>
+        </div>
+      </div>
+      <div id="gate-step2" class="form hidden">
+        <label class="field"><span class="field-label">지금 접속하는 사람 이름 <em>*</em></span><input id="g-name" value="${isCareerAcc ? '' : esc(st.name)}" placeholder="${isCareerAcc ? '진로국 공용 계정이라, 오늘 접속하는 분의 실명을 적어 주세요' : '이름'}"></label>
+        <div class="warn-box"><b>개인정보 보호 서약</b>
+          <ul><li>이 화면에서는 학생들의 이름·학번·전화번호·회사 등 개인정보를 볼 수 있어요.</li>
+          <li>업무(진로 지도, 신고 처리, 특강 섭외) 밖의 목적으로 보거나, 복사·캡처·촬영·공유하거나 외부에 알리지 않겠습니다.</li>
+          <li>접속할 때마다 <b>시각·이름·기기 정보</b>가 기록되고, 유출되면 개인정보 보호법에 따라 책임질 수 있어요.</li></ul>
+          <label class="check"><input type="checkbox" id="g-agree"> 위 내용을 읽었고, 지키겠습니다</label></div>
+        <div class="row-btns"><button class="btn" id="g-enter" type="button">관리자 화면 들어가기</button></div>
+      </div></section>`;
+    document.getElementById('g-send').onclick = async (e) => {
+      e.target.disabled = true;
+      try { await Hank.staffSendCode(); showToast('인증번호를 보냈어요. 메일함을 확인해 주세요'); document.getElementById('g-code-box').classList.remove('hidden'); document.getElementById('g-code').focus(); }
+      catch (ex) { showToast(ex.message); }
+      setTimeout(() => { e.target.disabled = false; e.target.textContent = '인증번호 다시 보내기'; }, 60000);
+    };
+    document.getElementById('g-verify').onclick = async () => {
+      const c = document.getElementById('g-code').value.replace(/\s/g, '');
+      if (!/^\d{6,10}$/.test(c)) { showToast('메일로 받은 숫자를 빠짐없이 적어 주세요'); return; }
+      try { await Hank.staffVerify(c); document.getElementById('gate-step1').classList.add('hidden'); document.getElementById('gate-step2').classList.remove('hidden'); document.getElementById('g-name').focus(); }
+      catch (ex) { showToast(ex.message); }
+    };
+    document.getElementById('g-enter').onclick = async () => {
+      const n = document.getElementById('g-name').value.trim();
+      if (!n) { showToast('이름을 적어 주세요'); return; }
+      if (!document.getElementById('g-agree').checked) { showToast('개인정보 보호 서약에 체크해 주세요'); return; }
+      try { await Hank.staffCheckin(n, true); location.reload(); } catch (ex) { showToast(ex.message); }
+    };
     return;
   }
-  let role = Hank.me().role === 'professor' ? 'prof' : 'career';
-  document.querySelectorAll('[data-role]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.role === role));
+  let role = st.role === 'career' ? 'career' : 'prof';
+  document.getElementById('who-on').textContent = `${st.name || ''} · ${ROLE_NAME[st.role]} 계정`;
   const today = new Date().toISOString().slice(0, 10);
   const run = async (job, ok) => { try { await job(); if (ok) showToast(ok); } catch (ex) { showToast(ex.message); } render(); };
   let tab = 'overview';
@@ -163,8 +214,35 @@
     dlg.showModal();
   }
 
+  // ---------- 관리자 계정 (승인, 접속 기록, 비밀번호) ----------
+  function staffTab() {
+    const career = Hank.isCareer();
+    const list = Hank.staffList();
+    const pending = list.filter((x) => !x.approved);
+    const ok = list.filter((x) => x.approved);
+    const dt = (iso) => new Date(iso).toLocaleString('ko-KR', { year: '2-digit', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const pw = `<section class="card"><h2>비밀번호 바꾸기</h2>
+      ${st.role === 'career' ? '<p class="warn-box small"><b>진로국 공용 계정 안내</b><br>학생회(진로국 담당)가 바뀔 때마다 <b>① 진로국 이메일 계정의 비밀번호</b>와 <b>② Hank 비밀번호</b>를 꼭 둘 다 바꿔 주세요. 이전 담당자가 계속 학생 개인정보를 볼 수 있게 되는 걸 막기 위해서예요.</p>' : ''}
+      <div class="form"><label class="field"><span class="field-label">새 비밀번호 (6자 이상)</span><input type="password" id="new-pw" autocomplete="new-password"></label>
+      <div class="row-btns"><button class="btn" id="pw-save" type="button">비밀번호 바꾸기</button></div></div></section>`;
+    if (!career) return `<h1>내 관리자 계정</h1><p class="muted">관리자 승인과 접속 기록은 진로국이 관리해요.</p>${pw}`;
+    return `<h1>관리자 계정</h1><p class="muted">교수님·조교가 가입하면 여기서 승인해야 관리자 화면을 쓸 수 있어요.</p>
+      <section><div class="sec-head"><h2>승인 기다리는 신청 ${pending.length}</h2></div>
+      <div class="table-box"><table><thead><tr><th>이름</th><th>역할</th><th>이메일</th><th>전화번호</th><th>신청일</th><th></th></tr></thead><tbody>
+      ${pending.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td>${ROLE_NAME[x.role]}</td><td>${esc(x.email)}</td><td>${esc(x.phone || '-')}</td><td>${dt(x.created_at)}</td><td><button class="btn sm" data-approve="${x.id}">승인</button> <button class="btn sm line" data-reject="${x.id}">거절</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">기다리는 신청이 없어요</td></tr>'}
+      </tbody></table></div></section>
+      <section><div class="sec-head"><h2>관리자 목록</h2></div>
+      <div class="table-box"><table><thead><tr><th>이름</th><th>역할</th><th>이메일</th><th>승인일</th><th></th></tr></thead><tbody>
+      ${ok.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td>${ROLE_NAME[x.role]}</td><td>${esc(x.email)}</td><td>${x.approved_at ? dt(x.approved_at) : '-'}</td><td>${x.id !== st.id && x.role !== 'career' ? `<button class="btn sm line" data-reject="${x.id}">권한 없애기</button>` : ''}</td></tr>`).join('')}
+      </tbody></table></div></section>
+      <section><div class="sec-head"><h2>관리자 접속 기록</h2><span class="muted small">최근 300건 · 개인정보 유출 사고 대비</span></div>
+      <div class="table-box"><table><thead><tr><th>시각</th><th>접속한 사람</th><th>계정</th><th>역할</th><th>기기</th></tr></thead><tbody>
+      ${Hank.accessLog().map((l) => `<tr><td>${dt(l.created_at)}</td><td><b>${esc(l.operator_name)}</b></td><td>${esc(l.email)}</td><td>${ROLE_NAME[l.role] || ''}</td><td class="small muted">${esc((l.user_agent || '').slice(0, 60))}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">기록이 없어요</td></tr>'}
+      </tbody></table></div></section>${pw}`;
+  }
+
   function render() {
-    main.innerHTML = { overview, members, qna, reports, lecture }[tab]();
+    main.innerHTML = { overview, members, qna, reports, lecture, staff: staffTab }[tab]();
     if (tab === 'members') memberRows();
     if (tab === 'lecture') lectureResults();
     badge();
@@ -175,8 +253,6 @@
     if (t) { tab = t.dataset.tab; document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', x === t)); render(); return; }
     const go = e.target.closest('[data-go]');
     if (go) { document.querySelector(`[data-tab="${go.dataset.go}"]`).click(); return; }
-    const r = e.target.closest('[data-role]');
-    if (r) { role = r.dataset.role; document.querySelectorAll('[data-role]').forEach((x) => x.setAttribute('aria-pressed', x === r)); if (role === 'prof') document.querySelector('[data-tab="lecture"]').click(); else render(); showToast(role === 'prof' ? '교수님 화면이에요. 특강 섭외 검색을 먼저 보여 드려요' : '진로국 화면이에요'); return; }
     const toast = e.target.closest('[data-toast]');
     if (toast) { showToast(toast.dataset.toast); return; }
     const mt = e.target.closest('#m-type .chip');
@@ -195,6 +271,16 @@
     }
     const ub = e.target.closest('[data-unban]');
     if (ub) { run(() => Hank.unban(ub.dataset.unban), '방출을 취소했어요'); return; }
+    const ap = e.target.closest('[data-approve]');
+    if (ap) { run(() => Hank.approveStaff(ap.dataset.approve, true), '승인했어요. 이제 관리자 화면을 쓸 수 있어요'); return; }
+    const rj = e.target.closest('[data-reject]');
+    if (rj) { run(() => Hank.approveStaff(rj.dataset.reject, false), '관리자 권한을 없앴어요'); return; }
+    if (e.target.id === 'pw-save') {
+      const v = document.getElementById('new-pw').value;
+      if (v.length < 6) { showToast('비밀번호는 6자 이상으로 적어 주세요'); return; }
+      Hank.changePassword(v).then(() => { showToast('비밀번호를 바꿨어요'); document.getElementById('new-pw').value = ''; }).catch((ex) => showToast(ex.message));
+      return;
+    }
     const ra = e.target.closest('[data-reassign]');
     if (ra) { run(async () => { const to = await Hank.reassign(ra.dataset.reassign); showToast(to ? `${Hank.nick(to)} 선배에게 실을 다시 이었어요` : '넘길 선배가 없어요'); }); }
   });

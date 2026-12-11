@@ -13,11 +13,20 @@ const HankForm = (() => {
 
   function field(f, values) {
     const v = values[f.key];
-    const lock = f.private ? '<span class="lock" title="진로국·교수님만 볼 수 있어요">비공개</span>' : '';
+    const lock = f.private ? '<span class="lock" title="진로국·교수님·조교만 볼 수 있어요">비공개</span>' : '';
     const req = f.required ? ' required' : '';
     const label = f.label ? `<span class="field-label">${esc(f.label)}${f.required ? ' <em>*</em>' : ''}${lock}</span>` : '';
     const hint = f.hint ? `<span class="note">${esc(f.hint)}</span>` : '';
     switch (f.type) {
+      case 'consent': {
+        const rows = (PRIVACY_TEXT[f.text] || []).map(([k, t]) => `<tr><th>${esc(k)}</th><td>${esc(t)}</td></tr>`).join('');
+        return `<div class="field consent" data-key="${f.key}" data-type="consent" data-required="1">${label}
+          <table class="consent-table">${rows}</table>
+          <label class="check"><input type="checkbox"${v ? ' checked' : ''}> 위 내용을 읽었고, 개인정보 수집·이용에 동의해요 (필수)</label></div>`;
+      }
+      case 'year':
+        // 위아래 화살표를 누르면 2026부터 움직여요
+        return `<label class="field" data-key="${f.key}" data-type="text">${label}<input type="number" inputmode="numeric" min="${f.min}" max="${f.max}" data-start="${f.start}" value="${esc(v ?? '')}" placeholder="${esc(f.placeholder || '')}"${req}>${hint}</label>`;
       case 'select':
         return `<label class="field" data-key="${f.key}" data-type="select">${label}<select${req}><option value="">골라 주세요</option>${f.options.map((o) => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>${hint}</label>`;
       case 'chips': {
@@ -84,6 +93,18 @@ const HankForm = (() => {
         showToast(`키워드 ${found.length}개를 찾았어요. 아닌 건 눌러서 빼 주세요`);
       }
     });
+    // 연도 칸: 비어 있을 때 화살표(키보드·마우스)를 누르면 시작 연도(2026)부터
+    root.addEventListener('keydown', (e) => {
+      const y = e.target.closest && e.target.closest('input[data-start]');
+      if (y && !y.value && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); y.value = y.dataset.start; }
+    });
+    root.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('input[data-start]')) e.target.dataset.was = e.target.value; });
+    root.addEventListener('input', (e) => {
+      const y = e.target;
+      if (!y.matches || !y.matches('input[data-start]')) return;
+      if (!y.dataset.was && [y.min, y.max, '0', '1', '-1'].includes(y.value)) y.value = y.dataset.start;
+      y.dataset.was = y.value;
+    });
     root.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && e.target.matches('.add-row input')) { e.preventDefault(); e.target.parentElement.querySelector('.add-btn').click(); }
     });
@@ -100,6 +121,7 @@ const HankForm = (() => {
           into[f.dataset.kw] = [...f.querySelectorAll('.kw-box .chip[aria-pressed="true"]')].map((c) => c.dataset.value);
           break;
         case 'select': into[k] = f.querySelector('select').value; break;
+        case 'consent': into[k] = f.querySelector('input[type=checkbox]').checked; break;
         default: { const inp = f.querySelector('input'); into[k] = inp.type === 'password' ? inp.value : inp.value.trim(); }
       }
     });
@@ -112,11 +134,13 @@ const HankForm = (() => {
       const k = f.dataset.key;
       const name = f.querySelector('.field-label')?.childNodes[0]?.textContent.trim() || '이 항목';
       const req = f.querySelector('[required]') || f.dataset.required;
+      if (f.dataset.type === 'consent') { if (!values[k]) return '개인정보 수집·이용에 동의해 주세요'; continue; }
       if (req && (!values[k] || (Array.isArray(values[k]) && !values[k].length))) return f.dataset.type === 'chips' ? '하나 이상 골라 주세요' : `${name}을(를) 적어 주세요`;
-      if (k === 'phone' && values.phone && !/^01\d-?\d{3,4}-?\d{4}$/.test(values.phone)) return '전화번호를 010-0000-0000 모양으로 적어 주세요';
+      if (k === 'phone' && values.phone && !/^01\d-?\d{3,4}-?\d{4}$/.test(values.phone)) return '전화번호를 숫자만 적어 주세요 (예: 01012345678)';
       if (k === 'email' && values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) return '이메일 주소를 확인해 주세요';
       if (k === 'email' && values.email && /@([a-z0-9-]+\.)*(ac\.kr|edu)$/i.test(values.email.trim())) return '학교 메일은 인증번호가 오지 않아요. Gmail, 네이버 같은 개인 메일을 써 주세요';
       if (k === 'password' && values.password && values.password.length < 6) return '비밀번호는 6자 이상으로 적어 주세요';
+      if (k === 'gradYear' && values.gradYear && (values.gradYear < 1970 || values.gradYear > 2026)) return '졸업 연도를 확인해 주세요';
       if (k === 'studentId' && values.studentId && !/^\d{8,10}$/.test(values.studentId)) return '학번은 숫자 8~10자리로 적어 주세요';
     }
     return '';

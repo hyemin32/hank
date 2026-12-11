@@ -39,4 +39,8 @@
 - 가입·로그인·질문·답변·관심 선배·신고는 Supabase에 저장돼요. 연결 정보는 `assets/config.js`.
 - 표와 보안 규칙은 `supabase/schema.sql` (처음 한 번 SQL Editor에서 실행). 관리자 코드 기능은 `supabase/02_admin_codes.sql` (선택).
 - 페이지는 `assets/boot.js`가 데이터를 불러온 뒤 `type="text/hank"` 스크립트를 실행해요. 로그인이 필요 없는 페이지는 `<body data-auth="none">`.
-- 진로국·교수님 권한: SQL Editor에서 `update profiles set role = 'admin' where nickname = '닉네임';` (교수님은 'professor')
+- SQL 실행 순서: `schema.sql` → `03_grants.sql` → `04_staff.sql`
+- 관리자: 교수님·조교는 `admin-signup.html`에서 가입 → 진로국이 관리자 화면 "관리자 계정" 탭에서 승인. 진로국은 공용 계정 1개(Supabase에서 직접 만들고 `staff` 표에 role='career'로 등록).
+- 관리자는 로그인할 때마다 이메일 인증번호 + 접속자 이름 + 개인정보 보호 서약을 거쳐야 학생 정보를 볼 수 있어요(`staff_access_log`에 기록). 이 규칙은 DB(`is_staff()`)에서 지켜요.
+- 진로국 공용 계정: 학생회(진로국 담당)가 바뀔 때마다 진로국 이메일 비밀번호와 Hank 비밀번호를 꼭 바꿔 주세요.
+- 예시 둘러보기: `home.html?demo=1` (data.js의 가상 회원·질문, 저장 안 됨)

@@ -35,6 +35,7 @@ const Hank = (() => {
     jobs: 'jobs', fields: 'fields', certs: 'certs', careers: 'careers', certText: 'cert_text', careerText: 'career_text',
     keywords: 'keywords', certKeywords: 'cert_keywords', careerKeywords: 'career_keywords',
   };
+  // 동의 체크 → 동의한 시각으로 저장
   const ARRAY_KEYS = ['jobs', 'fields', 'certs', 'careers', 'keywords', 'certKeywords', 'careerKeywords'];
   const toRow = (v, map) => {
     const row = {};
@@ -56,7 +57,30 @@ const Hank = (() => {
   };
 
   /* ---------- 불러온 데이터 ---------- */
-  const D = { session: null, me: null, profiles: [], questions: [], answers: [], favs: [], reports: [], banned: [], owners: {} };
+  const D = { session: null, me: null, profiles: [], questions: [], answers: [], favs: [], reports: [], banned: [], owners: {},
+    staff: null, staffStatus: 'none', staffList: [], accessLog: [], demo: false };
+
+  /* ---------- 예시(가상 정보)로 둘러보기 ----------
+     처음 화면의 "예시로 둘러보기"를 누르면 data.js 의 가상 회원·질문으로 화면을 보여 줘요. 아무것도 저장되지 않아요. */
+  const isDemo = () => sessionStorage.getItem('hank.demo') === '1';
+  if (new URLSearchParams(location.search).get('demo') === '1') sessionStorage.setItem('hank.demo', '1');
+  const endDemo = () => sessionStorage.removeItem('hank.demo');
+  const demoBlock = () => { if (D.demo) throw new Error('예시 화면에서는 저장되지 않아요. 가입하면 실제로 쓸 수 있어요'); };
+  function loadDemo() {
+    D.demo = true;
+    const agoToIso = (w) => {
+      const n = parseInt(w, 10) || 1;
+      const sec = /방금/.test(w) ? 30 : /분/.test(w) ? n * 60 : /시간/.test(w) ? n * 3600 : /어제/.test(w) ? 86400 * 1.2 : /일/.test(w) ? n * 86400 : 3600;
+      return new Date(Date.now() - sec * 1000).toISOString();
+    };
+    D.profiles = MEMBERS.map((m) => ({ ...m, role: 'member', banned: false }));
+    D.me = D.profiles.find((m) => m.id === 's1');
+    D.session = { user: { id: 's1', email: 'demo@hank' } };
+    D.questions = QUESTIONS.map((q) => ({ id: q.id, tag: q.tag, title: q.title, body: q.body, anon: q.anon, kind: q.kind, author_id: q.anon ? null : q.author, to_id: q.to || null, hidden: false, created_at: agoToIso(q.when), assigned_at: agoToIso(q.when) }));
+    D.answers = QUESTIONS.flatMap((q) => q.answers.map((a, i) => ({ id: q.id + '-' + i, question_id: q.id, author_id: a.by, body: a.text, hidden: false, created_at: agoToIso(a.when) })));
+    D.owners = Object.fromEntries(QUESTIONS.map((q) => [q.id, q.author]));
+    D.favs = ['m1', 'm2'];
+  }
 
   const fail = (error, what) => {
     console.error(what, error);
@@ -64,10 +88,21 @@ const Hank = (() => {
   };
 
   async function load() {
+    if (isDemo()) { loadDemo(); return; }
+    D.demo = false;
     const { data: { session } } = await sb.auth.getSession();
     D.session = session;
+    D.me = null; D.staff = null; D.staffStatus = 'none';
     if (!session) return;
     const uid = session.user.id;
+    // 관리자 계정인가요? (교수님·조교·진로국)
+    const st = await sb.rpc('staff_status');
+    D.staffStatus = st.error ? 'none' : st.data;     // 4번째 SQL 실행 전이면 'none'
+    if (D.staffStatus !== 'none') {
+      const r = await sb.from('staff').select('*').eq('id', uid).maybeSingle();
+      D.staff = r.data;
+      if (D.staffStatus !== 'active') return;          // 이번 접속 인증 전에는 학생 정보를 불러오지 않아요
+    }
     const [pr, pi, qs, an, fv, ow] = await Promise.all([
       sb.from('profiles').select('*'),
       sb.from('private_info').select('*'),
@@ -96,23 +131,72 @@ const Hank = (() => {
     if (bn.error) fail(bn.error, '방출 목록 불러오기');
     D.reports = rp.data;
     D.banned = bn.data;
+    const sl = await sb.from('staff').select('*').order('created_at');
+    D.staffList = sl.data || [];
+    if (isCareer()) {
+      const lg = await sb.from('staff_access_log').select('*').order('created_at', { ascending: false }).limit(300);
+      D.accessLog = lg.data || [];
+    }
   }
 
   /* ---------- 로그인 ---------- */
   const session = () => D.session;
   const myId = () => (D.session ? D.session.user.id : null);
-  const isStaff = () => !!D.me && ['admin', 'professor'].includes(D.me.role) && !D.me.banned;
+  const isStaff = () => D.staffStatus === 'active';
+  const isCareer = () => isStaff() && !!D.staff && D.staff.role === 'career';
+  const staff = () => D.staff;
+  const staffStatus = () => D.staffStatus;
+  const staffList = () => D.staffList;
+  const accessLog = () => D.accessLog;
+  const isDemoMode = () => D.demo;
+
+  /* ---------- 관리자(교수님·조교·진로국) ---------- */
+  // 로그인할 때마다 이메일로 인증번호 보내기
+  async function staffSendCode() {
+    const email = D.session.user.email;
+    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+    if (error) throw new Error(authMessage(error));
+  }
+  async function staffVerify(code) {
+    const email = D.session.user.email;
+    let r = await sb.auth.verifyOtp({ email, token: code.trim(), type: 'email' });
+    if (r.error) r = await sb.auth.verifyOtp({ email, token: code.trim(), type: 'magiclink' });
+    if (r.error) throw new Error(/expired|invalid/i.test(r.error.message) ? '인증번호가 틀렸거나 시간이 지났어요. 다시 확인해 주세요' : authMessage(r.error));
+    D.session = r.data.session;
+  }
+  // 접속한 사람 이름 + 개인정보 보호 서약 → 접속 기록
+  async function staffCheckin(name, agree) {
+    const { error } = await sb.rpc('staff_checkin', { p_operator_name: name, p_agree: !!agree });
+    if (error) throw new Error(/NEED_EMAIL_CODE/.test(error.message) ? '이메일 인증번호 확인을 먼저 해 주세요' : /NEED_NAME/.test(error.message) ? '이름을 적어 주세요' : /NEED_AGREE/.test(error.message) ? '서약에 체크해 주세요' : error.message);
+    await load();
+  }
+  async function staffRegister(name, phone, role, agree) {
+    const { error } = await sb.rpc('staff_register', { p_name: name, p_phone: phone, p_role: role, p_agree: !!agree });
+    if (error) throw new Error(/ALREADY_MEMBER/.test(error.message) ? '학생으로 가입한 이메일이에요. 다른 이메일을 써 주세요' : error.message);
+  }
+  async function approveStaff(id, ok) {
+    const r = ok ? await sb.from('staff').update({ approved: true, approved_at: new Date().toISOString() }).eq('id', id)
+      : await sb.from('staff').delete().eq('id', id);
+    if (r.error) fail(r.error, '관리자 승인');
+    await load();
+  }
+  async function changePassword(pw) {
+    const { error } = await sb.auth.updateUser({ password: pw });
+    if (error) throw new Error(/different/i.test(error.message) ? '지금과 다른 비밀번호를 적어 주세요' : authMessage(error));
+  }
 
   async function login(email, password) {
+    endDemo();
     const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
     if (error) throw new Error(/confirm/i.test(error.message) ? '이메일 인증을 마치지 않은 계정이에요. 가입하기에서 같은 이메일로 다시 인증해 주세요' : /invalid/i.test(error.message) ? '이메일 또는 비밀번호가 맞지 않아요' : error.message);
     await load();
   }
-  async function logout() { await sb.auth.signOut(); D.session = null; D.me = null; }
+  async function logout() { endDemo(); if (!D.demo) await sb.auth.signOut(); D.session = null; D.me = null; D.staff = null; D.staffStatus = 'none'; }
 
   // 가입 1단계: 계정 만들기. Supabase에서 "Confirm email"이 켜져 있으면 인증번호 메일이 가요.
   //  → 'sent' (메일 보냄, 번호 입력 필요) | 'ok' (인증 없이 바로 로그인됨)
   async function startSignup(email, password) {
+    endDemo();
     email = email.trim().toLowerCase();
     if (D.session && D.session.user.email === email) return 'ok';      // 이미 인증을 마친 경우
     if (D.session) await logout();                                    // 다른 이메일로 바꾼 경우
@@ -147,8 +231,9 @@ const Hank = (() => {
   }
 
   // 가입 전 확인: 'ok' | 'banned' | 'student_id_taken' | 'nickname_taken'
-  async function signupCheck(studentId, nickname) {
-    const { data, error } = await sb.rpc('signup_check', { p_student_id: studentId, p_nickname: nickname });
+  async function signupCheck(studentId, nickname, phone) {
+    let { data, error } = await sb.rpc('signup_check', { p_student_id: studentId, p_nickname: nickname, p_phone: phone || null });
+    if (error && /function|schema cache/i.test(error.message)) ({ data, error } = await sb.rpc('signup_check', { p_student_id: studentId, p_nickname: nickname }));
     if (error) fail(error, '가입 확인');
     return data;
   }
@@ -156,9 +241,11 @@ const Hank = (() => {
   /* ---------- 나 ---------- */
   const me = () => D.me;
   async function saveMe(v) {
+    demoBlock();
     const uid = myId();
     if (!uid) throw new Error('로그인이 필요해요');
     const prof = { id: uid, ...toRow(v, PROFILE_KEYS) };
+    if (v.privacyAgreed === true) prof.privacy_agreed_at = new Date().toISOString();
     const priv = { id: uid, ...toRow(v, PRIVATE_KEYS) };
     const r1 = await sb.from('profiles').upsert(prof).select().single();
     if (r1.error) {
@@ -167,7 +254,7 @@ const Hank = (() => {
     }
     const r2 = await sb.from('private_info').upsert(priv).select().single();
     if (r2.error) {
-      if (/BANNED/.test(r2.error.message)) throw new Error('이 학번은 진로국 결정으로 가입할 수 없어요');
+      if (/BANNED/.test(r2.error.message)) throw new Error('진로국 결정으로 가입할 수 없는 학번·전화번호예요');
       if (r2.error.code === '23505') throw new Error('이미 가입한 학번이에요');
       fail(r2.error, '실명 정보 저장');
     }
@@ -216,11 +303,13 @@ const Hank = (() => {
 
   // 질문 올리기 → 새 질문 번호
   async function addQuestion(q) {
+    demoBlock();
     const { data, error } = await sb.rpc('ask_question', { p_tag: q.tag, p_title: q.title, p_body: q.body || '', p_anon: !!q.anon, p_kind: q.kind, p_to: q.to || null });
     if (error) fail(error, '질문 올리기');
     return String(data);
   }
   async function addAnswer(qid, a) {
+    demoBlock();
     const { data, error } = await sb.from('answers').insert({ question_id: Number(qid), author_id: myId(), body: a.text, hidden: !!a.hidden }).select().single();
     if (error) fail(error, '답변 올리기');
     D.answers.push(data);
@@ -234,6 +323,7 @@ const Hank = (() => {
     when: new Date(r.created_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
   }));
   async function addReport(r) {
+    demoBlock();
     const { error } = await sb.from('reports').insert({ reporter_id: myId(), target_id: r.target || null, question_id: r.question ? Number(r.question) : null, answer_id: r.answer || null, text: r.text, reason: r.reason, auto: !!r.auto });
     if (error) fail(error, '신고');
   }
@@ -277,6 +367,7 @@ const Hank = (() => {
   const toggleFav = (id) => {
     const on = !D.favs.includes(id);
     D.favs = on ? [...D.favs, id] : D.favs.filter((x) => x !== id);
+    if (D.demo) return on;
     const req = on ? sb.from('favorites').insert({ user_id: myId(), senior_id: id }) : sb.from('favorites').delete().eq('user_id', myId()).eq('senior_id', id);
     req.then(({ error }) => { if (error) { console.error(error); window.showToast && showToast('관심 선배 저장에 실패했어요. 새로고침해 주세요'); } });
     return on;
@@ -295,7 +386,9 @@ const Hank = (() => {
   };
 
   return {
-    sb, load, read, write, esc, ago, daysSince, session, myId, isStaff, login, logout, signupCheck,
+    sb, load, read, write, esc, ago, daysSince, session, myId, isStaff, isCareer, staff, staffStatus, staffList, accessLog,
+    staffSendCode, staffVerify, staffCheckin, staffRegister, approveStaff, changePassword, isDemo: isDemoMode, endDemo,
+    login, logout, signupCheck,
     me, saveMe, claimStaff, startSignup, verifyEmail, resendCode, banned, ban, unban, reassign, members, member, nick, tagsOf, sharedThreads,
     extractKeywords, flagWords, questions, question, addQuestion, addAnswer, reports, addReport, setReportStatus,
     favs, toggleFav, avatar, yarn,
