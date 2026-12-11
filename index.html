@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body class="landing">
+<body class="landing" data-auth="none">
 
 <header class="land-head">
   <a class="brand" href="index.html"><img src="assets/logo.svg" alt="Hank 로고"><span>Hank</span></a>
@@ -110,10 +110,13 @@
     <a class="reveal" style="--d:.6s" href="home.html" id="already">이미 가입했어요 · 홈으로</a>
   </section>
 </main>
-<footer class="land-foot">Hank · 행정학과 진로 네트워크 · 시연용 페이지예요</footer>
+<footer class="land-foot">Hank · 행정학과 진로 네트워크 </footer>
 
 <script src="assets/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
 <script src="assets/store.js"></script>
-<script src="assets/landing.js"></script>
+<script type="text/hank" src="assets/landing.js"></script>
+<script src="assets/boot.js"></script>
 </body>
 </html>

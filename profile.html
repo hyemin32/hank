@@ -25,16 +25,17 @@
 <section class="card grad-card hidden" id="grad-card">
 
 </section>
-<p class="demo-note">선배·질문은 시연용 예시예요. 입력한 내용은 지금 쓰는 브라우저에만 저장돼요.</p>
 </main>
 </div>
 <script src="assets/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
 <script src="assets/store.js"></script>
-<script src="assets/layout.js"></script>
-<script src="assets/form.js"></script>
-<script>
+<script type="text/hank" src="assets/layout.js"></script>
+<script type="text/hank" src="assets/form.js"></script>
+<script type="text/hank">
 
-const me = Hank.me() || { ...ME };
+const me = { ...Hank.me() };
 const type = me.type || 'student';
 document.getElementById('p-title').textContent = `${me.nickname}님의 프로필`;
 const form = document.getElementById('profile-form');
@@ -53,14 +54,13 @@ form.innerHTML = HankForm.sectionsFor(type).map(s => `
     <div class="form">${HankForm.section(s, me, type)}</div>
   </section>`).join('') + '<div class="save-bar"><button class="btn" type="submit">저장하기</button></div>';
 
-form.addEventListener('submit', (e) => {
+form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const v = HankForm.collect(form, { ...me });
   const err = HankForm.check(form, v);
   if (err) { showToast(err); return; }
   v.keywords = [...new Set([...(v.certKeywords || []), ...(v.careerKeywords || [])])];
-  delete v.demo;
-  Hank.saveMe(v);
+  try { await Hank.saveMe(v); } catch (ex) { showToast(ex.message); return; }
   Object.assign(me, v);
   drawThreads();
   showToast('프로필을 저장했어요. 실이 다시 이어졌어요');
@@ -88,15 +88,14 @@ function openGrad() {
   document.body.appendChild(dlg);
   const f = dlg.querySelector('form');
   dlg.querySelector('[data-x]').onclick = () => { dlg.close(); dlg.remove(); };
-  f.addEventListener('submit', (e) => {
+  f.addEventListener('submit', async (e) => {
     e.preventDefault();
     const v = HankForm.collect(f, { ...me });
     const err = HankForm.check(f, v);
     if (err) { showToast(err); return; }
     v.type = 'alumni';
-    v.graduatedOn = new Date().toISOString().slice(0, 10);
-    delete v.demo; delete v.grade;
-    Hank.saveMe(v);
+    v.grade = '';
+    try { await Hank.saveMe(v); } catch (ex) { showToast(ex.message); return; }
     dlg.close(); dlg.remove();
     showToast('졸업생이 되었어요. 축하해요!');
     setTimeout(() => location.reload(), 1200);
@@ -106,5 +105,6 @@ function openGrad() {
 watchReveal();
 
 </script>
+<script src="assets/boot.js"></script>
 </body>
 </html>

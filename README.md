@@ -33,3 +33,10 @@
 - 가입·질문·신고한 내용은 **그 브라우저에만** 저장돼요(localStorage). 팀원끼리 서로의 가입 정보는 보이지 않아요. 실제 서비스로 만들 때는 `assets/store.js`를 데이터베이스(예: Supabase)로 바꾸면 돼요.
 - 줄글 → 키워드 찾기는 정해진 단어 목록으로 찾는 미리보기예요. 실제 서비스에서는 AI가 글을 읽고 추천하도록 바꿀 수 있어요.
 - 관리자 페이지는 지금 누구나 들어갈 수 있어요. 실제 서비스에서는 진로국·교수님 로그인이 필요해요.
+
+
+## 데이터베이스 (Supabase)
+- 가입·로그인·질문·답변·관심 선배·신고는 Supabase에 저장돼요. 연결 정보는 `assets/config.js`.
+- 표와 보안 규칙은 `supabase/schema.sql` (처음 한 번 SQL Editor에서 실행). 관리자 코드 기능은 `supabase/02_admin_codes.sql` (선택).
+- 페이지는 `assets/boot.js`가 데이터를 불러온 뒤 `type="text/hank"` 스크립트를 실행해요. 로그인이 필요 없는 페이지는 `<body data-auth="none">`.
+- 진로국·교수님 권한: SQL Editor에서 `update profiles set role = 'admin' where nickname = '닉네임';` (교수님은 'professor')

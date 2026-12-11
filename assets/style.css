@@ -417,3 +417,7 @@ table.kv th{width:140px}
 .field input:focus,.field select:focus,.field textarea:focus,.add-row input:focus,.admin-tools input:focus{outline:2px solid var(--orange);outline-offset:1px;border-color:transparent}
 .add-row input{font-weight:400}
 @media (max-width:760px){.story-thread path{stroke-width:2;opacity:.55}}
+
+/* 데이터 불러오기 실패 안내 */
+.boot-error{position:sticky;top:0;z-index:50;background:#8C2F39;color:#fff;padding:12px 20px;text-align:center}
+.boot-error button{margin-left:10px;background:#fff;color:#8C2F39;border:0;border-radius:999px;padding:4px 12px;cursor:pointer}

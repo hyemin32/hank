@@ -20,11 +20,13 @@ function openReport(info) {
   </form>`;
   document.body.appendChild(dlg);
   dlg.querySelector('button[value=cancel]').onclick = () => dlg.close();
-  dlg.addEventListener('close', () => {
+  dlg.addEventListener('close', async () => {
     if (dlg.returnValue === 'ok') {
       const f = dlg.querySelector('form');
-      Hank.addReport({ ...info, reason: f.reason.value + (f.detail.value.trim() ? ' · ' + f.detail.value.trim() : ''), auto: false, by: ME.demo ? 's1' : 'me' });
-      showToast('신고가 진로국에 접수됐어요');
+      try {
+        await Hank.addReport({ ...info, reason: f.reason.value + (f.detail.value.trim() ? ' · ' + f.detail.value.trim() : ''), auto: false });
+        showToast('신고가 진로국에 접수됐어요');
+      } catch (ex) { showToast(ex.message); }
     }
     dlg.remove();
   });

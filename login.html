@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로그인 · Hank</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="signup-page" data-auth="none">
+<header class="land-head static">
+  <a class="brand" href="index.html"><img src="assets/logo.svg" alt="Hank 로고"><span>Hank</span></a>
+  <a class="small" href="index.html#join">아직 회원이 아니에요 · 가입하기</a>
+</header>
+<main class="signup">
+  <form class="card step-card" id="login-form" novalidate>
+    <div class="step-head"><h1>다시 만나서 반가워요</h1><p class="muted" id="login-sub">가입할 때 적은 이메일과 비밀번호로 로그인해 주세요.</p></div>
+    <div class="form">
+      <label class="field"><span class="field-label">이메일</span><input type="email" name="email" autocomplete="email" required placeholder="hank@example.com"></label>
+      <label class="field"><span class="field-label">비밀번호</span><input type="password" name="password" autocomplete="current-password" required></label>
+    </div>
+    <div class="step-btns"><a class="btn line" href="index.html">처음으로</a><button class="btn" type="submit">로그인</button></div>
+  </form>
+</main>
+<script src="assets/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
+<script src="assets/store.js"></script>
+<script type="text/hank">
+window.showToast = (m) => { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; t.classList.add('show'); clearTimeout(window.__t); window.__t = setTimeout(() => t.classList.remove('show'), 2600); };
+const params = new URLSearchParams(location.search);
+const next = params.get('next') || 'home.html';
+const safeNext = /^[a-z-]+\.html/.test(next) ? next : 'home.html';
+if (params.get('banned')) document.getElementById('login-sub').textContent = '진로국 결정으로 이용이 중지된 계정이에요.';
+// 이미 로그인했으면 바로 이동
+if (Hank.me() && !params.get('banned')) location.replace(safeNext);
+const f = document.getElementById('login-form');
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!f.email.value.trim() || !f.password.value) { showToast('이메일과 비밀번호를 적어 주세요'); return; }
+  const btn = f.querySelector('[type=submit]');
+  btn.disabled = true;
+  try {
+    await Hank.login(f.email.value, f.password.value);
+    if (!Hank.me()) { showToast('가입 정보가 없어요. 가입을 마쳐 주세요'); setTimeout(() => location.href = 'index.html#join', 1000); return; }
+    location.href = safeNext;
+  } catch (ex) { showToast(ex.message); btn.disabled = false; }
+});
+</script>
+<script src="assets/boot.js"></script>
+</body>
+</html>

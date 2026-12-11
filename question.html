@@ -29,17 +29,21 @@
 <div><button class="btn" type="submit">답변 올리기</button></div>
 </form>
 </section>
-<p class="demo-note">선배·질문은 시연용 예시예요. 입력한 내용은 지금 쓰는 브라우저에만 저장돼요.</p>
 </main>
 </div>
 <script src="assets/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/config.js"></script>
 <script src="assets/store.js"></script>
-<script src="assets/layout.js"></script>
-<script src="assets/questions.js"></script>
-<script>
+<script type="text/hank" src="assets/layout.js"></script>
+<script type="text/hank" src="assets/questions.js"></script>
+<script type="text/hank">
 
 const id = new URLSearchParams(location.search).get('id');
-const q = Hank.question(id) || Hank.questions()[0];
+const q = Hank.question(id);
+if (!q) { document.getElementById('q').innerHTML = '<h1>질문을 찾을 수 없어요</h1><p class="muted">지워졌거나 볼 수 없는 질문이에요. <a href="board.html">게시판으로</a></p>'; document.getElementById('a-form').classList.add('hidden'); throw new Error('no question'); }
+// 비공개 질문은 받은 선배(와 진로국)만 답할 수 있어요
+if (q.kind === 'private' && q.to !== ME.id && !Hank.isStaff()) document.getElementById('a-form').classList.add('hidden');
 document.getElementById('q').innerHTML = `<span class="tag">#${Hank.esc(q.tag)}</span><h1>${Hank.esc(q.title)}</h1><p class="sub">${q.anon ? '익명' : Hank.esc(Hank.nick(q.author))} · ${Hank.esc(q.when)}${q.kind === 'private' ? ' · 비공개 질문' : ''}</p>${q.body ? `<p>${Hank.esc(q.body)}</p>` : ''}`;
 const flag = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>';
 function render() {
@@ -50,30 +54,32 @@ function render() {
     ${Hank.avatar(m, 44)}<div class="body"><div><b>${Hank.esc(m.nickname)}</b> <span class="muted small">${Hank.esc(m.job || m.grade || '')} · ${Hank.esc(a.when)}</span></div><p>${Hank.esc(a.text)}</p>
     <div class="answer-actions"><button type="button" class="link-btn" data-thanks>${threadIcon()} 실 이어 주기</button><button type="button" class="link-btn report" data-i="${i}">${flag} 신고</button></div></div></div></li>`; }).join('')
     : '<li class="empty">아직 답변이 없어요. 첫 실을 이어 주세요.</li>';
-  document.querySelectorAll('.report').forEach(b => b.onclick = () => { const a = shown[+b.dataset.i]; openReport({ target: a.by, targetNick: Hank.nick(a.by), question: q.id, text: a.text }); });
+  document.querySelectorAll('.report').forEach(b => b.onclick = () => { const a = shown[+b.dataset.i]; openReport({ target: a.by, targetNick: Hank.nick(a.by), question: q.id, answer: a.id, text: a.text }); });
   document.querySelectorAll('[data-thanks]').forEach(b => b.onclick = () => { b.classList.add('on'); b.disabled = true; showToast('고마움을 실로 전했어요. 선배의 "이어 준 실"이 하나 늘어요'); });
   watchReveal();
 }
 render();
 const f = document.getElementById('a-form');
-f.addEventListener('submit', (e) => {
+f.addEventListener('submit', async (e) => {
   e.preventDefault();
   const text = f.text.value.trim();
   if (!text) return;
-  const by = ME.demo ? 'm1' : 'me';
   const bad = Hank.flagWords(text);
-  if (bad.length) {
-    Hank.addAnswer(q.id, { by, when: '방금', text, hidden: true });
-    Hank.addReport({ target: by, targetNick: ME.nickname, question: q.id, text, reason: '자동 감지: ' + bad.join(', '), auto: true });
-    showToast('부적절한 표현이 감지되어 진로국에 자동으로 알렸어요. 검토 뒤 공개돼요');
-  } else {
-    Hank.addAnswer(q.id, { by, when: '방금', text });
-    showToast('답변을 올렸어요');
-  }
+  try {
+    if (bad.length) {
+      const a = await Hank.addAnswer(q.id, { text, hidden: true });
+      await Hank.addReport({ target: ME.id, question: q.id, answer: a.id, text, reason: '자동 감지: ' + bad.join(', '), auto: true });
+      showToast('부적절한 표현이 감지되어 진로국에 자동으로 알렸어요. 검토 뒤 공개돼요');
+    } else {
+      await Hank.addAnswer(q.id, { text });
+      showToast('답변을 올렸어요');
+    }
+  } catch (ex) { showToast(ex.message); return; }
   f.reset();
   render();
 });
 
 </script>
+<script src="assets/boot.js"></script>
 </body>
 </html>
