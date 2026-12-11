@@ -1,7 +1,7 @@
 /* ===== 질문·답변·신고 도우미 ===== */
 function qRow(q) {
   const n = q.answers.filter((a) => !a.hidden).length;
-  return `<li data-tags="${n >= 2 ? 'many' : n === 0 ? 'none' : ''}" class="reveal"><div class="q"><span class="tag">#${Hank.esc(q.tag)}</span>
+  return `<li data-qid="${q.id}" data-tags="${n >= 2 ? 'many' : n === 0 ? 'none' : ''}" class="reveal"><div class="q"><span class="tag">#${Hank.esc(q.tag)}</span>
     <div class="body"><a class="title" href="question.html?id=${q.id}">${Hank.esc(q.title)}</a><div class="sub">${q.anon ? '익명' : Hank.esc(Hank.nick(q.author))} · ${Hank.esc(q.when)}</div></div>
     <span class="stat${n >= 2 ? ' hot' : ''}">${n ? `선배 답변 ${n}` : '답변 기다리는 중'}</span></div></li>`;
 }
@@ -25,7 +25,8 @@ function openReport(info) {
       const f = dlg.querySelector('form');
       try {
         await Hank.addReport({ ...info, reason: f.reason.value + (f.detail.value.trim() ? ' · ' + f.detail.value.trim() : ''), auto: false });
-        showToast('신고가 진로국에 접수됐어요');
+        showToast('신고가 진로국에 접수됐어요. 진로국이 확인할 때까지 이 답변은 가려져요');
+        if (info.onDone) info.onDone();
       } catch (ex) { showToast(ex.message); }
     }
     dlg.remove();

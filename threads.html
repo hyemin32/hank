@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211c">
+<link rel="stylesheet" href="assets/style.css?v=20261211d">
 </head>
 <body>
 <div class="wrap">
@@ -18,31 +18,83 @@
 <section class="page-head">
 <div class="eyebrow">진로 타래 · 직무별 사례집</div>
 <h1>선배들의 길을 한 타래로</h1>
-<p>선배들이 어떤 순서로 준비해서 그 자리에 갔는지 직무별로 모았어요. 사례를 누르면 실을 따라 단계가 펼쳐져요.</p>
+<p>선배들이 어떤 순서로 준비해서 그 자리에 갔는지 직접 적은 사례를 직무별로 모았어요. 사례를 누르면 실을 따라 단계가 펼쳐져요.</p>
 </section>
 <div class="yarn-grid" id="yarn-grid"></div>
-<section class="box"><h3>내 이야기도 타래에 엮어 주세요</h3><p>졸업한 선배라면 내가 걸어온 길을 사례로 남길 수 있어요. 진로국이 확인한 뒤 타래에 올라가요.</p><a href="#" class="strong" data-toast="사례 남기기는 다음 버전에서 열려요">사례 남기기 →</a></section>
-<p class="demo-note">진로 타래 사례는 예시예요.</p>
+<section class="box" id="case-box"></section>
+<section class="card hidden" id="case-write">
+<h2 class="card-title">내 진로 사례 남기기</h2>
+<p class="note">선배 찾기에 나오는 졸업생 선배만 쓸 수 있어요. 회사 이름처럼 나를 알아볼 수 있는 내용은 빼 주세요.</p>
+<form class="form" id="case-form">
+<label class="field">어느 타래에 엮을까요?<select name="category" id="case-cat" required></select></label>
+<label class="field">직무<input name="job" id="case-job" required placeholder="예: 공기업 행정직"></label>
+<label class="field">걸어온 길 (한 줄에 한 단계씩)<textarea name="steps" rows="5" required placeholder="2학년: 한국사 자격증&#10;3학년 여름: 공기업 체험형 인턴&#10;4학년: NCS 스터디 6개월&#10;졸업 직후 최종 합격"></textarea></label>
+<div><button class="btn" type="submit">타래에 엮기</button></div>
+</form>
+</section>
+<p class="demo-note hidden" id="demo-note">예시 화면의 진로 타래 사례는 모두 가상 선배가 쓴 예시예요.</p>
 </main>
 </div>
-<script src="assets/data.js?v=20261211c"></script>
+<script src="assets/data.js?v=20261211d"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211c"></script>
-<script src="assets/store.js?v=20261211c"></script>
-<script type="text/hank" src="assets/layout.js?v=20261211c"></script>
+<script src="assets/config.js?v=20261211d"></script>
+<script src="assets/store.js?v=20261211d"></script>
+<script type="text/hank" src="assets/layout.js?v=20261211d"></script>
 <script type="text/hank">
 
-document.getElementById('yarn-grid').innerHTML = THREAD_CASES.map((t, i) => `
-<section class="card yarn-card reveal" style="--d:${i * 0.1}s" id="${t.id}">
-  <header>${Hank.yarn(t.color)}<h2>${Hank.esc(t.title)}</h2></header>
-  <p class="note">사례 ${t.cases.length}${t.note ? ' · ' + t.note : ''}</p>
-  ${t.cases.map(c => { const m = Hank.member(c.by); return `<details class="case"><summary>${Hank.esc(m.nickname)} · ${Hank.esc(m.job)}<span class="muted small">${m.gradYear}년 졸업</span></summary>
-    <ol class="steps" style="--c:${t.color}">${c.steps.map(s => `<li>${Hank.esc(s)}</li>`).join('')}</ol>
-    <a class="small" href="board.html?to=${m.id}#ask">이 선배에게 질문하기 →</a></details>`; }).join('')}
-</section>`).join('');
+const E = Hank.esc;
+const grid = document.getElementById('yarn-grid');
+function draw() {
+  const cs = Hank.cases().filter(c => { const m = Hank.member(c.by); return m.type === 'alumni' && !m.banned; });
+  grid.innerHTML = CASE_CATEGORIES.map((t, i) => {
+    const mine = cs.filter(c => c.category === t.id);
+    return `<section class="card yarn-card reveal" style="--d:${i * 0.1}s" id="${t.id}">
+  <header>${Hank.yarn(t.color)}<h2>${E(t.title)}</h2></header>
+  <p class="note">사례 ${mine.length} · ${E(t.hint)}</p>
+  ${mine.length ? mine.map(c => { const m = Hank.member(c.by); return `<details class="case"><summary>${E(m.nickname)} · ${E(c.job || m.job || '')}<span class="muted small">${m.gradYear ? m.gradYear + '년 졸업' : ''}</span></summary>
+    <ol class="steps" style="--c:${t.color}">${c.steps.map(s => `<li>${E(s)}</li>`).join('')}</ol>
+    ${c.by === ME.id ? `<button type="button" class="link-btn" data-del="${c.id}">내 사례 지우기</button>` : `<a class="small" href="board.html?to=${m.id}#ask">이 선배에게 질문하기 →</a>`}</details>`; }).join('')
+    : '<p class="muted small">아직 사례가 없어요. 첫 실을 엮어 주세요.</p>'}
+</section>`; }).join('');
+  watchReveal();
+}
+draw();
+grid.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-del]');
+  if (!b || !confirm('이 사례를 지울까요?')) return;
+  try { await Hank.deleteCase(Number(b.dataset.del)); } catch (ex) { showToast(ex.message); return; }
+  showToast('사례를 지웠어요'); draw();
+});
+
+const box = document.getElementById('case-box');
+const write = document.getElementById('case-write');
+if (Hank.isDemo()) document.getElementById('demo-note').classList.remove('hidden');
+if (Hank.canWriteCase()) {
+  box.innerHTML = '<h3>선배님의 길도 타래에 엮어 주세요</h3><p>선배 찾기의 프로필은 짧은 소개이고, 진로 타래는 어떤 순서로 준비했는지 자세히 적는 사례집이에요.</p><a href="#case-write" class="strong">사례 남기기 →</a>';
+  write.classList.remove('hidden');
+  document.getElementById('case-cat').innerHTML = CASE_CATEGORIES.map(c => `<option value="${c.id}">${E(c.title)} (${E(c.hint)})</option>`).join('');
+  const f = document.getElementById('case-form');
+  f.job.value = ME.job && !['구직 중', '기타'].includes(ME.job) ? ME.job : '';
+  const guess = { '공기업 행정직': 'public', '국가직 공무원': 'gov', '지방직 공무원': 'gov', '군무원': 'gov', '교육행정': 'gov', '경찰·소방 행정': 'gov', '사기업 HR(인사)': 'private', '사무직·경영지원': 'private', '마케팅·홍보': 'private', '금융권': 'private', '법무·노무': 'private', '기획·전략': 'private', '컨설팅': 'private', '창업': 'private', '언론·출판': 'private' }[ME.job];
+  f.category.value = guess || 'etc';
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const steps = f.steps.value.split('\n').map(s => s.trim()).filter(Boolean);
+    if (steps.length < 2) { showToast('단계를 두 줄 이상 적어 주세요'); return; }
+    if (Hank.flagWords(steps.join(' ')).length) { showToast('부적절한 표현이나 연락처는 쓸 수 없어요'); return; }
+    const btn = f.querySelector('button'); btn.disabled = true;
+    try { await Hank.addCase({ category: f.category.value, job: f.job.value.trim(), steps }); } catch (ex) { showToast(ex.message); btn.disabled = false; return; }
+    btn.disabled = false; f.steps.value = '';
+    showToast('진로 타래에 사례를 엮었어요');
+    draw();
+    document.getElementById(f.category.value).scrollIntoView({ behavior: 'smooth' });
+  });
+} else {
+  box.innerHTML = '<h3>진로 타래는 선배들이 직접 써요</h3><p>선배 찾기에 나오는 졸업생 선배가 걸어온 길을 단계별로 남겨요. 궁금한 사례가 있으면 그 선배에게 바로 질문해 보세요.</p><a href="seniors.html" class="strong">선배 찾기 →</a>';
+}
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261211c"></script>
+<script src="assets/boot.js?v=20261211d"></script>
 </body>
 </html>

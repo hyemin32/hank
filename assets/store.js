@@ -26,6 +26,34 @@ const Hank = (() => {
     if (s < 86400 * 30) return Math.floor(s / 86400) + '일 전';
     return new Date(iso).toLocaleDateString('ko-KR');
   };
+  // 정확한 시각: 1시간 안이면 'N분 전', 오늘이면 '오늘 14:32', 그 전이면 '12월 9일 14:32'
+  const stamp = (iso) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    const s = (Date.now() - d.getTime()) / 1000;
+    if (s < 60) return '방금';
+    if (s < 3600) return Math.floor(s / 60) + '분 전';
+    const hm = d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const today = new Date();
+    if (d.toDateString() === today.toDateString()) return '오늘 ' + hm;
+    const y = new Date(today); y.setDate(today.getDate() - 1);
+    if (d.toDateString() === y.toDateString()) return '어제 ' + hm;
+    return (d.getFullYear() !== today.getFullYear() ? d.getFullYear() + '년 ' : '') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + hm;
+  };
+  // 학기 시작일: 3월·9월의 첫 평일
+  const firstWeekday = (y, m) => { const d = new Date(y, m, 1); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return d; };
+  const semesterStart = (now = new Date()) => {
+    const y = now.getFullYear();
+    const cands = [firstWeekday(y - 1, 8), firstWeekday(y, 2), firstWeekday(y, 8)];
+    return cands.filter((d) => d <= now).pop();
+  };
+  // 실타래 랭킹 학기: 1학기 3~8월, 2학기 9~2월
+  const semesterRange = (now = new Date()) => {
+    const y = now.getFullYear(), m = now.getMonth();
+    if (m >= 2 && m <= 7) return { from: new Date(y, 2, 1), label: y + '년 1학기' };
+    const sy = m >= 8 ? y : y - 1;
+    return { from: new Date(sy, 8, 1), label: sy + '년 2학기' };
+  };
   const daysSince = (iso) => Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
 
   /* ---------- 데이터베이스 ↔ 화면 이름 바꾸기 ---------- */
@@ -50,7 +78,7 @@ const Hank = (() => {
     return row;
   };
   const fromRows = (p, pi) => {
-    const m = { id: p.id, role: p.role, banned: p.banned, joined: (p.created_at || '').slice(0, 10) };
+    const m = { id: p.id, role: p.role, banned: p.banned, joined: (p.created_at || '').slice(0, 10), createdAt: p.created_at, gradeCheckedAt: p.grade_checked_at || null };
     Object.entries(PROFILE_KEYS).forEach(([js, db]) => { m[js] = p[db] ?? (ARRAY_KEYS.includes(js) ? [] : ''); });
     if (pi) Object.entries(PRIVATE_KEYS).forEach(([js, db]) => { m[js] = pi[db] ?? ''; });
     return m;
@@ -58,7 +86,7 @@ const Hank = (() => {
 
   /* ---------- 불러온 데이터 ---------- */
   const D = { session: null, me: null, profiles: [], questions: [], answers: [], favs: [], reports: [], banned: [], owners: {},
-    staff: null, staffStatus: 'none', staffList: [], accessLog: [], demo: false };
+    staff: null, staffStatus: 'none', staffList: [], accessLog: [], thanks: [], cases: [], demo: false };
 
   /* ---------- 예시(가상 정보)로 둘러보기 ----------
      처음 화면의 "예시로 둘러보기"를 누르면 data.js 의 가상 회원·질문으로 화면을 보여 줘요. 아무것도 저장되지 않아요. */
@@ -80,6 +108,9 @@ const Hank = (() => {
     D.answers = QUESTIONS.flatMap((q) => q.answers.map((a, i) => ({ id: q.id + '-' + i, question_id: q.id, author_id: a.by, body: a.text, hidden: false, created_at: agoToIso(a.when) })));
     D.owners = Object.fromEntries(QUESTIONS.map((q) => [q.id, q.author]));
     D.favs = ['m1', 'm2'];
+    // 예시 실타래: MEMBERS 의 threads 숫자만큼 이번 학기에 받은 걸로 보여 줘요
+    D.thanks = MEMBERS.flatMap((m) => Array.from({ length: m.threads || 0 }, (_, i) => ({ id: m.id + '-t' + i, answer_id: null, giver_id: 's2', receiver_id: m.id, created_at: new Date(Date.now() - (i + 1) * 86400000 * 2).toISOString() })));
+    D.cases = THREAD_CASES.map((c, i) => ({ id: 'c' + i, author_id: c.by, category: c.category, job: (MEMBERS.find((m) => m.id === c.by) || {}).job || '', steps: c.steps, created_at: new Date(Date.now() - i * 86400000).toISOString() }));
   }
 
   const fail = (error, what) => {
@@ -119,6 +150,13 @@ const Hank = (() => {
     D.answers = an.data;
     D.favs = fv.data.map((x) => x.senior_id);
     D.owners = Object.fromEntries(ow.data.map((x) => [x.question_id, x.owner_id]));
+    // 실타래·진로 타래 (5번째 SQL 실행 전이면 빈 목록)
+    const [th, cs] = await Promise.all([
+      sb.from('thanks').select('*'),
+      sb.from('career_cases').select('*').order('created_at', { ascending: false }),
+    ]);
+    D.thanks = th.error ? [] : th.data;
+    D.cases = cs.error ? [] : cs.data;
     if (isStaff()) await loadAdmin();
   }
 
@@ -246,6 +284,7 @@ const Hank = (() => {
     if (!uid) throw new Error('로그인이 필요해요');
     const prof = { id: uid, ...toRow(v, PROFILE_KEYS) };
     if (v.privacyAgreed === true) prof.privacy_agreed_at = new Date().toISOString();
+    if (v.grade) prof.grade_checked_at = new Date().toISOString();   // 학년을 적었으면 이번 학기 확인 끝
     const priv = { id: uid, ...toRow(v, PRIVATE_KEYS) };
     const r1 = await sb.from('profiles').upsert(prof).select().single();
     if (r1.error) {
@@ -264,6 +303,27 @@ const Hank = (() => {
     return m;
   }
 
+  // 학기 초 학년 확인
+  const needGradeCheck = () => {
+    const m = D.me;
+    if (!m || D.demo || m.type !== 'student') return false;
+    const last = m.gradeCheckedAt || m.createdAt;
+    return !last || new Date(last) < semesterStart();
+  };
+  async function confirmGrade(grade) {
+    const { data, error } = await sb.from('profiles').update({ grade, grade_checked_at: new Date().toISOString() }).eq('id', myId()).select().single();
+    if (error) fail(error, '학년 저장');
+    D.me.grade = data.grade; D.me.gradeCheckedAt = data.grade_checked_at;
+  }
+  // 회원 탈퇴
+  async function deleteAccount() {
+    demoBlock();
+    const { error } = await sb.rpc('delete_my_account');
+    if (error) fail(error, '회원 탈퇴');
+    await sb.auth.signOut().catch(() => {});
+    D.session = null; D.me = null;
+  }
+
   // 관리자 코드 입력
   async function claimStaff(code) {
     const { data, error } = await sb.rpc('claim_staff', { p_code: code });
@@ -274,7 +334,8 @@ const Hank = (() => {
 
   /* ---------- 회원 ---------- */
   const answerCount = (id) => D.answers.filter((a) => a.author_id === id && !a.hidden).length;
-  const members = () => D.profiles.map((m) => ({ ...m, threads: answerCount(m.id) }));
+  const thanksCount = (id, from) => D.thanks.filter((t) => t.receiver_id === id && (!from || new Date(t.created_at) >= from)).length;
+  const members = () => D.profiles.map((m) => ({ ...m, threads: answerCount(m.id), thanks: thanksCount(m.id) }));
   // 진로 타래 사례에 나오는 예시 선배(m1 …)는 data.js 의 MEMBERS 에서 찾아요
   const member = (id) => members().find((m) => m.id === id) || MEMBERS.find((m) => m.id === id) || { id, nickname: '탈퇴한 회원', type: 'student' };
   const nick = (id) => (id ? member(id).nickname : '익명');
@@ -291,11 +352,11 @@ const Hank = (() => {
   const flagWords = (text) => AUTO_FLAG_WORDS.filter((w) => lower(text).replace(/\s/g, '').includes(lower(w).replace(/\s/g, '')));
 
   /* ---------- 질문·답변 ---------- */
-  const shapeAnswer = (a) => ({ id: a.id, by: a.author_id, text: a.body, when: ago(a.created_at), created: a.created_at, hidden: a.hidden || member(a.author_id).banned });
+  const shapeAnswer = (a) => ({ id: a.id, by: a.author_id, text: a.body, when: stamp(a.created_at), created: a.created_at, hidden: a.hidden || member(a.author_id).banned });
   const shapeQuestion = (q) => ({
     id: String(q.id), tag: q.tag, title: q.title, body: q.body, anon: q.anon, kind: q.kind, hidden: q.hidden,
     author: q.author_id || D.owners[q.id] || null, owner: D.owners[q.id] || null, to: q.to_id,
-    when: ago(q.created_at), created: q.created_at, assigned: q.assigned_at,
+    when: stamp(q.created_at), created: q.created_at, assigned: q.assigned_at, assignedWhen: stamp(q.assigned_at || q.created_at),
     answers: D.answers.filter((a) => a.question_id === q.id).map(shapeAnswer),
   });
   const questions = () => D.questions.map(shapeQuestion);
@@ -305,8 +366,12 @@ const Hank = (() => {
   async function addQuestion(q) {
     demoBlock();
     const { data, error } = await sb.rpc('ask_question', { p_tag: q.tag, p_title: q.title, p_body: q.body || '', p_anon: !!q.anon, p_kind: q.kind, p_to: q.to || null });
+    if (error && /NO_SENIOR/.test(error.message)) throw new Error('아직 질문을 받을 수 있는 졸업생 선배가 없어요. 공개 질문으로 올려 주세요');
     if (error) fail(error, '질문 올리기');
-    return String(data);
+    // 비공개 질문이면 누구에게 갔는지 알려 줘요
+    let to = null;
+    if (q.kind === 'private') { const r = await sb.from('questions').select('to_id').eq('id', data).maybeSingle(); to = r.data && r.data.to_id; }
+    return { id: String(data), to };
   }
   async function addAnswer(qid, a) {
     demoBlock();
@@ -326,12 +391,19 @@ const Hank = (() => {
     demoBlock();
     const { error } = await sb.from('reports').insert({ reporter_id: myId(), target_id: r.target || null, question_id: r.question ? Number(r.question) : null, answer_id: r.answer || null, text: r.text, reason: r.reason, auto: !!r.auto });
     if (error) fail(error, '신고');
+    // 신고한 답변은 진로국이 확인할 때까지 바로 가려져요
+    const a = r.answer && D.answers.find((x) => String(x.id) === String(r.answer));
+    if (a) a.hidden = true;
   }
   async function setReportStatus(id, s) {
     const { error } = await sb.from('reports').update({ status: s }).eq('id', id);
     if (error) fail(error, '신고 처리');
     const r = D.reports.find((x) => x.id === Number(id));
     if (r) r.status = s;
+    if (r && r.answer_id && s === 'ok' && !D.reports.some((x) => x.answer_id === r.answer_id && x.id !== r.id && ['new', 'hidden', 'banned'].includes(x.status))) {
+      const a = D.answers.find((x) => x.id === r.answer_id);
+      if (a) a.hidden = false;      // 데이터베이스는 5번째 SQL이 자동으로 다시 공개해요
+    }
     if (r && r.answer_id && (s === 'hidden' || s === 'banned')) {
       await sb.from('answers').update({ hidden: true }).eq('id', r.answer_id);
       const a = D.answers.find((x) => x.id === r.answer_id);
@@ -373,6 +445,64 @@ const Hank = (() => {
     return on;
   };
 
+  /* ---------- 실타래 (답변이 도움이 됐을 때 선배에게 보내는 고마움) ---------- */
+  const thanksFor = (answerId) => D.thanks.filter((t) => String(t.answer_id) === String(answerId));
+  const gaveThanks = (answerId) => thanksFor(answerId).some((t) => t.giver_id === myId());
+  async function giveThanks(answerId) {
+    demoBlock();
+    const { data, error } = await sb.from('thanks').insert({ answer_id: answerId }).select().single();
+    if (error) {
+      if (error.code === '23505') throw new Error('이미 실타래를 보냈어요');
+      if (/OWN_ANSWER/.test(error.message)) throw new Error('내 답변에는 보낼 수 없어요');
+      fail(error, '실타래 보내기');
+    }
+    D.thanks.push(data);
+  }
+  // 이번 학기 실타래 많이 받은 선배 Top N
+  function thanksRanking(n = 5) {
+    const { from, label } = semesterRange();
+    const list = D.profiles.filter((p) => p.type === 'alumni' && !p.banned)
+      .map((p) => ({ m: p, n: thanksCount(p.id, from) })).filter((x) => x.n > 0)
+      .sort((a, b) => b.n - a.n || String(a.m.nickname).localeCompare(String(b.m.nickname))).slice(0, n);
+    return { label, list };
+  }
+
+  /* ---------- 진로 타래 사례 ---------- */
+  const cases = () => D.cases.map((c) => ({ id: c.id, by: c.author_id, category: c.category, job: c.job, steps: c.steps || [], when: stamp(c.created_at) }));
+  // 사례를 쓸 수 있는 사람: 선배 찾기에 나오는 졸업생
+  const canWriteCase = () => !!D.me && D.me.type === 'alumni' && !D.me.banned;
+  async function addCase(c) {
+    demoBlock();
+    const { data, error } = await sb.from('career_cases').insert({ category: c.category, job: c.job, steps: c.steps }).select().single();
+    if (error) fail(error, '사례 저장');
+    D.cases.unshift(data);
+  }
+  async function deleteCase(id) {
+    demoBlock();
+    const { error } = await sb.from('career_cases').delete().eq('id', id);
+    if (error) fail(error, '사례 지우기');
+    D.cases = D.cases.filter((c) => c.id !== id);
+  }
+
+  /* ---------- 알림 (위쪽 종 버튼) ---------- */
+  // 내 질문에 달린 답변, 나에게 온 비공개 질문, 내가 받은 실타래 (최근 30일)
+  function notifications() {
+    const me = myId();
+    if (!me) return [];
+    const recent = (iso) => iso && daysSince(iso) < 30;
+    const out = [];
+    questions().forEach((q) => {
+      if (q.owner === me) q.answers.filter((a) => !a.hidden && a.by !== me && recent(a.created)).forEach((a) =>
+        out.push({ at: a.created, kind: 'answer', text: `${nick(a.by)} 선배가 내 질문 ‘${q.title}’에 답했어요`, href: 'question.html?id=' + q.id }));
+      if (q.kind === 'private' && q.to === me && recent(q.assigned || q.created)) out.push({ at: q.assigned || q.created, kind: 'ask', text: `나에게 비공개 질문이 왔어요: ‘${q.title}’`, href: 'question.html?id=' + q.id });
+    });
+    D.thanks.filter((t) => t.receiver_id === me && recent(t.created_at)).forEach((t) => {
+      const a = D.answers.find((x) => String(x.id) === String(t.answer_id));
+      out.push({ at: t.created_at, kind: 'thanks', text: `${nick(t.giver_id)}님이 내 답변에 실타래를 보냈어요`, href: a ? 'question.html?id=' + a.question_id : 'profile.html' });
+    });
+    return out.sort((a, b) => new Date(b.at) - new Date(a.at)).map((x) => ({ ...x, when: stamp(x.at) }));
+  }
+
   /* ---------- 화면 조각 ---------- */
   const AVATAR_COLORS = ['#EE6A24', '#8C2F39', '#5C4636', '#A8691A', '#B84A15'];
   const avatar = (m, size = 56) => {
@@ -386,11 +516,13 @@ const Hank = (() => {
   };
 
   return {
-    sb, load, read, write, esc, ago, daysSince, session, myId, isStaff, isCareer, staff, staffStatus, staffList, accessLog,
+    sb, load, read, write, esc, ago, stamp, daysSince, semesterStart, semesterRange, session, myId, isStaff, isCareer, staff, staffStatus, staffList, accessLog,
     staffSendCode, staffVerify, staffCheckin, staffRegister, approveStaff, changePassword, isDemo: isDemoMode, endDemo,
     login, logout, signupCheck,
     me, saveMe, claimStaff, startSignup, verifyEmail, resendCode, banned, ban, unban, reassign, members, member, nick, tagsOf, sharedThreads,
     extractKeywords, flagWords, questions, question, addQuestion, addAnswer, reports, addReport, setReportStatus,
     favs, toggleFav, avatar, yarn,
+    thanksCount, thanksFor, gaveThanks, giveThanks, thanksRanking, cases, canWriteCase, addCase, deleteCase,
+    notifications, needGradeCheck, confirmGrade, deleteAccount,
   };
 })();
