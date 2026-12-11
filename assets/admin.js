@@ -145,14 +145,18 @@
     const card = (r) => {
       const m = Hank.member(r.target);
       return `<article class="report-card${r.status === 'new' ? ' new' : ''}">
-        <div class="report-top"><span class="pill ${r.auto ? 'move' : 'wait'}">${r.auto ? '자동 감지' : '회원 신고'}</span><span class="muted small">${esc(r.when)}</span>${r.status !== 'new' ? `<span class="pill done">${r.status === 'banned' ? '방출 처리' : r.status === 'hidden' ? '답변 숨김' : '문제없음'}</span>` : ''}</div>
+        <div class="report-top"><span class="pill ${r.auto ? 'move' : 'wait'}">${r.auto ? (/^AI/.test(r.reason) ? 'AI 감지' : '자동 감지') : '회원 신고'}</span><span class="pill">${r.kind === 'question' ? '질문' : '답변'}</span><span class="muted small">${esc(r.when)}</span>${r.status !== 'new' ? `<span class="pill done">${{ banned: '방출 처리', hidden: '숨김 유지', deleted: '삭제함', ok: '문제없음 · 다시 게시함' }[r.status] || r.status}</span>` : '<span class="pill move">지금 숨겨져 있어요</span>'}</div>
         <blockquote>${esc(r.text)}</blockquote>
         <div class="small">대상: <b>${esc(r.targetNick || m.nickname)}</b>${m.name ? ` (${esc(m.name)} · ${esc(m.studentId)} · ${esc(m.phone)})` : ''} · 사유: ${esc(r.reason)}${r.question ? ` · <a href="question.html?id=${r.question}" target="_blank">질문 보기</a>` : ''}${r.by && !r.auto ? ` · 신고한 사람: ${who(r.by)}` : ''}</div>
-        ${r.status === 'new' ? `<div class="row-btns"><button class="btn sm line" data-r="${r.id}" data-act="ok">문제없음</button><button class="btn sm line" data-r="${r.id}" data-act="hidden">답변만 숨기기</button><button class="btn sm danger" data-r="${r.id}" data-act="ban" data-target="${esc(r.target)}"${role === 'prof' ? ' disabled title="방출은 진로국만 할 수 있어요"' : ''}>방출하기</button></div>${role === 'prof' ? '<p class="note">방출은 진로국만 할 수 있어요.</p>' : ''}` : ''}
+        ${r.status === 'new' ? `<div class="row-btns"><button class="btn sm line" data-r="${r.id}" data-act="ok">문제없음 · 다시 게시</button><button class="btn sm" data-r="${r.id}" data-act="deleted">부적절 · 삭제하기</button><button class="btn sm danger" data-r="${r.id}" data-act="ban" data-target="${esc(r.target)}"${role === 'prof' ? ' disabled title="방출은 진로국만 할 수 있어요"' : ''}>방출하기</button></div>${role === 'prof' ? '<p class="note">방출은 진로국만 할 수 있어요.</p>' : ''}` : ''}
       </article>`;
     };
-    return `<h1>신고 처리</h1><p class="muted">부적절한 답변은 자동으로 감지되어 여기 떠요. 방출된 회원은 같은 학번으로 다시 가입할 수 없어요.</p>
+    const words = Hank.bannedWords();
+    return `<h1>신고 처리</h1><p class="muted">금지어나 Gemini AI가 부적절하다고 본 글, 회원이 신고한 글은 <b>바로 숨겨지고</b> 여기에 떠요. 다른 회원에게는 "부적절한 언행·금지어 사용으로 숨겼어요"라고만 보여요.<br>확인해서 괜찮으면 <b>문제없음 · 다시 게시</b>, 부적절하면 <b>삭제하기</b>를 눌러 주세요. 방출된 회원은 같은 학번으로 다시 가입할 수 없어요.</p>
       <div class="report-list">${rs.map(card).join('') || '<p class="muted">들어온 신고가 없어요</p>'}</div>
+      <section class="card"><div class="sec-head"><h2>금지어 설정</h2><span class="muted small">질문·답변에 이 말이 들어가면 올리는 순간 숨겨져요 (띄어쓰기·대소문자 무시). Gemini AI는 목록에 없는 표현도 걸러요.</span></div>
+        <div class="chips banned-words">${words.map((w) => `<span class="chip word-chip">${esc(w)} <button type="button" class="x" data-unword="${esc(w)}" aria-label="${esc(w)} 빼기">×</button></span>`).join('') || '<span class="muted">금지어가 없어요</span>'}</div>
+        <div class="add-row"><input type="text" id="word-in" placeholder="추가할 금지어 (예: 꺼지세요)" aria-label="추가할 금지어"><button type="button" class="btn sm" id="word-add">추가</button></div></section>
       <section><div class="sec-head"><h2>방출된 회원 (재가입 금지)</h2></div>
       <div class="table-box"><table><thead><tr><th>닉네임</th><th>이름</th><th>학번</th><th>방출일</th><th></th></tr></thead><tbody>
       ${banned.map((b) => `<tr><td>${esc(b.nickname)}</td><td>${esc(b.name || '-')}</td><td>${esc(b.studentId || '-')}</td><td>${esc(b.when)}</td><td>${role === 'career' && b.id ? `<button class="btn sm line" data-unban="${b.id}">방출 취소</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">아직 없어요</td></tr>'}
@@ -318,6 +322,15 @@
     if (pf) { profileDialog(pf.dataset.profile); return; }
     const kw = e.target.closest('[data-kw]');
     if (kw) { const k = kw.dataset.kw; kwPicked = kwPicked.includes(k) ? kwPicked.filter((x) => x !== k) : [...kwPicked, k]; kw.setAttribute('aria-pressed', kwPicked.includes(k)); lectureResults(); return; }
+    if (e.target.id === 'word-add') {
+      const inp = document.getElementById('word-in');
+      const w = inp.value.trim();
+      if (!w) { showToast('추가할 금지어를 적어 주세요'); return; }
+      run(() => Hank.addBannedWord(w), `‘${w}’을(를) 금지어에 추가했어요`);
+      return;
+    }
+    const uw = e.target.closest('[data-unword]');
+    if (uw) { run(() => Hank.removeBannedWord(uw.dataset.unword), `‘${uw.dataset.unword}’을(를) 금지어에서 뺐어요`); return; }
     const pk = e.target.closest('[data-pick]');
     if (pk) {
       const id = pk.dataset.pick;
@@ -334,7 +347,8 @@
     const act = e.target.closest('[data-act]');
     if (act) {
       if (act.dataset.act === 'ban') { confirmBan(act.dataset.r, act.dataset.target); return; }
-      run(() => Hank.setReportStatus(act.dataset.r, act.dataset.act), act.dataset.act === 'ok' ? '문제없음으로 처리했어요. 가려졌던 답변이 다시 보여요' : '답변을 숨겼어요');
+      if (act.dataset.act === 'deleted' && !confirm('이 글을 삭제할까요? 되돌릴 수 없어요. (신고 기록과 글 내용 사본은 남아요)')) return;
+      run(() => Hank.setReportStatus(act.dataset.r, act.dataset.act), { ok: '문제없음으로 처리했어요. 글이 다시 게시됐어요', deleted: '부적절한 글을 삭제했어요', hidden: '숨겼어요' }[act.dataset.act]);
       return;
     }
     const ub = e.target.closest('[data-unban]');

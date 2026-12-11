@@ -90,7 +90,7 @@ const Hank = (() => {
 
   /* ---------- 불러온 데이터 ---------- */
   const D = { session: null, me: null, profiles: [], questions: [], answers: [], favs: [], reports: [], banned: [], owners: {},
-    staff: null, staffStatus: 'none', staffList: [], accessLog: [], thanks: [], cases: [], suggestions: [], demo: false };
+    staff: null, staffStatus: 'none', staffList: [], accessLog: [], thanks: [], cases: [], suggestions: [], bannedWords: [], demo: false };
 
   /* ---------- 예시(가상 정보)로 둘러보기 ----------
      처음 화면의 "예시로 둘러보기"를 누르면 data.js 의 가상 회원·질문으로 화면을 보여 줘요. 아무것도 저장되지 않아요. */
@@ -166,6 +166,23 @@ const Hank = (() => {
     ]);
     D.thanks = th.error ? [] : th.data;
     D.cases = cs.error ? [] : cs.data;
+    // 숨긴 글 자리 표시 + 금지어 목록 (8번째 SQL 실행 전이면 빈 목록)
+    const [st2, bw] = await Promise.all([sb.rpc('hidden_stubs'), sb.from('banned_words').select('word').order('word')]);
+    D.bannedWords = bw.error ? [] : bw.data.map((x) => x.word);
+    if (!st2.error) {
+      const haveA = new Set(D.answers.map((a) => a.id)), haveQ = new Set(D.questions.map((q) => q.id));
+      st2.data.forEach((x) => {
+        if (x.kind === 'answer') {
+          const own = D.answers.find((a) => a.id === x.id);
+          if (own) own.hidden_reason = x.reason;
+          else if (!haveA.has(x.id)) D.answers.push({ id: x.id, question_id: x.question_id, author_id: null, body: '', hidden: true, hidden_reason: x.reason, created_at: x.created_at, stub: true });
+        } else if (!haveQ.has(x.id)) {
+          D.questions.push({ id: x.id, tag: x.tag, title: '', body: '', anon: true, kind: 'public', hidden: true, hidden_reason: x.reason, created_at: x.created_at, stub: true });
+        }
+      });
+      D.answers.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      D.questions.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    }
     if (isStaff()) await loadAdmin();
   }
 
@@ -374,12 +391,20 @@ const Hank = (() => {
     CERTS.concat(CAREERS).forEach((c) => { if (t.includes(lower(c))) found.push(c); });
     return [...new Set(found)];
   };
-  const flagWords = (text) => AUTO_FLAG_WORDS.filter((w) => lower(text).replace(/\s/g, '').includes(lower(w).replace(/\s/g, '')));
+  const flagWords = (text) => (D.bannedWords.length ? D.bannedWords : AUTO_FLAG_WORDS).filter((w) => norm(text).includes(norm(w)));
+  // 숨긴 이유 안내 문구
+  const HIDDEN_TEXT = {
+    word: '부적절한 언행·금지어 사용으로 숨겼어요. 진로국이 확인한 뒤 문제가 없으면 다시 게시돼요.',
+    ai: '부적절한 언행·금지어 사용으로 숨겼어요. 진로국이 확인한 뒤 문제가 없으면 다시 게시돼요.',
+    report: '신고가 들어와 잠시 숨겼어요. 진로국이 확인한 뒤 문제가 없으면 다시 게시돼요.',
+    staff: '진로국이 숨긴 글이에요.',
+  };
+  const hiddenText = (reason) => HIDDEN_TEXT[reason] || HIDDEN_TEXT.word;
 
   /* ---------- 질문·답변 ---------- */
-  const shapeAnswer = (a) => ({ id: a.id, by: a.author_id, text: a.body, when: stamp(a.created_at), created: a.created_at, hidden: a.hidden || member(a.author_id).banned });
+  const shapeAnswer = (a) => ({ id: a.id, by: a.author_id, text: a.body, when: stamp(a.created_at), created: a.created_at, hidden: !!a.hidden, reason: a.hidden_reason || null, stub: !!a.stub });
   const shapeQuestion = (q) => ({
-    id: String(q.id), tag: q.tag, title: q.title, body: q.body, anon: q.anon, kind: q.kind, hidden: q.hidden,
+    id: String(q.id), tag: q.tag, title: q.title, body: q.body, anon: q.anon, kind: q.kind, hidden: q.hidden, reason: q.hidden_reason || null, stub: !!q.stub,
     author: q.author_id || D.owners[q.id] || null, owner: D.owners[q.id] || null, to: q.to_id,
     when: stamp(q.created_at), created: q.created_at, assigned: q.assigned_at, assignedWhen: stamp(q.assigned_at || q.created_at),
     answers: D.answers.filter((a) => a.question_id === q.id).map(shapeAnswer),
@@ -395,12 +420,13 @@ const Hank = (() => {
     if (error) fail(error, '질문 올리기');
     // 비공개 질문이면 누구에게 갔는지 알려 줘요
     let to = null;
-    if (q.kind === 'private') { const r = await sb.from('questions').select('to_id').eq('id', data).maybeSingle(); to = r.data && r.data.to_id; }
-    return { id: String(data), to };
+    const r = await sb.from('questions').select('to_id, hidden').eq('id', data).maybeSingle();
+    if (q.kind === 'private') to = r.data && r.data.to_id;
+    return { id: String(data), to, hidden: !!(r.data && r.data.hidden) };
   }
   async function addAnswer(qid, a) {
     demoBlock();
-    const { data, error } = await sb.from('answers').insert({ question_id: Number(qid), author_id: myId(), body: a.text, hidden: !!a.hidden }).select().single();
+    const { data, error } = await sb.from('answers').insert({ question_id: Number(qid), author_id: myId(), body: a.text }).select().single();
     if (error) fail(error, '답변 올리기');
     D.answers.push(data);
     return data;
@@ -408,19 +434,27 @@ const Hank = (() => {
 
   /* ---------- 신고 ---------- */
   const reports = () => D.reports.map((r) => ({
-    id: r.id, target: r.target_id, targetNick: r.target_id ? nick(r.target_id) : '', question: r.question_id, answer: r.answer_id,
+    id: r.id, target: r.target_id, targetNick: r.target_id ? nick(r.target_id) : '', question: r.question_id, answer: r.answer_id, kind: r.target_kind || 'answer',
     text: r.text, reason: r.reason, auto: r.auto, status: r.status, by: r.reporter_id,
     when: new Date(r.created_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
   }));
   async function addReport(r) {
     demoBlock();
-    const { error } = await sb.from('reports').insert({ reporter_id: myId(), target_id: r.target || null, question_id: r.question ? Number(r.question) : null, answer_id: r.answer || null, text: r.text, reason: r.reason, auto: !!r.auto });
+    const row = { reporter_id: myId(), target_id: r.target || null, question_id: r.question ? Number(r.question) : null, answer_id: r.answer || null, text: r.text, reason: r.reason, auto: !!r.auto };
+    if (r.kind === 'question') row.target_kind = 'question';
+    const { error } = await sb.from('reports').insert(row);
     if (error) fail(error, '신고');
     // 신고한 답변은 진로국이 확인할 때까지 바로 가려져요
     const a = r.answer && D.answers.find((x) => String(x.id) === String(r.answer));
     if (a) a.hidden = true;
   }
   async function setReportStatus(id, s) {
+    if (s === 'deleted') {            // 부적절한 글 삭제 (신고 기록은 남아요)
+      const { error } = await sb.rpc('moderate_delete', { p_report: Number(id) });
+      if (error) fail(error, '글 삭제');
+      await load();
+      return;
+    }
     const { error } = await sb.from('reports').update({ status: s }).eq('id', id);
     if (error) fail(error, '신고 처리');
     const r = D.reports.find((x) => x.id === Number(id));
@@ -528,6 +562,21 @@ const Hank = (() => {
     return out.sort((a, b) => new Date(b.at) - new Date(a.at)).map((x) => ({ ...x, when: stamp(x.at) }));
   }
 
+  /* ---------- 금지어 (관리자) ---------- */
+  const bannedWords = () => D.bannedWords;
+  async function addBannedWord(w) {
+    w = String(w || '').trim();
+    if (!w) return;
+    const { error } = await sb.from('banned_words').insert({ word: w });
+    if (error && error.code !== '23505') fail(error, '금지어 추가');
+    if (!D.bannedWords.includes(w)) D.bannedWords = [...D.bannedWords, w].sort();
+  }
+  async function removeBannedWord(w) {
+    const { error } = await sb.from('banned_words').delete().eq('word', w);
+    if (error) fail(error, '금지어 빼기');
+    D.bannedWords = D.bannedWords.filter((x) => x !== w);
+  }
+
   /* ---------- 개선 건의 ---------- */
   async function addSuggestion(page, body) {
     if (D.demo) return;                                  // 예시 화면에서는 저장하지 않아요
@@ -564,6 +613,6 @@ const Hank = (() => {
     favs, toggleFav, avatar, yarn,
     thanksCount, thanksFor, gaveThanks, giveThanks, thanksRanking, cases, canWriteCase, addCase, deleteCase,
     notifications, needGradeCheck, confirmGrade, deleteAccount, setEmailNotify,
-    norm, matches, badgeOf, addSuggestion, suggestions, setSuggestionDone, housekeeping,
+    norm, matches, badgeOf, hiddenText, bannedWords, addBannedWord, removeBannedWord, addSuggestion, suggestions, setSuggestionDone, housekeeping,
   };
 })();

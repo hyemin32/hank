@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211f">
+<link rel="stylesheet" href="assets/style.css?v=20261211g">
 </head>
 <body>
 <div class="wrap">
@@ -52,12 +52,12 @@
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261211f"></script>
+<script src="assets/data.js?v=20261211g"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211f"></script>
-<script src="assets/store.js?v=20261211f"></script>
-<script type="text/hank" src="assets/layout.js?v=20261211f"></script>
-<script type="text/hank" src="assets/questions.js?v=20261211f"></script>
+<script src="assets/config.js?v=20261211g"></script>
+<script src="assets/store.js?v=20261211g"></script>
+<script type="text/hank" src="assets/layout.js?v=20261211g"></script>
+<script type="text/hank" src="assets/questions.js?v=20261211g"></script>
 <script type="text/hank">
 
 const pub = Hank.questions().filter(q => q.kind === 'public');
@@ -96,7 +96,6 @@ if (to) { f.to.value = to; f.kind.value = 'private'; const m = Hank.member(to); 
 syncKind();
 f.addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (Hank.flagWords(f.title.value + f.body.value).length) { showToast('부적절한 표현이나 연락처 요청은 쓸 수 없어요'); return; }
   const kind = f.kind.value;
   if (kind === 'private' && !seniors.length && !f.to.value) { showToast(people.length ? '받을 사람을 골라 주세요' : '아직 질문을 받을 수 있는 회원이 없어요. 공개 질문으로 올려 주세요'); return; }
   const btn = f.querySelector('[type=submit], button:not([type])');
@@ -105,12 +104,13 @@ f.addEventListener('submit', async (e) => {
   try {
     res = await Hank.addQuestion({ tag: f.tag.value, title: f.title.value.trim(), body: f.body.value.trim(), anon: f.anon.checked, kind, to: kind === 'private' ? (f.to.value || null) : null });
   } catch (ex) { showToast(ex.message); if (btn) btn.disabled = false; return; }
+  if (res.hidden) { showToast('부적절한 언행·금지어가 있어 질문이 숨겨졌어요. 진로국이 확인한 뒤 문제가 없으면 다시 게시돼요'); setTimeout(() => location.href = 'my-questions.html', 1800); return; }
   showToast(kind === 'private' ? `${res.to ? Hank.nick(res.to) + '님에게' : ''} 비공개 질문을 보냈어요. 7일 안에 답이 없으면 다른 졸업생에게 넘어가요` : '질문을 올렸어요');
   setTimeout(() => location.href = kind === 'private' ? 'my-questions.html' : 'question.html?id=' + res.id, 1400);
 });
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261211f"></script>
+<script src="assets/boot.js?v=20261211g"></script>
 </body>
 </html>
