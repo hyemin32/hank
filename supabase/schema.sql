@@ -365,4 +365,16 @@ revoke execute on function public.ban_member(uuid, text) from public, anon;
 revoke execute on function public.unban_member(uuid) from public, anon;
 grant execute on function public.signup_check(text, text) to anon, authenticated;
 
+-- 사이트(로그인한 회원)가 표를 쓸 수 있게 열어 줘요. 실제로 무엇을 볼 수 있는지는 위 보안 규칙이 정해요.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.signup_check(text, text) to anon, authenticated;
+grant execute on function public.ask_question(text, text, text, boolean, text, uuid) to authenticated;
+grant execute on function public.ban_member(uuid, text) to authenticated;
+grant execute on function public.unban_member(uuid) to authenticated;
+grant execute on function public.is_staff() to authenticated;
+grant execute on function public.is_active_member() to authenticated;
+grant execute on function public.is_banned(uuid) to authenticated;
+
 -- 끝! "Success. No rows returned" 가 나오면 성공이에요.
