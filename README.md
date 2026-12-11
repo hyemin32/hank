@@ -16,7 +16,8 @@
 3. [누가 무엇을 볼 수 있나요 (개인정보)](#3-누가-무엇을-볼-수-있나요-개인정보)
 4. [폴더 구조와 자주 고칠 곳](#4-폴더-구조와-자주-고칠-곳)
 5. [데이터베이스(Supabase) 설치·업데이트](#5-데이터베이스supabase-설치업데이트)
-6. [진로국 메일 알림 설정](#6-진로국-메일-알림-설정)
+6. [메일 알림 설정 (진로국·회원)](#6-메일-알림-설정-진로국회원)
+6-1. [금지어·부적절한 언행 걸러내기 (Gemini)](#6-1-금지어부적절한-언행-걸러내기-gemini)
 7. [배포(Vercel)](#7-배포vercel)
 8. [자동으로 돌아가는 일](#8-자동으로-돌아가는-일)
 9. [운영 규칙](#9-운영-규칙)
@@ -94,8 +95,9 @@
 │  ├─ signup.js / admin-signup.js / landing.js
 │  └─ style.css           색, 글꼴, 모양 (맨 위 :root 에 색)
 └─ supabase/
-   ├─ schema.sql … 07_member_mail.sql   데이터베이스 SQL (번호 순서대로 실행)
+   ├─ schema.sql … 08_moderation.sql    데이터베이스 SQL (번호 순서대로 실행)
    ├─ functions/notify-career/index.ts       진로국 메일 알림 함수
+   ├─ functions/moderate/index.ts            Gemini로 부적절한 글 검사하는 함수
    └─ email-confirm-template.html            가입 인증번호 메일 모양
 ```
 
@@ -112,7 +114,7 @@
 | 예시로 둘러보기의 가상 회원·질문·사례 | `assets/data.js` `MEMBERS`, `QUESTIONS`, `THREAD_CASES` |
 | 색, 글꼴 | `assets/style.css` 맨 위 `:root` |
 
-**고친 뒤에는** 모든 HTML의 `?v=20261211f` 같은 숫자를 새로 바꿔 주세요. 바꾸지 않으면 팀원 브라우저에 옛 파일이 남아 있을 수 있어요.
+**고친 뒤에는** 모든 HTML의 `?v=20261211g` 같은 숫자를 새로 바꿔 주세요. 바꾸지 않으면 팀원 브라우저에 옛 파일이 남아 있을 수 있어요.
 
 검색은 어디서든 **대소문자와 띄어쓰기를 구분하지 않아요**. 예를 들어 'ncs 스터디'로 찾아도 'NCS스터디'가 나와요. (`Hank.norm`, `Hank.matches`)
 
@@ -129,6 +131,7 @@ Supabase 대시보드 → 왼쪽 **SQL Editor** → **+** → **Create a new sni
 | 4 | `05_threads_thanks.sql` | 실타래, 진로 타래 사례, 신고 답변 임시 숨김, 이름·학번 잠금, 학년 확인 |
 | 5 | `06_people_feedback.sql` | 탈퇴 2년 보관 후 삭제, 방출·탈퇴 회원 글 남기기, 재학생·졸업생 모두 질문·답변·1:1 받기, 입학 연도 표시, 무작위 재배정, 개선 건의함, 진로국 메일 알림 대기열 |
 | 6 | `07_member_mail.sql` | 회원 메일 알림 (1:1 질문 받음, 답변 달림, 내 분야 공개 질문), 메일 알림 끄기 |
+| 7 | `08_moderation.sql` | 금지어 목록(관리자 화면에서 수정), 금지어·AI 감지 글 바로 숨김, 질문 신고, 진로국 '부적절 · 삭제' / '문제없음 · 다시 게시' |
 
 그 밖의 Supabase 설정:
 - **Authentication → Sign In / Providers → Email:** Confirm email 켜기
@@ -137,7 +140,7 @@ Supabase 대시보드 → 왼쪽 **SQL Editor** → **+** → **Create a new sni
 - **진로국 공용 계정:** Authentication → Users → Add user로 만든 뒤 SQL Editor에서
   `insert into staff (id, email, name, role, approved, approved_at) select id, email, '진로국', 'career', true, now() from auth.users where email = '진로국 메일';`
 
-**절대 사이트나 채팅에 올리면 안 되는 값:** `service_role`/secret 키, 데이터베이스 비밀번호, Gmail 앱 비밀번호.
+**절대 사이트나 채팅에 올리면 안 되는 값:** `service_role`/secret 키, 데이터베이스 비밀번호, Gmail 앱 비밀번호, Gemini API 키.
 `assets/config.js`의 publishable 키는 공개돼도 괜찮아요(보안 규칙이 지켜요).
 
 ## 6. 메일 알림 설정 (진로국·회원)
@@ -161,6 +164,36 @@ Supabase 대시보드 → 왼쪽 **SQL Editor** → **+** → **Create a new sni
 
 Supabase Edge Function은 메일 포트 25·587번을 막아서 465번(SSL)을 써요.
 
+## 6-1. 금지어·부적절한 언행 걸러내기 (Gemini)
+
+질문과 답변이 올라오면 두 단계로 검사해요.
+
+| 단계 | 어떻게 | 어디서 |
+|---|---|---|
+| ① 금지어 목록 | 글에 금지어가 있으면 **올리는 순간** 숨겨요. 띄어쓰기·대소문자를 무시하고 찾아요. | 데이터베이스 (`08_moderation.sql`의 `banned_words` 표) |
+| ② Gemini AI | 금지어는 없지만 욕설·비하·혐오·괴롭힘·성적 표현·개인정보 노출 같은 내용이면 몇 초 뒤 숨겨요. | `moderate` 함수 (Gemini API) |
+
+숨긴 글은 다른 회원에게 **"부적절한 언행·금지어 사용으로 숨겼어요. 진로국이 확인한 뒤 문제가 없으면 다시 게시돼요."** 로 보이고, 쓴 사람은 자기 글 내용을 볼 수 있어요.
+동시에 진로국에 신고가 자동으로 들어가고(관리자 화면 '신고' 탭, 'AI 감지'·'자동 감지' 표시) 메일 알림도 가요.
+
+진로국은 신고 카드에서 고를 수 있어요.
+- **문제없음 · 다시 게시:** 글이 다시 모두에게 보여요. (AI가 잘못 본 경우)
+- **부적절 · 삭제하기:** 글을 완전히 지워요. 질문을 지우면 그 질문의 답변도 같이 지워져요.
+- **방출하기:** 쓴 사람을 방출해요.
+
+금지어는 관리자 화면 **'신고' 탭 → 금지어 설정**에서 더하거나 뺄 수 있어요.
+
+### Gemini 연결하기
+1. [Google AI Studio](https://aistudio.google.com) → 왼쪽 **Get API key** → **Create API key** → 키 복사. (무료, 카드 등록 필요 없음)
+2. Supabase → **Edge Functions → Secrets**에 `GEMINI_API_KEY` = 복사한 키 추가. (`HANK_HOOK_SECRET`은 메일 알림 때 이미 만들었어요.) 모델을 바꾸고 싶으면 `GEMINI_MODEL`(예: `gemini-flash-lite-latest`)도 넣을 수 있어요.
+3. **Edge Functions → Deploy a new function → Via Editor**, 이름 `moderate`, `supabase/functions/moderate/index.ts` 내용 붙여넣기 → **Deploy function** → 설정에서 **Verify JWT 끄기**.
+4. **Database → Webhooks**에 2개 만들기: 표 `answers` / `questions`, 이벤트 **Insert**, 종류 **Supabase Edge Functions** → `moderate`, HTTP 헤더 `x-hank-secret: (HANK_HOOK_SECRET 값)`.
+
+### 무료 한도와 오류가 날 때
+- Gemini 무료 등급은 모델마다 **분당·하루 요청 수 제한**이 있어요. 지금 한도는 AI Studio의 [Rate limit 화면](https://aistudio.google.com/rate-limit)에서 볼 수 있어요. 하루 한도는 미국 서부 시간 자정(한국 오후 4~5시)에 다시 채워져요. 베타 테스트 규모(하루 글 수십~수백 개)는 무료로 충분해요.
+- 한도를 넘거나 Gemini에 오류가 나면 **AI 검사만 건너뛰고 글은 그대로 보여요.** 금지어 목록 검사는 데이터베이스에서 하므로 **항상** 동작해요. 실패 기록은 Supabase **Edge Functions → moderate → Logs**에서 볼 수 있어요.
+- 무료 등급에서는 Google이 보낸 내용을 서비스 개선에 쓸 수 있어요. 개인정보(실명·연락처)는 Hank 글에 쓰지 않도록 안내해요.
+
 ## 7. 배포(Vercel)
 
 - GitHub 저장소 `hyemin32/hank`의 `main`에 올라가면 Vercel이 1~2분 안에 자동으로 다시 배포해요.
@@ -180,7 +213,7 @@ Supabase Edge Function은 메일 포트 25·587번을 막아서 465번(SSL)을 �
 - **진로국 공용 계정:** 학생회(진로국 담당)가 바뀔 때마다 ① 진로국 이메일 계정 비밀번호와 ② Hank 비밀번호를 꼭 둘 다 바꿔요.
 - **교수님·조교:** `admin-signup.html`에서 가입 신청 → 진로국이 관리자 화면 '관리자 계정' 탭에서 승인해요.
 - **방출:** 진로국만 할 수 있어요. 방출된 학번·전화번호로는 다시 가입할 수 없어요.
-- **신고:** 신고된 답변은 바로 가려져요. 진로국이 '문제없음'을 누르면 다시 보이고, '답변만 숨기기'나 '방출하기'를 고를 수도 있어요.
+- **신고:** 신고된 질문·답변, 금지어·AI가 감지한 글은 바로 가려져요. 진로국이 '문제없음 · 다시 게시'를 누르면 다시 보이고, '부적절 · 삭제하기'를 누르면 완전히 지워져요. '방출하기'도 고를 수 있어요.
 
 ## 10. 바뀐 내용 기록
 
@@ -192,4 +225,5 @@ Supabase Edge Function은 메일 포트 25·587번을 막아서 465번(SSL)을 �
 | #4 | 개인정보 동의, 예시 둘러보기, 관리자 가입·매 로그인 이메일 인증·서약·접속 기록, 방출 전화번호 차단 |
 | #5 | 알림 모아보기, 실타래·학기 Top 5, 진로 타래 사례 직접 쓰기, 질문 키워드 검색, 신고 답변 임시 숨김, 이름·학번 잠금, 학기 초 학년 확인, 회원 탈퇴, 같은 뜻 키워드 정리 |
 | #7 | 회원 메일 알림(1:1 질문 받음, 답변 달림, 졸업생에게 내 분야 공개 질문), 메일 알림 끄기 |
+| #8 | 금지어·부적절한 언행 걸러내기(금지어 목록 + Gemini AI), 숨긴 글 안내 문구, 질문 신고, 진로국 '부적절 · 삭제' / '문제없음 · 다시 게시', 금지어 설정 화면 |
 | #6 | '선배 찾기' → '실 잇기'(재학생·졸업생 모두), 재학생·졸업생 모두 질문·답변, 입학 연도·재졸 표시, 탈퇴 2년 보관 후 삭제, 방출·탈퇴 회원 글 남기기, 개선 제안하기, 진로국 메일 알림, 무작위 재배정, 특강 후보 담기·엑셀 저장·초기화, 키워드 색 구분, 검색 대소문자·띄어쓰기 무시, 베타·만든 사람 표시, 학번 예시 202632000, '가지고 있는 자격증' |

@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211f">
+<link rel="stylesheet" href="assets/style.css?v=20261211g">
 </head>
 <body>
 <div class="wrap">
@@ -31,12 +31,12 @@
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261211f"></script>
+<script src="assets/data.js?v=20261211g"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211f"></script>
-<script src="assets/store.js?v=20261211f"></script>
-<script type="text/hank" src="assets/layout.js?v=20261211f"></script>
-<script type="text/hank" src="assets/questions.js?v=20261211f"></script>
+<script src="assets/config.js?v=20261211g"></script>
+<script src="assets/store.js?v=20261211g"></script>
+<script type="text/hank" src="assets/layout.js?v=20261211g"></script>
+<script type="text/hank" src="assets/questions.js?v=20261211g"></script>
 <script type="text/hank">
 
 const id = new URLSearchParams(location.search).get('id');
@@ -44,8 +44,15 @@ const q = Hank.question(id);
 if (!q) { document.getElementById('q').innerHTML = '<h1>질문을 찾을 수 없어요</h1><p class="muted">지워졌거나 볼 수 없는 질문이에요. <a href="board.html">게시판으로</a></p>'; document.getElementById('a-form').classList.add('hidden'); throw new Error('no question'); }
 // 비공개 질문은 받은 선배(와 진로국)만 답할 수 있어요
 if (q.kind === 'private' && q.to !== ME.id && !Hank.isStaff()) document.getElementById('a-form').classList.add('hidden');
-document.getElementById('q').innerHTML = `<span class="tag">#${Hank.esc(q.tag)}</span><h1>${Hank.esc(q.title)}</h1><p class="sub">${q.anon ? '익명' : Hank.esc(Hank.nick(q.author)) + (Hank.badgeOf(Hank.member(q.author)) ? ' · ' + Hank.esc(Hank.badgeOf(Hank.member(q.author))) : '')} · ${Hank.esc(q.when)}${q.kind === 'private' ? ' · 비공개 질문' : ''}</p>${q.body ? `<p>${Hank.esc(q.body)}</p>` : ''}`;
 const flag = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>';
+const myQ = q.owner === ME.id;
+// 숨긴 질문: 쓴 사람이 아니면 내용 대신 안내만 보여요
+if (q.hidden && !myQ && !Hank.isStaff()) {
+  document.getElementById('q').innerHTML = `<span class="tag">#${Hank.esc(q.tag)}</span><div class="hidden-note">🚫 ${Hank.esc(Hank.hiddenText(q.reason))}</div>`;
+  document.getElementById('a-form').classList.add('hidden');
+} else
+document.getElementById('q').innerHTML = (q.hidden ? `<div class="hidden-note">🚫 ${Hank.esc(Hank.hiddenText(q.reason))} (다른 사람에게는 이 안내만 보여요)</div>` : '') + `<span class="tag">#${Hank.esc(q.tag)}</span><h1>${Hank.esc(q.title)}</h1><p class="sub">${q.anon ? '익명' : Hank.esc(Hank.nick(q.author)) + (Hank.badgeOf(Hank.member(q.author)) ? ' · ' + Hank.esc(Hank.badgeOf(Hank.member(q.author))) : '')} · ${Hank.esc(q.when)}${q.kind === 'private' ? ' · 비공개 질문' : ''}</p>${q.body ? `<p>${Hank.esc(q.body)}</p>` : ''}${q.kind === 'public' && !myQ && !q.hidden ? `<button type="button" class="link-btn report" id="q-report">${flag} 질문 신고</button>` : ''}`;
+document.getElementById('q-report')?.addEventListener('click', () => openReport({ kind: 'question', target: q.author || null, question: q.id, text: q.title + '\n' + (q.body || ''), onDone: () => location.reload() }));
 // 실타래 버튼: 답변이 도움이 됐을 때 한 번 보낼 수 있어요 (내 답변에는 못 보내요)
 function thanksBtn(a) {
   const n = Hank.thanksFor(a.id).length;
@@ -56,8 +63,12 @@ function thanksBtn(a) {
 function render() {
   const qq = Hank.question(q.id) || q;
   const shown = qq.answers.filter(a => !a.hidden);
+  const all = qq.answers;
   document.getElementById('a-count').textContent = `답변 ${shown.length}`;
-  document.getElementById('answers').innerHTML = shown.length ? shown.map((a, i) => { const m = Hank.member(a.by); return `<li class="reveal"><div class="answer">
+  document.getElementById('answers').innerHTML = all.length ? all.map((a) => {
+    // 숨긴 답변: 내용 대신 안내 (내가 쓴 답변이면 내 글도 흐리게 보여요)
+    if (a.hidden) return `<li class="reveal"><div class="answer hidden-post"><span class="avatar" style="width:44px;height:44px;flex-basis:44px;background:#CFC3B6">🚫</span><div class="body"><p class="hidden-note">${Hank.esc(Hank.hiddenText(a.reason))}</p>${a.by === ME.id && a.text ? `<p class="muted small">내가 쓴 글: ${Hank.esc(a.text)}</p>` : ''}</div></div></li>`;
+    const i = shown.indexOf(a); const m = Hank.member(a.by); return `<li class="reveal"><div class="answer">
     ${Hank.avatar(m, 44)}<div class="body"><div><b>${Hank.esc(m.nickname)}</b> ${Hank.badgeOf(m) ? `<span class="who-badge">${Hank.esc(Hank.badgeOf(m))}</span>` : ''} <span class="muted small">${Hank.esc(m.type === 'alumni' ? m.job || '' : m.grade || '')} · ${Hank.esc(a.when)}</span></div><p>${Hank.esc(a.text)}</p>
     <div class="answer-actions">${thanksBtn(a)}${a.by === ME.id ? "" : `<button type="button" class="link-btn report" data-i="${i}">${flag} 신고</button>`}</div></div></div></li>`; }).join('')
     : '<li class="empty">아직 답변이 없어요. 첫 실을 이어 주세요.</li>';
@@ -76,22 +87,16 @@ f.addEventListener('submit', async (e) => {
   e.preventDefault();
   const text = f.text.value.trim();
   if (!text) return;
-  const bad = Hank.flagWords(text);
+  // 금지어 검사는 데이터베이스가, AI 검사는 올린 뒤 몇 초 안에 Gemini가 해요
   try {
-    if (bad.length) {
-      const a = await Hank.addAnswer(q.id, { text, hidden: true });
-      await Hank.addReport({ target: ME.id, question: q.id, answer: a.id, text, reason: '자동 감지: ' + bad.join(', '), auto: true });
-      showToast('부적절한 표현이 감지되어 진로국에 자동으로 알렸어요. 검토 뒤 공개돼요');
-    } else {
-      await Hank.addAnswer(q.id, { text });
-      showToast('답변을 올렸어요');
-    }
+    const a = await Hank.addAnswer(q.id, { text });
+    showToast(a.hidden ? '부적절한 언행·금지어가 있어 숨겨졌어요. 진로국이 확인한 뒤 문제가 없으면 다시 게시돼요' : '답변을 올렸어요');
   } catch (ex) { showToast(ex.message); return; }
   f.reset();
   render();
 });
 
 </script>
-<script src="assets/boot.js?v=20261211f"></script>
+<script src="assets/boot.js?v=20261211g"></script>
 </body>
 </html>
