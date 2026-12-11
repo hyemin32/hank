@@ -115,6 +115,7 @@ const HankForm = (() => {
       if (req && (!values[k] || (Array.isArray(values[k]) && !values[k].length))) return f.dataset.type === 'chips' ? '하나 이상 골라 주세요' : `${name}을(를) 적어 주세요`;
       if (k === 'phone' && values.phone && !/^01\d-?\d{3,4}-?\d{4}$/.test(values.phone)) return '전화번호를 010-0000-0000 모양으로 적어 주세요';
       if (k === 'email' && values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) return '이메일 주소를 확인해 주세요';
+      if (k === 'email' && values.email && /@([a-z0-9-]+\.)*(ac\.kr|edu)$/i.test(values.email.trim())) return '학교 메일은 인증번호가 오지 않아요. Gmail, 네이버 같은 개인 메일을 써 주세요';
       if (k === 'password' && values.password && values.password.length < 6) return '비밀번호는 6자 이상으로 적어 주세요';
       if (k === 'studentId' && values.studentId && !/^\d{8,10}$/.test(values.studentId)) return '학번은 숫자 8~10자리로 적어 주세요';
     }
