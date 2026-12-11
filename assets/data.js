@@ -64,29 +64,30 @@ const KEYWORD_RULES = [
 
 /* ---------- 3. 가입·프로필 입력 항목 ----------
    for: 'student' 이면 재학생만, 'alumni' 이면 졸업생만, 없으면 모두.
-   private: true 인 항목은 진로국·교수님만 볼 수 있어요.
+   private: true 인 항목은 진로국·교수님·조교만 볼 수 있어요.
    한 덩어리(섹션)가 가입할 때 한 페이지가 돼요. 순서를 바꾸면 가입 순서도 바뀌어요. */
 const PROFILE_SECTIONS = [
   {
     id: 'basic', title: '기본 정보', thread: '첫 매듭',
-    desc: '이름·학번·전화번호는 진로국과 교수님만 볼 수 있어요. 다른 학생에게는 닉네임만 보여요.',
+    desc: '이름·학번·전화번호는 진로국·교수님·조교만 볼 수 있어요. 다른 학생에게는 닉네임만 보여요.',
     fields: [
       { key: 'name', label: '이름', type: 'text', required: true, private: true, placeholder: '홍길동' },
       { key: 'studentId', label: '학번', type: 'text', required: true, private: true, placeholder: '예: 20231234' },
-      { key: 'grade', label: '학년', type: 'select', for: 'student', required: true, options: ['1학년', '2학년', '3학년', '4학년', '휴학 중', '졸업 유예'] },
-      { key: 'phone', label: '전화번호', type: 'tel', required: true, private: true, placeholder: '010-0000-0000' },
+      { key: 'grade', label: '학년', type: 'select', for: 'student', required: true, options: ['1학년', '2학년', '3학년', '4학년', '휴학 중', '졸업 유예', '취업계 제출'] },
+      { key: 'phone', label: '전화번호', type: 'tel', required: true, private: true, placeholder: '01012345678', hint: '숫자만 적어 주세요.' },
       { key: 'nickname', label: '닉네임', type: 'text', required: true, placeholder: '예: 주황털실', hint: 'Hank 안에서는 이 이름으로만 보여요. 서로를 익명으로 만나요.' },
       // signupOnly: 가입할 때만 묻고 내 프로필에서는 안 보여요
       { key: 'email', label: '이메일 (로그인할 때 써요)', type: 'email', required: true, private: true, signupOnly: true, placeholder: 'hank@gmail.com', hint: '인증번호가 이 메일로 가요. 학교 메일(ac.kr)은 받을 수 없어서 Gmail·네이버 같은 개인 메일을 써 주세요.' },
       { key: 'password', label: '비밀번호', type: 'password', required: true, signupOnly: true, placeholder: '6자 이상', hint: '6자 이상으로 적어 주세요.' },
+      { key: 'privacyAgreed', label: '개인정보 수집·이용 동의', type: 'consent', required: true, signupOnly: true, text: 'PRIVACY_STUDENT' },
     ],
   },
   {
     id: 'work', title: '지금 하는 일', thread: '선배의 실', for: 'alumni',
-    desc: '후배들이 선배를 찾을 때 보는 정보예요. 회사 이름은 진로국·교수님만 볼 수 있어요.',
+    desc: '후배들이 선배를 찾을 때 보는 정보예요. 회사 이름은 진로국·교수님·조교만 볼 수 있어요.',
     fields: [
-      { key: 'gradYear', label: '졸업 연도', type: 'number', required: true, placeholder: '2019' },
-      { key: 'job', label: '지금 직무', type: 'select', options: JOBS, required: true },
+      { key: 'gradYear', label: '졸업 연도', type: 'year', required: true, placeholder: '2026', min: 1970, max: 2026, start: 2026 },
+      { key: 'job', label: '지금 직무', type: 'select', options: [...JOBS, '구직 중', '기타'], required: true, hint: '아직 취업 전이면 ‘구직 중’을 골라 주세요.' },
       { key: 'company', label: '회사·기관 이름', type: 'text', private: true, placeholder: '예: OO공사' },
       { key: 'topics', label: '후배에게 답해 줄 수 있는 주제', type: 'text', placeholder: '예: NCS, 인턴, 자기소개서' },
     ],
@@ -119,6 +120,23 @@ const PROFILE_SECTIONS = [
     ],
   },
 ];
+
+// 개인정보 수집·이용 동의 문구 (가입 화면에 보여요)
+const PRIVACY_TEXT = {
+  PRIVACY_STUDENT: [
+    ['수집 항목', '이름, 학번, 전화번호, 이메일, 닉네임, 재학/졸업 정보, 관심 직무·분야, 자격증, 경력, (졸업생) 직무·회사 이름'],
+    ['이용 목적', '학과 구성원 확인, 선후배 연결(관심사 매칭), 질문·답변 서비스, 신고 처리와 부정 이용 방지'],
+    ['누가 보나요', '다른 학생에게는 닉네임과 관심사만 보여요. 이름·학번·전화번호·회사 이름은 진로국·교수님·조교만 볼 수 있어요.'],
+    ['보관 기간', '탈퇴할 때까지. 탈퇴하면 바로 지워요. (방출된 경우 재가입을 막기 위해 학번·전화번호는 남겨요)'],
+    ['거부할 권리', '동의하지 않을 수 있어요. 다만 동의하지 않으면 Hank에 가입할 수 없어요.'],
+  ],
+  PRIVACY_STAFF: [
+    ['수집 항목', '이름, 전화번호, 이메일, 역할(교수님·조교·진로국), 관리자 화면 접속 기록(시각, 접속한 사람 이름, 브라우저 정보)'],
+    ['이용 목적', '관리자 본인 확인, 학생 개인정보 열람 기록 관리, 개인정보 유출 사고 대비'],
+    ['보관 기간', '관리자 계정을 지울 때까지. 접속 기록은 진로국이 관리해요.'],
+    ['거부할 권리', '동의하지 않을 수 있어요. 다만 동의하지 않으면 관리자 계정을 만들 수 없어요.'],
+  ],
+};
 
 // 신고 사유
 const REPORT_REASONS = ['욕설·비하 표현', '개인정보·연락처 요구', '광고·홍보', '거짓 정보', '기타'];

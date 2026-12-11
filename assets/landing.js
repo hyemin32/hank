@@ -8,9 +8,17 @@
 
   // 이미 가입했으면 버튼 문구 바꾸기
   const me = Hank.me();
-  if (me) {
+  if (Hank.isDemo()) Hank.endDemo();
+  if (Hank.staffStatus() !== 'none') {
+    document.getElementById('go-home').textContent = '관리자 화면으로';
+    document.getElementById('go-home').href = 'admin.html';
+    document.getElementById('already').textContent = '관리자 화면으로';
+    document.getElementById('already').href = 'admin.html';
+  } else if (me && !Hank.isDemo()) {
     document.getElementById('go-home').textContent = me.nickname + '님 홈으로';
     document.getElementById('already').textContent = me.nickname + '님, 이미 가입했어요 · 홈으로';
+    document.getElementById('already').href = 'home.html';
+    document.getElementById('go-home').href = 'home.html';
   } else {
     document.getElementById('go-home').textContent = '로그인';
     document.getElementById('go-home').href = 'login.html';

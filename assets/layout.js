@@ -48,7 +48,7 @@ function myNotice() {
       <div class="side-foot">
         <a class="admin" href="index.html">처음 화면 보기</a>
         ${Hank.isStaff() ? '<a class="admin" href="admin.html">관리자 (진로국·교수님)</a>' : ''}
-        <a class="admin" href="#" id="logout">로그아웃</a>
+        <a class="admin" href="#" id="logout">${Hank.isDemo() ? '예시 둘러보기 끝내기' : '로그아웃'}</a>
       </div>`;
   }
 
@@ -62,6 +62,7 @@ function myNotice() {
       </form>
       <button type="button" class="icon-btn" aria-label="알림" data-toast="${Hank.esc(myNotice())}">${svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>')}</button>
       <a class="me-link" href="profile.html" aria-label="내 프로필">${Hank.avatar(ME, 46)}</a>`;
+    if (Hank.isDemo()) top.insertAdjacentHTML('afterend', `<div class="demo-bar">예시 화면이에요. 모든 사람과 질문은 <b>가상 정보</b>이고, 아무것도 저장되지 않아요. <a href="index.html#join" id="demo-join">가입하고 진짜 실 잇기</a></div>`);
   }
 
   // 아래쪽에 잠깐 뜨는 안내 문구
@@ -78,7 +79,8 @@ function myNotice() {
   };
 
   document.addEventListener('click', (e) => {
-    if (e.target.closest('#logout')) { e.preventDefault(); Hank.logout().then(() => location.href = 'login.html'); return; }
+    if (e.target.closest('#logout')) { e.preventDefault(); const demo = Hank.isDemo(); Hank.logout().then(() => location.href = demo ? 'index.html' : 'login.html'); return; }
+    if (e.target.closest('#demo-join')) Hank.endDemo();
     const t = e.target.closest('[data-toast]');
     if (t) { e.preventDefault(); showToast(t.dataset.toast); }
     // 관심 선배 하트 버튼

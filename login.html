@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211b">
+<link rel="stylesheet" href="assets/style.css?v=20261211c">
 </head>
 <body class="signup-page" data-auth="none">
 <header class="land-head static">
@@ -24,10 +24,10 @@
     <div class="step-btns"><a class="btn line" href="index.html">처음으로</a><button class="btn" type="submit">로그인</button></div>
   </form>
 </main>
-<script src="assets/data.js?v=20261211b"></script>
+<script src="assets/data.js?v=20261211c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211b"></script>
-<script src="assets/store.js?v=20261211b"></script>
+<script src="assets/config.js?v=20261211c"></script>
+<script src="assets/store.js?v=20261211c"></script>
 <script type="text/hank">
 window.showToast = (m) => { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; t.classList.add('show'); clearTimeout(window.__t); window.__t = setTimeout(() => t.classList.remove('show'), 2600); };
 const params = new URLSearchParams(location.search);
@@ -35,7 +35,8 @@ const next = params.get('next') || 'home.html';
 const safeNext = /^[a-z-]+\.html/.test(next) ? next : 'home.html';
 if (params.get('banned')) document.getElementById('login-sub').textContent = '진로국 결정으로 이용이 중지된 계정이에요.';
 // 이미 로그인했으면 바로 이동
-if (Hank.me() && !params.get('banned')) location.replace(safeNext);
+if (!Hank.isDemo() && Hank.staffStatus() !== 'none') location.replace('admin.html');
+else if (!Hank.isDemo() && Hank.me() && !params.get('banned')) location.replace(safeNext);
 const f = document.getElementById('login-form');
 f.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -44,11 +45,12 @@ f.addEventListener('submit', async (e) => {
   btn.disabled = true;
   try {
     await Hank.login(f.email.value, f.password.value);
+    if (Hank.staffStatus() !== 'none') { location.href = 'admin.html'; return; }
     if (!Hank.me()) { showToast('가입 정보가 없어요. 가입을 마쳐 주세요'); setTimeout(() => location.href = 'index.html#join', 1000); return; }
     location.href = safeNext;
   } catch (ex) { showToast(ex.message); btn.disabled = false; }
 });
 </script>
-<script src="assets/boot.js?v=20261211b"></script>
+<script src="assets/boot.js?v=20261211c"></script>
 </body>
 </html>

@@ -8,14 +8,15 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211b">
+<link rel="stylesheet" href="assets/style.css?v=20261211c">
 </head>
 <body class="landing" data-auth="none">
 
 <header class="land-head">
   <a class="brand" href="index.html"><img src="assets/logo.svg" alt="Hank 로고"><span>Hank</span></a>
   <nav class="land-links">
-    <a href="home.html" id="go-home">둘러보기</a>
+    <a href="home.html?demo=1" id="go-demo">예시로 둘러보기</a>
+    <a href="login.html" id="go-home">로그인</a>
     <a class="btn sm" href="#join">가입하기</a>
   </nav>
 </header>
@@ -29,6 +30,7 @@
   <section class="land-sec hero">
     <div class="pill reveal">환영합니다</div>
     <h1 class="reveal" style="--d:.1s">행정학과 선후배를<br><span class="accent">한 타래</span>로 잇다</h1>
+    <p class="hank-mean reveal" style="--d:.2s"><b>Hank</b>[행크]는 영어로 <b>‘실타래’</b>라는 뜻이에요.</p>
     <p class="reveal" style="--d:.25s">Hank는 우리 학과 재학생과 졸업생만 쓰는 진로 네트워크예요.<br>궁금한 길을 먼저 걸어간 선배와, 실 한 가닥으로 이어져 보세요.</p>
     <div class="hero-logo reveal" style="--d:.4s">
       <svg role="img" aria-label="한 실로 이어진 두 사람" viewBox="0 0 300 210"><defs><clipPath id="hb"><circle cx="252" cy="146" r="28"/></clipPath></defs><path class="draw" d="M238 168 C 204 192, 172 174, 150 140 C 126 104, 58 100, 56 140 C 54 180, 124 182, 150 140 C 172 104, 212 98, 232 122" fill="none" stroke="#EE6A24" stroke-width="9" stroke-linecap="round"/><path d="M51 150 C 44 110, 70 86, 100 86 C 130 86, 148 106, 158 128 C 140 112, 120 106, 100 107 C 76 108, 60 126, 60 150 Z" fill="#EE6A24"/><path d="M142 128 C 154 106, 174 86, 202 86 C 226 86, 240 100, 244 116 C 232 108, 220 106, 204 107 C 182 108, 164 120, 150 140 Z" fill="#F59A52"/><circle cx="99" cy="54" r="22" fill="#EE6A24"/><circle cx="201" cy="54" r="22" fill="#F59A52"/><circle cx="252" cy="146" r="30" fill="#EE6A24"/><g clip-path="url(#hb)" fill="none" stroke="#FFF4EA" stroke-width="3.6" stroke-linecap="round"><path d="M226 128 C 242 118, 266 122, 282 136"/><path d="M224 140 C 242 130, 268 134, 284 150"/><path d="M224 153 C 244 143, 268 147, 284 163"/><path d="M228 166 C 246 157, 266 160, 280 174"/><path d="M262 118 C 250 132, 248 152, 256 174"/></g></svg>
@@ -54,13 +56,14 @@
     <h2 class="reveal" style="--d:.1s">겹치는 관심사만큼,<br>실이 이어져요</h2>
     <p class="reveal" style="--d:.2s">관심 직무, 관심 분야, 자격증, 경력을 적으면<br>같은 길을 걸어간 선배와 자동으로 실이 이어져요. 겹칠수록 실이 늘어나요.</p>
     <div class="match reveal" style="--d:.3s" id="match">
-      <div class="match-person"><span class="avatar" style="background:#8C2F39">털</span><b>털실초보</b><small>3학년 재학생</small></div>
+      <div class="match-person"><span class="avatar" style="background:#8C2F39">재</span><b>재학생</b><small>3학년 · 공기업 준비 중</small></div>
       <svg class="match-line" viewBox="0 0 400 140" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 70 C 70 10, 130 130, 200 70 S 330 10, 400 70" fill="none" stroke="#EE6A24" stroke-width="3" stroke-linecap="round"/>
         <path d="M0 76 C 80 130, 140 20, 200 76 S 320 130, 400 76" fill="none" stroke="#B84A15" stroke-width="2" stroke-linecap="round"/>
         <path d="M0 64 C 60 40, 150 100, 200 64 S 340 40, 400 64" fill="none" stroke="#8C2F39" stroke-width="2" stroke-linecap="round"/>
       </svg>
-      <div class="match-person"><span class="avatar" style="background:#EE6A24">주</span><b>주황털실</b><small>공기업 행정직 선배</small></div>
+      <div class="match-person"><span class="avatar" style="background:#EE6A24">선</span><b>졸업생 선배</b><small>공기업 행정직</small></div>
+      <p class="match-cap">두 사람이 같이 고른 관심사 3가지 = 실 세 가닥</p>
       <div class="match-tags"><span class="mini-tag pop-in" style="--d:.9s">공기업 행정직</span><span class="mini-tag pop-in" style="--d:1.05s">컴퓨터활용능력</span><span class="mini-tag pop-in" style="--d:1.2s">행정</span></div>
     </div>
   </section>
@@ -102,21 +105,23 @@
   <section class="land-sec join" id="join">
     <div class="join-yarn reveal" aria-hidden="true"></div>
     <h2 class="reveal" style="--d:.1s">실타래를 연결하러<br>가볼까요?</h2>
-    <p class="reveal" style="--d:.2s">나에게 맞는 쪽을 골라 주세요. 3분이면 끝나요.</p>
+    <p class="reveal" style="--d:.2s">나에게 맞는 쪽을 골라 주세요.</p>
     <div class="join-btns">
       <a class="join-card reveal" style="--d:.3s" href="signup.html?type=student"><b>재학생으로 가입하기</b><span>궁금한 길을 먼저 간 선배를 만나요</span></a>
       <a class="join-card wine reveal" style="--d:.45s" href="signup.html?type=alumni"><b>졸업생으로 가입하기</b><span>후배에게 내 경험을 실로 이어 줘요</span></a>
     </div>
-    <a class="reveal" style="--d:.6s" href="home.html" id="already">이미 가입했어요 · 홈으로</a>
+    <a class="reveal" style="--d:.6s" href="login.html" id="already">이미 가입했어요 · 로그인</a>
+    <a class="reveal staff-join" style="--d:.7s" href="admin-signup.html">관리자(교수님·조교) 가입하기</a>
+    <a class="reveal demo-link" style="--d:.8s" href="home.html?demo=1">가입 전에 예시(가상 정보)로 둘러보기</a>
   </section>
 </main>
 <footer class="land-foot">Hank · 행정학과 진로 네트워크 </footer>
 
-<script src="assets/data.js?v=20261211b"></script>
+<script src="assets/data.js?v=20261211c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211b"></script>
-<script src="assets/store.js?v=20261211b"></script>
-<script type="text/hank" src="assets/landing.js?v=20261211b"></script>
-<script src="assets/boot.js?v=20261211b"></script>
+<script src="assets/config.js?v=20261211c"></script>
+<script src="assets/store.js?v=20261211c"></script>
+<script type="text/hank" src="assets/landing.js?v=20261211c"></script>
+<script src="assets/boot.js?v=20261211c"></script>
 </body>
 </html>

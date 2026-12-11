@@ -101,8 +101,8 @@
     busy = true;
     try {
       if (sections[i].id === 'basic') {
-        const r = await Hank.signupCheck(values.studentId, values.nickname);
-        if (r === 'banned') { showToast('이 학번은 진로국 결정으로 가입할 수 없어요'); return; }
+        const r = await Hank.signupCheck(values.studentId, values.nickname, values.phone);
+        if (r === 'banned') { showToast('진로국 결정으로 가입할 수 없는 학번·전화번호예요'); return; }
         if (r === 'student_id_taken') { showToast('이미 가입한 학번이에요. 로그인해 주세요'); return; }
         if (r === 'nickname_taken') { showToast('이미 쓰는 닉네임이에요. 다른 닉네임을 적어 주세요'); return; }
         // 이메일 인증: 인증번호 메일을 보내고 번호 입력 화면으로
