@@ -51,7 +51,7 @@
       <div class="step-head reveal in"><h1>메일로 받은 인증번호를 적어 주세요</h1>
         <p class="muted"><b>${Hank.esc(values.email)}</b> 로 인증번호를 보냈어요. 메일이 안 보이면 스팸함도 확인해 주세요.</p></div>
       <div class="form"><label class="field"><span class="field-label">인증번호</span>
-        <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="숫자 6자리" class="code-input"></label>
+        <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="메일로 받은 숫자 (6자리 또는 8자리)" class="code-input"></label>
         <div class="add-row"><button type="button" class="btn sm line" id="resend">인증번호 다시 받기</button><span class="note" id="resend-note"></span></div>
         <p class="note">이미 가입한 이메일이면 메일이 오지 않아요. 그럴 땐 <a href="login.html">로그인</a>해 주세요.</p></div>
       <div class="step-btns"><button type="button" class="btn line" id="edit-email">이메일 고치기</button><button type="submit" class="btn">인증하기</button></div>`;
@@ -85,7 +85,7 @@
     if (busy) return;
     if (verifying) {
       const code = form.querySelector('[name=code]').value.replace(/\s/g, '');
-      if (!/^\d{6,10}$/.test(code)) { showToast('메일로 받은 숫자를 적어 주세요'); return; }
+      if (!/^\d{6,10}$/.test(code)) { showToast('메일로 받은 숫자를 빠짐없이 적어 주세요'); return; }
       busy = true;
       try {
         await Hank.verifyEmail(values.email, code);

@@ -119,6 +119,8 @@ const Hank = (() => {
     const { data, error } = await sb.auth.signUp({ email, password });
     if (error) throw new Error(authMessage(error));
     if (data.session) { D.session = data.session; return 'ok'; }
+    // 이미 가입(인증)한 이메일이면 Supabase는 메일을 보내지 않고 빈 계정 정보만 돌려줘요
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('이미 가입한 이메일이에요. 로그인해 주세요');
     return 'sent';
   }
   // 가입 2단계: 메일로 받은 인증번호 확인

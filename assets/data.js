@@ -77,7 +77,7 @@ const PROFILE_SECTIONS = [
       { key: 'phone', label: '전화번호', type: 'tel', required: true, private: true, placeholder: '010-0000-0000' },
       { key: 'nickname', label: '닉네임', type: 'text', required: true, placeholder: '예: 주황털실', hint: 'Hank 안에서는 이 이름으로만 보여요. 서로를 익명으로 만나요.' },
       // signupOnly: 가입할 때만 묻고 내 프로필에서는 안 보여요
-      { key: 'email', label: '이메일 (로그인할 때 써요)', type: 'email', required: true, private: true, signupOnly: true, placeholder: 'hank@example.com' },
+      { key: 'email', label: '이메일 (로그인할 때 써요)', type: 'email', required: true, private: true, signupOnly: true, placeholder: 'hank@gmail.com', hint: '인증번호가 이 메일로 가요. 학교 메일(ac.kr)은 받을 수 없어서 Gmail·네이버 같은 개인 메일을 써 주세요.' },
       { key: 'password', label: '비밀번호', type: 'password', required: true, signupOnly: true, placeholder: '6자 이상', hint: '6자 이상으로 적어 주세요.' },
     ],
   },
