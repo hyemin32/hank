@@ -105,30 +105,43 @@ const Hank = (() => {
 
   async function login(email, password) {
     const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) throw new Error(/invalid/i.test(error.message) ? '이메일 또는 비밀번호가 맞지 않아요' : /confirm/i.test(error.message) ? '메일함에서 인증 링크를 먼저 눌러 주세요' : error.message);
+    if (error) throw new Error(/confirm/i.test(error.message) ? '이메일 인증을 마치지 않은 계정이에요. 가입하기에서 같은 이메일로 다시 인증해 주세요' : /invalid/i.test(error.message) ? '이메일 또는 비밀번호가 맞지 않아요' : error.message);
     await load();
-    // 메일 인증을 켜 둔 경우: 가입 때 적은 정보를 첫 로그인 때 저장해요
-    const pending = read('pending', null);
-    if (!D.me && pending) { await saveMe(pending); localStorage.removeItem('hank.pending'); }
   }
   async function logout() { await sb.auth.signOut(); D.session = null; D.me = null; }
 
-  // 가입: 계정 만들기 → 프로필 저장. 메일 인증이 켜져 있으면 'confirm' 을 돌려줘요.
-  async function signup(values) {
-    const v = { ...values };
-    delete v.email; delete v.password;
-    // 계정은 이미 만들었는데 프로필 저장만 실패했던 경우: 프로필만 다시 저장
-    if (D.session && D.session.user.email === values.email.trim().toLowerCase()) { await saveMe(v); return 'ok'; }
-    const { data, error } = await sb.auth.signUp({ email: values.email.trim(), password: values.password });
-    if (error) {
-      if (/registered|exists/i.test(error.message)) throw new Error('이미 가입한 이메일이에요. 로그인해 주세요');
-      if (/password/i.test(error.message)) throw new Error('비밀번호는 6자 이상으로 적어 주세요');
-      throw new Error(error.message);
-    }
-    if (!data.session) { write('pending', v); return 'confirm'; }
-    D.session = data.session;
-    await saveMe(v);
-    return 'ok';
+  // 가입 1단계: 계정 만들기. Supabase에서 "Confirm email"이 켜져 있으면 인증번호 메일이 가요.
+  //  → 'sent' (메일 보냄, 번호 입력 필요) | 'ok' (인증 없이 바로 로그인됨)
+  async function startSignup(email, password) {
+    email = email.trim().toLowerCase();
+    if (D.session && D.session.user.email === email) return 'ok';      // 이미 인증을 마친 경우
+    if (D.session) await logout();                                    // 다른 이메일로 바꾼 경우
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) throw new Error(authMessage(error));
+    if (data.session) { D.session = data.session; return 'ok'; }
+    return 'sent';
+  }
+  // 가입 2단계: 메일로 받은 인증번호 확인
+  async function verifyEmail(email, code) {
+    email = email.trim().toLowerCase();
+    let r = await sb.auth.verifyOtp({ email, token: code.trim(), type: 'email' });
+    if (r.error) r = await sb.auth.verifyOtp({ email, token: code.trim(), type: 'signup' });
+    if (r.error) throw new Error(/expired|invalid/i.test(r.error.message) ? '인증번호가 틀렸거나 시간이 지났어요. 다시 확인해 주세요' : authMessage(r.error));
+    D.session = r.data.session;
+  }
+  async function resendCode(email) {
+    const { error } = await sb.auth.resend({ type: 'signup', email: email.trim().toLowerCase() });
+    if (error) throw new Error(authMessage(error));
+  }
+  function authMessage(error) {
+    const m = error.message || '';
+    if (/registered|exists/i.test(m)) return '이미 가입한 이메일이에요. 로그인해 주세요';
+    if (/password/i.test(m)) return '비밀번호는 6자 이상으로 적어 주세요';
+    if (/rate limit|too many/i.test(m)) return '메일을 너무 자주 보냈어요. 잠시 뒤에 다시 시도해 주세요';
+    if (/security purposes|after \d+ seconds/i.test(m)) return '인증번호는 1분에 한 번만 다시 보낼 수 있어요';
+    if (/not authorized/i.test(m)) return '이 이메일로는 메일을 보낼 수 없어요. 운영진에게 알려 주세요 (메일 발송 설정 필요)';
+    if (/invalid.*email|email.*invalid/i.test(m)) return '이메일 주소를 확인해 주세요';
+    return m;
   }
 
   // 가입 전 확인: 'ok' | 'banned' | 'student_id_taken' | 'nickname_taken'
@@ -280,8 +293,8 @@ const Hank = (() => {
   };
 
   return {
-    sb, load, read, write, esc, ago, daysSince, session, myId, isStaff, login, logout, signup, signupCheck,
-    me, saveMe, claimStaff, banned, ban, unban, reassign, members, member, nick, tagsOf, sharedThreads,
+    sb, load, read, write, esc, ago, daysSince, session, myId, isStaff, login, logout, signupCheck,
+    me, saveMe, claimStaff, startSignup, verifyEmail, resendCode, banned, ban, unban, reassign, members, member, nick, tagsOf, sharedThreads,
     extractKeywords, flagWords, questions, question, addQuestion, addAnswer, reports, addReport, setReportStatus,
     favs, toggleFav, avatar, yarn,
   };

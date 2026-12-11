@@ -41,15 +41,60 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  form.addEventListener('click', (e) => {
+  // 이메일 인증번호 입력 화면
+  let verifying = false;
+  let cooldown = 0;
+  function renderCode() {
+    verifying = true;
+    document.getElementById('step-count').textContent = `${i + 1} / ${sections.length} · 이메일 인증`;
+    form.innerHTML = `
+      <div class="step-head reveal in"><h1>메일로 받은 인증번호를 적어 주세요</h1>
+        <p class="muted"><b>${Hank.esc(values.email)}</b> 로 인증번호를 보냈어요. 메일이 안 보이면 스팸함도 확인해 주세요.</p></div>
+      <div class="form"><label class="field"><span class="field-label">인증번호</span>
+        <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="숫자 6자리" class="code-input"></label>
+        <div class="add-row"><button type="button" class="btn sm line" id="resend">인증번호 다시 받기</button><span class="note" id="resend-note"></span></div>
+        <p class="note">이미 가입한 이메일이면 메일이 오지 않아요. 그럴 땐 <a href="login.html">로그인</a>해 주세요.</p></div>
+      <div class="step-btns"><button type="button" class="btn line" id="edit-email">이메일 고치기</button><button type="submit" class="btn">인증하기</button></div>`;
+    form.querySelector('[name=code]').focus();
+  }
+  function tick() {
+    const b = document.getElementById('resend'), n = document.getElementById('resend-note');
+    if (!b) return;
+    b.disabled = cooldown > 0;
+    n.textContent = cooldown > 0 ? `${cooldown}초 뒤에 다시 받을 수 있어요` : '';
+    if (cooldown > 0) { cooldown--; setTimeout(tick, 1000); }
+  }
+
+  form.addEventListener('click', async (e) => {
+    if (e.target.id === 'edit-email') { verifying = false; render(); return; }
+    if (e.target.id === 'resend') {
+      try { await Hank.resendCode(values.email); showToast('인증번호를 다시 보냈어요'); cooldown = 60; tick(); } catch (ex) { showToast(ex.message); }
+      return;
+    }
     if (e.target.id === 'prev') { HankForm.collect(form, values); i--; render(); }
-    if (e.target.id === 'skip') { i++; i < sections.length ? render() : finish(); }
+    if (e.target.id === 'skip') {
+      i++;
+      if (i < sections.length) render();
+      else finish().catch((ex) => { showToast(ex.message); i = sections.length - 1; });
+    }
   });
 
   let busy = false;
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (busy) return;
+    if (verifying) {
+      const code = form.querySelector('[name=code]').value.replace(/\s/g, '');
+      if (!/^\d{6,10}$/.test(code)) { showToast('메일로 받은 숫자를 적어 주세요'); return; }
+      busy = true;
+      try {
+        await Hank.verifyEmail(values.email, code);
+        verifying = false;
+        showToast('이메일 인증을 마쳤어요');
+        i++; render();
+      } catch (ex) { showToast(ex.message); } finally { busy = false; }
+      return;
+    }
     HankForm.collect(form, values);
     const err = HankForm.check(form, values);
     if (err) { showToast(err); return; }
@@ -60,6 +105,9 @@
         if (r === 'banned') { showToast('이 학번은 진로국 결정으로 가입할 수 없어요'); return; }
         if (r === 'student_id_taken') { showToast('이미 가입한 학번이에요. 로그인해 주세요'); return; }
         if (r === 'nickname_taken') { showToast('이미 쓰는 닉네임이에요. 다른 닉네임을 적어 주세요'); return; }
+        // 이메일 인증: 인증번호 메일을 보내고 번호 입력 화면으로
+        const sent = await Hank.startSignup(values.email, values.password);
+        if (sent === 'sent') { cooldown = 60; renderCode(); tick(); return; }
       }
       i++;
       if (i < sections.length) render(); else await finish();
@@ -73,15 +121,10 @@
     if (type === 'alumni') { values.topics = values.topics || ''; }
     values.keywords = [...new Set([...(values.certKeywords || []), ...(values.careerKeywords || [])])];
     showToast('가입하는 중이에요…');
-    const result = await Hank.signup(values);
+    const v = { ...values };
+    delete v.email; delete v.password;
+    await Hank.saveMe(v);
     progress(sections.length);
-    if (result === 'confirm') {
-      form.innerHTML = `<div class="done-screen"><div class="done-yarn">${Hank.yarn('#EE6A24', 120)}</div>
-        <h1>메일함을 확인해 주세요</h1><p class="muted">${Hank.esc(values.email)} 로 인증 메일을 보냈어요. 링크를 누른 뒤 로그인하면 가입이 끝나요.</p>
-        <a class="btn big" href="login.html">로그인하러 가기</a></div>`;
-      document.getElementById('step-count').textContent = '메일 인증 기다리는 중';
-      return;
-    }
     await Hank.load();
     const linked = Hank.members().filter((m) => m.id !== Hank.myId() && m.type !== type && Hank.sharedThreads(values, m).length).length;
     form.innerHTML = `
