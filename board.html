@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211c">
+<link rel="stylesheet" href="assets/style.css?v=20261211d">
 </head>
 <body>
 <div class="wrap">
@@ -18,7 +18,11 @@
 <section class="page-head">
 <div class="eyebrow">질문 게시판</div>
 <h1>궁금한 건 편하게 물어보세요</h1>
-<p>모두가 볼 수 있는 공개 질문과, 선배 한 분에게만 보내는 비공개 질문이 있어요. 비공개 질문에 7일 동안 답이 없으면 진로국이 같은 분야의 다른 선배에게 넘겨 드려요.</p>
+<p>질문은 두 가지예요. 궁금한 걸 골라서 남겨 주세요.</p>
+<div class="q-kinds">
+<a class="q-kind" href="#ask" data-kind="public"><b>공개 질문</b><span>이 게시판에 올라가요. 여러 선배가 답해 줄 수 있어요.</span></a>
+<a class="q-kind wine" href="#ask" data-kind="private"><b>1:1 비공개 질문</b><span>선배 한 분에게만 가요. 7일 안에 답이 없으면 진로국이 다른 선배에게 넘겨 드려요.</span></a>
+</div>
 </section>
 <section>
 <div class="sec-head"><h2>공개 질문</h2>
@@ -27,6 +31,7 @@
 <button type="button" role="tab" data-filter="many" aria-selected="false">답변 많은</button>
 <button type="button" role="tab" data-filter="none" aria-selected="false">아직 답변 없음</button>
 </div><a class="more" href="#ask">질문 남기기</a></div>
+<div class="q-search" role="search"><input type="search" id="q-search" placeholder="키워드로 질문·답변 찾기 (예: NCS, 인턴, 면접)" aria-label="질문과 답변에서 키워드 찾기"><span class="muted small" id="q-search-note" aria-live="polite"></span></div>
 <ul class="list" id="q-list"></ul>
 </section>
 <section id="ask" class="card">
@@ -35,7 +40,7 @@
 <form class="form" id="ask-form">
 <div class="field"><span class="field-label">질문 방식</span>
 <label class="check"><input type="radio" name="kind" value="public" checked> 공개 질문 · 게시판에 올라가고 여러 선배가 답할 수 있어요</label>
-<label class="check"><input type="radio" name="kind" value="private"> 비공개 질문 · 고른 선배 한 분만 볼 수 있어요 (7일 미답변 시 다른 선배에게 재배정)</label>
+<label class="check"><input type="radio" name="kind" value="private"> 1:1 비공개 질문 · 선배 한 분에게만 가요 (7일 안에 답이 없으면 다른 선배에게)</label>
 </div>
 <label class="field">직무<select name="tag" id="ask-tag"></select></label>
 <label class="field" id="to-field">받을 선배<select name="to" id="ask-to"></select></label>
@@ -47,36 +52,61 @@
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261211c"></script>
+<script src="assets/data.js?v=20261211d"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211c"></script>
-<script src="assets/store.js?v=20261211c"></script>
-<script type="text/hank" src="assets/layout.js?v=20261211c"></script>
-<script type="text/hank" src="assets/questions.js?v=20261211c"></script>
+<script src="assets/config.js?v=20261211d"></script>
+<script src="assets/store.js?v=20261211d"></script>
+<script type="text/hank" src="assets/layout.js?v=20261211d"></script>
+<script type="text/hank" src="assets/questions.js?v=20261211d"></script>
 <script type="text/hank">
 
-document.getElementById('q-list').innerHTML = Hank.questions().filter(q => q.kind === 'public').map(qRow).join('');
+const pub = Hank.questions().filter(q => q.kind === 'public');
+const list = document.getElementById('q-list');
+list.innerHTML = pub.map(qRow).join('') || '<li class="empty">아직 공개 질문이 없어요. 첫 질문을 남겨 주세요.</li>';
+
+// 키워드 찾기: 제목, 내용, 직무 태그, 공개된 답변까지 살펴봐요
+const norm = (t) => String(t || '').toLowerCase().replace(/\s+/g, '');
+const haystack = Object.fromEntries(pub.map(q => [q.id, norm([q.title, q.body, q.tag, ...q.answers.filter(a => !a.hidden).map(a => a.text)].join(' '))]));
+const search = document.getElementById('q-search');
+const sNote = document.getElementById('q-search-note');
+function runSearch() {
+  const k = norm(search.value);
+  let n = 0;
+  list.querySelectorAll('li[data-qid]').forEach(li => { const hit = !k || haystack[li.dataset.qid].includes(k); li.classList.toggle('nomatch', !hit); n += hit; });
+  sNote.textContent = k ? `‘${search.value.trim()}’ 들어간 질문 ${n}개 (답변 내용 포함)` : '';
+}
+search.addEventListener('input', runSearch);
+const kq = new URLSearchParams(location.search).get('k');
+if (kq) { search.value = kq; runSearch(); }
+
 document.getElementById('ask-tag').innerHTML = JOBS.map(j => `<option>${Hank.esc(j)}</option>`).join('') + '<option>기타</option>';
 const seniors = Hank.members().filter(m => m.type === 'alumni' && m.id !== ME.id && !m.banned);
-document.getElementById('ask-to').innerHTML = '<option value="">나와 실이 가장 많이 이어진 선배에게</option>' + seniors.map(m => `<option value="${m.id}">${Hank.esc(m.nickname)} · ${Hank.esc(m.job)}</option>`).join('');
+document.getElementById('ask-to').innerHTML = (seniors.length ? '<option value="">나와 실이 가장 많이 이어진 선배에게 (자동)</option>' : '<option value="">아직 받을 수 있는 선배가 없어요</option>') + seniors.map(m => `<option value="${m.id}">${Hank.esc(m.nickname)} · ${Hank.esc(m.job)}</option>`).join('');
 const to = new URLSearchParams(location.search).get('to');
 const f = document.getElementById('ask-form');
+const toField = document.getElementById('to-field');
+const syncKind = () => toField.classList.toggle('hidden', f.kind.value !== 'private');
+f.addEventListener('change', (e) => { if (e.target.name === 'kind') syncKind(); });
+document.querySelectorAll('.q-kind').forEach(a => a.addEventListener('click', () => { f.kind.value = a.dataset.kind; syncKind(); }));
 if (to) { f.to.value = to; f.kind.value = 'private'; const m = Hank.member(to); if (m.job && JOBS.includes(m.job)) f.tag.value = m.job; }
+syncKind();
 f.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (Hank.flagWords(f.title.value + f.body.value).length) { showToast('부적절한 표현이나 연락처 요청은 쓸 수 없어요'); return; }
+  const kind = f.kind.value;
+  if (kind === 'private' && !seniors.length) { showToast('아직 질문을 받을 수 있는 졸업생 선배가 없어요. 공개 질문으로 올려 주세요'); return; }
   const btn = f.querySelector('[type=submit], button:not([type])');
   if (btn) btn.disabled = true;
-  let id;
+  let res;
   try {
-    id = await Hank.addQuestion({ tag: f.tag.value, title: f.title.value.trim(), body: f.body.value.trim(), anon: f.anon.checked, kind: f.kind.value, to: f.to.value || null });
+    res = await Hank.addQuestion({ tag: f.tag.value, title: f.title.value.trim(), body: f.body.value.trim(), anon: f.anon.checked, kind, to: kind === 'private' ? (f.to.value || null) : null });
   } catch (ex) { showToast(ex.message); if (btn) btn.disabled = false; return; }
-  showToast(f.kind.value === 'private' ? '비공개 질문을 보냈어요. 7일 안에 답이 없으면 다른 선배에게 넘어가요' : '질문을 올렸어요');
-  setTimeout(() => location.href = f.kind.value === 'private' ? 'my-questions.html' : 'question.html?id=' + id, 900);
+  showToast(kind === 'private' ? `${res.to ? Hank.nick(res.to) + ' 선배에게' : '선배에게'} 비공개 질문을 보냈어요. 7일 안에 답이 없으면 다른 선배에게 넘어가요` : '질문을 올렸어요');
+  setTimeout(() => location.href = kind === 'private' ? 'my-questions.html' : 'question.html?id=' + res.id, 1400);
 });
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261211c"></script>
+<script src="assets/boot.js?v=20261211d"></script>
 </body>
 </html>

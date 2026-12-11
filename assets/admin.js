@@ -266,7 +266,7 @@
     const act = e.target.closest('[data-act]');
     if (act) {
       if (act.dataset.act === 'ban') { confirmBan(act.dataset.r, act.dataset.target); return; }
-      run(() => Hank.setReportStatus(act.dataset.r, act.dataset.act), act.dataset.act === 'ok' ? '문제없음으로 처리했어요' : '답변을 숨겼어요');
+      run(() => Hank.setReportStatus(act.dataset.r, act.dataset.act), act.dataset.act === 'ok' ? '문제없음으로 처리했어요. 가려졌던 답변이 다시 보여요' : '답변을 숨겼어요');
       return;
     }
     const ub = e.target.closest('[data-unban]');

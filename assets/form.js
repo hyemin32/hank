@@ -11,8 +11,22 @@ const HankForm = (() => {
 
   const chip = (v, on) => `<button type="button" class="chip" data-value="${esc(v)}" aria-pressed="${on ? 'true' : 'false'}">${esc(v)}</button>`;
 
+  // 같은 뜻 말 → 목록 항목 (data.js 의 SYNONYMS)
+  const squash = (t) => String(t || '').toLowerCase().replace(/[\s·().\-]/g, '');
+  function canonical(val, options) {
+    const k = squash(val);
+    const exact = options.find((o) => squash(o) === k);
+    if (exact) return exact;
+    const hit = Object.entries(typeof SYNONYMS === 'undefined' ? {} : SYNONYMS).find(([o, words]) => options.includes(o) && words.some((w) => squash(w) === k));
+    return hit ? hit[0] : val;
+  }
+
   function field(f, values) {
     const v = values[f.key];
+    // 가입한 뒤에는 이름·학번을 못 바꿔요 (고쳐야 하면 진로국에 문의)
+    if (f.lockAfterSignup && values.id) {
+      return `<label class="field" data-key="${f.key}" data-type="text"><span class="field-label">${esc(f.label)}<span class="lock">비공개</span></span><input type="text" value="${esc(v ?? '')}" readonly aria-readonly="true" class="locked"><span class="note">가입한 뒤에는 바꿀 수 없어요. 잘못 적었다면 진로국에 알려 주세요.</span></label>`;
+    }
     const lock = f.private ? '<span class="lock" title="진로국·교수님·조교만 볼 수 있어요">비공개</span>' : '';
     const req = f.required ? ' required' : '';
     const label = f.label ? `<span class="field-label">${esc(f.label)}${f.required ? ' <em>*</em>' : ''}${lock}</span>` : '';
@@ -34,7 +48,7 @@ const HankForm = (() => {
         const extra = sel.filter((x) => !f.options.includes(x));
         return `<div class="field" data-key="${f.key}" data-type="chips"${f.required ? ' data-required="1"' : ''}>${label}
           <div class="chips pick">${f.options.concat(extra).map((o) => chip(o, sel.includes(o))).join('')}</div>
-          ${f.custom ? `<div class="add-row"><input type="text" placeholder="목록에 없으면 직접 적고 추가" aria-label="직접 입력"><button type="button" class="btn sm line add-btn">추가</button></div>` : ''}${hint}</div>`;
+          ${f.custom ? `<div class="add-row"><input type="text" placeholder="목록에 없으면 직접 적고 추가" aria-label="직접 입력"><button type="button" class="btn sm line add-btn">추가</button></div><span class="note">‘컴활’, ‘토익’처럼 목록에 있는 말과 같은 뜻이면 목록 항목으로 바꿔 넣어 실이 잘 이어지게 해요.</span>` : ''}${hint}</div>`;
       }
       case 'checks': {
         const sel = v || [];
@@ -67,8 +81,12 @@ const HankForm = (() => {
       if (add) {
         const f = add.closest('.field');
         const inp = add.parentElement.querySelector('input');
-        const val = inp.value.trim();
-        if (!val) return;
+        const raw = inp.value.trim();
+        if (!raw) return;
+        const opts = f.dataset.type === 'chips' ? [...f.querySelectorAll('.chip')].map((c) => c.dataset.value) : [...f.querySelectorAll('input[type=checkbox]')].map((c) => c.value);
+        const val = canonical(raw, opts);
+        if (val !== raw) showToast(`‘${raw}’은(는) 목록의 ‘${val}’(으)로 골랐어요. 같은 항목끼리 실이 이어져요`);
+        else if (!opts.includes(val)) showToast(`‘${val}’을(를) 추가했어요. 같은 말을 쓴 사람과 이어지고, 선배 찾기 검색에도 나와요`);
         if (f.dataset.type === 'chips') {
           const ex = f.querySelector(`.chip[data-value="${CSS.escape(val)}"]`);
           if (ex) ex.setAttribute('aria-pressed', 'true'); else f.querySelector('.chips').insertAdjacentHTML('beforeend', chip(val, true));

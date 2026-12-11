@@ -6,7 +6,7 @@ const MENU = [
   { id: 'seniors',   label: '선배 찾기',   href: 'seniors.html',      icon: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 11l2 2 4-4"/>' },
   { id: 'board',     label: '질문 게시판', href: 'board.html',        icon: '<path d="M4 5h16v11H8l-4 4z"/>' },
   { id: 'threads',   label: '진로 타래',   href: 'threads.html',      icon: '<circle cx="12" cy="12" r="8"/><path d="M5 10c4-3 10-2 14 2"/><path d="M5 15c4-3 10-2 14 2"/>' },
-  { id: 'mine',      label: '내 질문',     href: 'my-questions.html', icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', badge: 2 },
+  { id: 'mine',      label: '내 질문',     href: 'my-questions.html', icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>' },
   { id: 'favorites', label: '관심 선배',   href: 'favorites.html',    icon: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>' },
   { id: 'profile',   label: '내 프로필',   href: 'profile.html',      icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' },
 ];
@@ -14,23 +14,10 @@ const MENU = [
 // 로그인한 나 (boot.js 가 로그인을 확인한 뒤에 이 파일을 실행해요)
 const ME = Hank.me() || { nickname: '손님', type: 'student', jobs: [], fields: [], certs: [], careers: [] };
 
-// 메뉴 숫자: 졸업생은 답을 기다리는 비공개 질문, 재학생은 내 질문에 달린 답변 수
-(function () {
-  const qs = Hank.questions();
-  const mine = MENU.find((m) => m.id === 'mine');
-  mine.badge = ME.type === 'alumni'
-    ? qs.filter((q) => q.kind === 'private' && q.to === ME.id && !q.answers.some((a) => !a.hidden)).length
-    : 0;
-})();
-
-// 알림: 최근 7일 동안 내 질문에 달린 답변
-function myNotice() {
-  const recent = Hank.questions().filter((q) => q.owner === ME.id)
-    .flatMap((q) => q.answers.filter((a) => !a.hidden && a.by !== ME.id && Hank.daysSince(a.created) < 7).map((a) => ({ q, a })));
-  if (!recent.length) return '새 알림이 없어요';
-  const { q, a } = recent[recent.length - 1];
-  return `${Hank.nick(a.by)} 선배가 '${q.title}'에 답했어요${recent.length > 1 ? ` 외 ${recent.length - 1}개` : ''}`;
-}
+// 알림: 마지막으로 종을 누른 뒤에 생긴 알림이 있으면 빨간 점을 보여 줘요
+const NOTICES = Hank.notifications();
+const SEEN_KEY = 'noticeSeen.' + (Hank.myId() || 'guest');
+const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.read(SEEN_KEY, 0)));
 
 (function () {
   const side = document.getElementById('side');
@@ -60,7 +47,13 @@ function myNotice() {
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6A5648" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
         <input type="search" name="q" placeholder="닉네임, 직무, 키워드로 선배를 찾아보세요" aria-label="검색">
       </form>
-      <button type="button" class="icon-btn" aria-label="알림" data-toast="${Hank.esc(myNotice())}">${svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>')}</button>
+      <div class="bell-wrap">
+        <button type="button" class="icon-btn bell" id="bell" aria-label="알림 모아보기" aria-expanded="false" aria-controls="bell-panel">${svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>')}${hasNewNotice() ? '<span class="dot" aria-label="새 알림"></span>' : ''}</button>
+        <div class="bell-panel hidden" id="bell-panel" role="region" aria-label="알림">
+          <div class="bell-head"><b>알림</b><span class="muted small">최근 30일</span></div>
+          <ul>${NOTICES.length ? NOTICES.slice(0, 30).map((n) => `<li class="n-${n.kind}"><a href="${n.href}"><span class="n-ico" aria-hidden="true">${n.kind === 'thanks' ? '🧶' : n.kind === 'ask' ? '✉' : '💬'}</span><span><span class="n-text">${Hank.esc(n.text)}</span><span class="muted small">${Hank.esc(n.when)}</span></span></a></li>`).join('') : '<li class="empty">아직 알림이 없어요. 질문에 답이 달리거나, 실타래를 받으면 여기에 모여요.</li>'}</ul>
+        </div>
+      </div>
       <a class="me-link" href="profile.html" aria-label="내 프로필">${Hank.avatar(ME, 46)}</a>`;
     if (Hank.isDemo()) top.insertAdjacentHTML('afterend', `<div class="demo-bar">예시 화면이에요. 모든 사람과 질문은 <b>가상 정보</b>이고, 아무것도 저장되지 않아요. <a href="index.html#join" id="demo-join">가입하고 진짜 실 잇기</a></div>`);
   }
@@ -77,6 +70,45 @@ function myNotice() {
     clearTimeout(timer);
     timer = setTimeout(() => toast.classList.remove('show'), 2600);
   };
+
+  // 종 버튼: 알림 창 열고 닫기
+  const bell = document.getElementById('bell');
+  const panel = document.getElementById('bell-panel');
+  if (bell) {
+    bell.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = panel.classList.toggle('hidden') === false;
+      bell.setAttribute('aria-expanded', open);
+      if (open) { Hank.write(SEEN_KEY, new Date().toISOString()); const d = bell.querySelector('.dot'); if (d) d.remove(); }
+    });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.bell-wrap')) { panel.classList.add('hidden'); bell.setAttribute('aria-expanded', 'false'); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.classList.contains('hidden')) { panel.classList.add('hidden'); bell.setAttribute('aria-expanded', 'false'); bell.focus(); } });
+  }
+
+  // 새 학기(3월·9월 첫 평일부터) 첫 로그인: 재학생에게 학년 확인
+  if (Hank.needGradeCheck()) {
+    const grades = PROFILE_SECTIONS.find((s) => s.id === 'basic').fields.find((f) => f.key === 'grade').options;
+    const dlg = document.createElement('dialog');
+    dlg.className = 'modal grade-check';
+    dlg.innerHTML = `<form class="form" method="dialog">
+      <div aria-hidden="true">${Hank.yarn('#EE6A24', 56)}</div>
+      <h2>새 학기가 시작됐어요!</h2>
+      <p class="muted">이번 학기 학년을 확인해 주세요. 맞는 선배를 찾는 데 써요.</p>
+      <label class="field">이번 학기 학년<select name="grade" required>${grades.map((g) => `<option${g === ME.grade ? ' selected' : ''}>${Hank.esc(g)}</option>`).join('')}</select></label>
+      <p class="note">졸업했다면 확인을 누른 뒤 <a href="profile.html#grad-card">내 프로필</a>에서 ‘졸업했어요’를 눌러 주세요.</p>
+      <div class="step-btns"><button class="btn" value="ok">확인했어요</button></div>
+    </form>`;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('cancel', (e) => e.preventDefault());   // 꼭 확인하도록 Esc로 닫지 않아요
+    dlg.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = dlg.querySelector('button'); btn.disabled = true;
+      try { await Hank.confirmGrade(dlg.querySelector('select').value); } catch (ex) { showToast(ex.message); btn.disabled = false; return; }
+      dlg.close(); dlg.remove();
+      showToast('이번 학기 학년을 저장했어요');
+    });
+    dlg.showModal();
+  }
 
   document.addEventListener('click', (e) => {
     if (e.target.closest('#logout')) { e.preventDefault(); const demo = Hank.isDemo(); Hank.logout().then(() => location.href = demo ? 'index.html' : 'login.html'); return; }
@@ -120,7 +152,7 @@ function seniorRow(m, opts = {}) {
       <div class="meta">${Hank.esc(m.topics || '')}</div>
       ${shared.length ? `<div class="shared">${threadIcon()}<span>나와 이어진 실 ${shared.length}가닥</span>${shared.slice(0, 4).map((s) => `<span class="mini-tag">${Hank.esc(s)}</span>`).join('')}</div>` : ''}
     </div>
-    <div class="count">이어 준 실<b>${m.threads || 0}</b></div>
+    <div class="count" title="답변 ${m.threads || 0}개">받은 실타래<b>${m.thanks || 0}</b></div>
     ${opts.heart === false ? '' : `<button type="button" class="heart" data-id="${m.id}" aria-pressed="${fav}" aria-label="관심 선배에 담기"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></button>`}
     <a class="btn line sm" href="board.html?to=${m.id}#ask">질문하기</a>
   </div></li>`;
