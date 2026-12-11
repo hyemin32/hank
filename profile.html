@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211g">
+<link rel="stylesheet" href="assets/style.css?v=20261211h">
 </head>
 <body>
 <div class="wrap">
@@ -35,6 +35,11 @@
 <section class="card grad-card hidden" id="grad-card">
 
 </section>
+<section class="card case-card hidden" id="case-card">
+<h2>내 진로 타래 <span class="muted small">(졸업생 · 선택)</span></h2>
+<p class="note">가입할 때 적은 정보 말고, 학년별로 무엇을 준비했는지 키워드처럼 짧게 적어 주세요. 실 잇기에서 내 카드를 누른 후배가 ‘진로 타래 보러가기’로 볼 수 있어요.</p>
+<form class="form" id="case-form"></form>
+</section>
 <section class="card mail-card" id="mail-card">
 <h2>메일 알림</h2>
 <p class="note">가입한 이메일로 알려 드려요: 나에게 1:1 질문이 왔을 때, 내 질문에 답변이 달렸을 때, (졸업생) 내 직무·키워드와 겹치는 공개 질문이 올라왔을 때. 공개 질문 알림은 하루에 한 통까지만 가요.</p>
@@ -48,12 +53,12 @@
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261211g"></script>
+<script src="assets/data.js?v=20261211h"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211g"></script>
-<script src="assets/store.js?v=20261211g"></script>
-<script type="text/hank" src="assets/layout.js?v=20261211g"></script>
-<script type="text/hank" src="assets/form.js?v=20261211g"></script>
+<script src="assets/config.js?v=20261211h"></script>
+<script src="assets/store.js?v=20261211h"></script>
+<script type="text/hank" src="assets/layout.js?v=20261211h"></script>
+<script type="text/hank" src="assets/form.js?v=20261211h"></script>
 <script type="text/hank">
 
 const me = { ...Hank.me() };
@@ -176,9 +181,34 @@ function openGrad() {
   });
   dlg.showModal();
 }
+// 진로 타래 쓰기·고치기 (졸업생만)
+if (Hank.canWriteCase()) {
+  const cc = document.getElementById('case-card');
+  cc.classList.remove('hidden');
+  const cf = document.getElementById('case-form');
+  const fillCase = () => {
+    const mine = Hank.caseOf(ME.id);
+    cf.innerHTML = caseFormHTML(mine) + `<div class="step-btns"><button class="btn" type="submit">${mine ? '고친 내용 저장' : '진로 타래에 엮기'}</button>${mine ? '<button type="button" class="btn line danger" id="case-del">진로 타래 지우기</button>' : ''}</div>`;
+    const del = cf.querySelector('#case-del');
+    if (del) del.onclick = async () => {
+      if (!confirm('내 진로 타래를 지울까요?')) return;
+      try { await Hank.deleteCase(mine.id); } catch (ex) { showToast(ex.message); return; }
+      showToast('진로 타래를 지웠어요'); fillCase();
+    };
+  };
+  fillCase();
+  cf.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = cf.querySelector('button[type=submit]'); btn.disabled = true;
+    const ok = await saveCaseForm(cf);
+    btn.disabled = false;
+    if (ok) fillCase();
+  });
+  if (location.hash === '#case-card') setTimeout(() => cc.scrollIntoView({ behavior: 'smooth' }), 300);
+}
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261211g"></script>
+<script src="assets/boot.js?v=20261211h"></script>
 </body>
 </html>

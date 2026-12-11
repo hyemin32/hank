@@ -536,6 +536,22 @@ const Hank = (() => {
     if (error) fail(error, '사례 저장');
     D.cases.unshift(data);
   }
+  // 내 사례 고치기 (내 프로필 → 진로 타래)
+  async function updateCase(id, c) {
+    demoBlock();
+    const { data, error } = await sb.from('career_cases').update({ category: c.category, job: c.job, steps: c.steps }).eq('id', id).select().single();
+    if (error) fail(error, '사례 고치기');
+    D.cases = D.cases.map((x) => (x.id === id ? data : x));
+  }
+  // 익명 1:1 질문을 받은 사람이 보는 '질문한 사람' 정보 (9번째 SQL, 닉네임 없이)
+  async function askerCard(qid) {
+    if (D.demo) return null;
+    const { data, error } = await sb.rpc('asker_card', { p_question: Number(qid) });
+    if (error) fail(error, '질문한 사람 정보');
+    return data;
+  }
+  // 한 사람의 진로 타래 (가장 최근 것)
+  const caseOf = (memberId) => cases().find((c) => c.by === memberId) || null;
   async function deleteCase(id) {
     demoBlock();
     const { error } = await sb.from('career_cases').delete().eq('id', id);
@@ -611,7 +627,7 @@ const Hank = (() => {
     me, saveMe, claimStaff, startSignup, verifyEmail, resendCode, banned, ban, unban, reassign, members, member, nick, tagsOf, sharedThreads,
     extractKeywords, flagWords, questions, question, addQuestion, addAnswer, reports, addReport, setReportStatus,
     favs, toggleFav, avatar, yarn,
-    thanksCount, thanksFor, gaveThanks, giveThanks, thanksRanking, cases, canWriteCase, addCase, deleteCase,
+    thanksCount, thanksFor, gaveThanks, giveThanks, thanksRanking, cases, canWriteCase, addCase, updateCase, caseOf, askerCard, deleteCase,
     notifications, needGradeCheck, confirmGrade, deleteAccount, setEmailNotify,
     norm, matches, badgeOf, hiddenText, bannedWords, addBannedWord, removeBannedWord, addSuggestion, suggestions, setSuggestionDone, housekeeping,
   };

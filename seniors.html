@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211g">
+<link rel="stylesheet" href="assets/style.css?v=20261211h">
 </head>
 <body>
 <div class="wrap">
@@ -26,23 +26,23 @@
 <div id="top"></div>
 
 <section class="page-head">
-<div class="eyebrow">실 잇기</div>
+<div class="eyebrow">실 잇기 · 선배·동문 찾기</div>
 <h1>나와 실이 이어질 사람</h1>
-<p>재학생과 졸업생 모두 여기 있어요. 졸업생도 다른 졸업생에게, 재학생도 경험을 나눠 줄 수 있어요. 직무를 누르거나 키워드로 검색해 보세요. 나와 겹치는 실이 많은 사람이 위에 보여요. 질문은 연락처 없이 Hank 안에서만 오가요.</p>
+<p>재학생과 졸업생 모두 여기 있어요. 졸업생도 다른 졸업생에게, 재학생도 경험을 나눠 줄 수 있어요. 직무를 누르거나 키워드로 검색해 보세요. 나와 겹치는 실이 많은 사람이 앞에 보이고, 카드를 누르면 자세한 프로필과 진로 타래를 볼 수 있어요. 질문은 연락처 없이 Hank 안에서만 오가요.</p>
 </section>
 <section>
 <div class="chips" id="who-filter" style="margin-bottom:8px"></div>
 <div class="chips" id="filters" style="margin-bottom:12px"></div>
 <p class="muted small hidden" id="q-note"></p>
-<ul class="list" id="senior-list"></ul>
+<ul class="p-grid" id="senior-list"></ul>
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261211g"></script>
+<script src="assets/data.js?v=20261211h"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211g"></script>
-<script src="assets/store.js?v=20261211g"></script>
-<script type="text/hank" src="assets/layout.js?v=20261211g"></script>
+<script src="assets/config.js?v=20261211h"></script>
+<script src="assets/store.js?v=20261211h"></script>
+<script type="text/hank" src="assets/layout.js?v=20261211h"></script>
 <script type="text/hank">
 
 const groups = ['공기업 행정직', '국가직 공무원', '지방직 공무원', '사기업 HR(인사)', '병원행정', 'NGO·국제개발', '정책연구'];
@@ -53,7 +53,7 @@ document.getElementById('filters').innerHTML = '<button type="button" class="chi
 const people = Hank.members().filter(m => m.id !== ME.id && !m.banned && !m.withdrawnAt)
   .sort((a, b) => (b.type === 'alumni') - (a.type === 'alumni') || Hank.sharedThreads(ME, b).length - Hank.sharedThreads(ME, a).length);
 const list = document.getElementById('senior-list');
-list.innerHTML = people.map(m => seniorRow(m)).join('') || '<li class="empty">아직 다른 회원이 없어요.</li>';
+list.innerHTML = people.map(m => personCard(m)).join('') || '<li class="empty">아직 다른 회원이 없어요.</li>';
 const note = document.getElementById('q-note');
 const params = new URLSearchParams(location.search);
 let q = params.get('q') || '';
@@ -78,6 +78,6 @@ apply();
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261211g"></script>
+<script src="assets/boot.js?v=20261211h"></script>
 </body>
 </html>

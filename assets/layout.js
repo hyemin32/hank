@@ -3,7 +3,7 @@
    메뉴 이름이나 순서를 바꾸려면 아래 MENU 목록만 고치세요. */
 const MENU = [
   { id: 'home',      label: '홈',         href: 'home.html',         icon: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
-  { id: 'seniors',   label: '실 잇기',   href: 'seniors.html',      icon: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 11l2 2 4-4"/>' },
+  { id: 'seniors',   label: '실 잇기', sub: '선배·동문 찾기',   href: 'seniors.html',      icon: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 11l2 2 4-4"/>' },
   { id: 'board',     label: '질문 게시판', href: 'board.html',        icon: '<path d="M4 5h16v11H8l-4 4z"/>' },
   { id: 'threads',   label: '진로 타래',   href: 'threads.html',      icon: '<circle cx="12" cy="12" r="8"/><path d="M5 10c4-3 10-2 14 2"/><path d="M5 15c4-3 10-2 14 2"/>' },
   { id: 'mine',      label: '내 질문',     href: 'my-questions.html', icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>' },
@@ -29,12 +29,12 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
     side.innerHTML = `
       <a class="brand" href="home.html"><img src="assets/logo.svg" alt="Hank 로고: 한 실로 이어진 두 사람"><span>Hank</span></a>
       <div class="menu">
-        ${MENU.map((m) => `<a class="nav${m.id === current ? ' on' : ''}" href="${m.href}"${m.id === current ? ' aria-current="page"' : ''}>${svg(m.icon)}${m.label}${m.badge ? `<span class="badge">${m.badge}</span>` : ''}</a>`).join('')}
+        ${MENU.map((m) => `<a class="nav${m.id === current ? ' on' : ''}" href="${m.href}"${m.id === current ? ' aria-current="page"' : ''}>${svg(m.icon)}<span class="nav-label">${m.label}${m.sub ? `<small>${m.sub}</small>` : ''}</span>${m.badge ? `<span class="badge">${m.badge}</span>` : ''}</a>`).join('')}
       </div>
       <svg class="side-thread" aria-hidden="true" viewBox="0 0 200 400" preserveAspectRatio="none"><path d="M30 0 C 10 80, 60 120, 40 200 S 10 320, 60 400" fill="none" stroke="#EE6A24" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2 7"/></svg>
       <div class="side-foot">
         <button type="button" class="suggest-btn" id="suggest-btn">💡 개선 제안하기</button>
-        <a class="admin" href="index.html">처음 화면 보기</a>
+        ${Hank.isDemo() ? '' : '<a class="admin" href="index.html">처음 화면 보기</a>'}
         ${Hank.isStaff() ? '<a class="admin" href="admin.html">관리자 (진로국·교수님)</a>' : ''}
         <a class="admin" href="#" id="logout">${Hank.isDemo() ? '예시 둘러보기 끝내기' : '로그아웃'}</a>
         <p class="credit"><span class="beta">베타 테스트</span> 개발: 2026 P-프로젝트 2조<br>(김채원 서혜민 오유민 이경진 이현명)</p>
@@ -145,6 +145,9 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
     if (e.target.closest('#demo-join')) Hank.endDemo();
     const t = e.target.closest('[data-toast]');
     if (t) { e.preventDefault(); showToast(t.dataset.toast); }
+    // 사람 카드·줄을 누르면 자세한 프로필 창 (안의 버튼·링크를 누른 건 빼고)
+    const card = e.target.closest('[data-person]');
+    if (card && !e.target.closest('button, a')) { openPerson(card.dataset.person); return; }
     // 관심 선배 하트 버튼
     const h = e.target.closest('.heart');
     if (h) {
@@ -152,6 +155,11 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
       h.setAttribute('aria-pressed', on);
       showToast(on ? '관심 선배에 담았어요' : '관심 선배에서 뺐어요');
     }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const card = e.target.closest && e.target.closest('[data-person]');
+    if (card && e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPerson(card.dataset.person); }
   });
 
   // 탭/칩 필터: data-filter 버튼을 누르면 같은 그룹의 data-tags 항목만 보여 줌
@@ -176,7 +184,7 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
 function seniorRow(m, opts = {}) {
   const shared = Hank.sharedThreads(ME, m);
   const fav = Hank.favs().includes(m.id);
-  return `<li data-tags="${Hank.esc(Hank.tagsOf(m).concat(m.job || [], m.type === 'alumni' ? '졸업생' : '재학생').join('|'))}" data-search="${Hank.esc(Hank.norm([m.nickname, m.job, m.topics, m.grade, Hank.badgeOf(m), ...Hank.tagsOf(m)].join(' ')))}" class="reveal"><div class="senior">
+  return `<li data-person="${m.id}" tabindex="0" data-tags="${Hank.esc(Hank.tagsOf(m).concat(m.job || [], m.type === 'alumni' ? '졸업생' : '재학생').join('|'))}" data-search="${Hank.esc(Hank.norm([m.nickname, m.job, m.topics, m.grade, Hank.badgeOf(m), ...Hank.tagsOf(m)].join(' ')))}" class="reveal"><div class="senior">
     ${Hank.avatar(m)}
     <div class="info"><div><span class="name">${Hank.esc(m.nickname)}</span> <span class="who-badge">${Hank.esc(Hank.badgeOf(m))}</span> <span class="meta">${m.type === 'alumni' ? Hank.esc(m.job || '') + (m.gradYear ? ' · ' + m.gradYear + '년 졸업' : '') : Hank.esc(m.grade || '') + ((m.jobs || []).length ? ' · 관심: ' + Hank.esc(m.jobs.slice(0, 2).join(', ')) : '')}</span></div>
       <div class="meta">${Hank.esc(m.type === 'alumni' ? m.topics || '' : '')}</div>
@@ -190,3 +198,166 @@ function seniorRow(m, opts = {}) {
 function threadIcon() {
   return '<svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12"><path d="M1 8 C 5 1, 9 11, 13 5 S 19 2, 21 6" fill="none" stroke="#EE6A24" stroke-width="1.6" stroke-linecap="round"/></svg>';
 }
+
+
+/* ===== 실 잇기: 사람 카드, 자세한 프로필 창, 진로 타래 ===== */
+const heartBtn = (m, small) => `<button type="button" class="heart${small ? ' sm' : ''}" data-id="${m.id}" aria-pressed="${Hank.favs().includes(m.id)}" aria-label="관심 목록에 담기"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></button>`;
+const personMeta = (m) => m.type === 'alumni'
+  ? [m.job, m.gradYear ? m.gradYear + '년 졸업' : ''].filter(Boolean).join(' · ')
+  : [m.grade, (m.jobs || []).length ? '관심: ' + m.jobs.slice(0, 2).join(', ') : ''].filter(Boolean).join(' · ');
+
+// 실 잇기 카드 한 장 (미리 보기 프로필)
+function personCard(m) {
+  const shared = Hank.sharedThreads(ME, m);
+  const tags = Hank.tagsOf(m);
+  const chips = (shared.length ? shared : tags).slice(0, 3);
+  return `<li class="p-card reveal" data-person="${m.id}" tabindex="0" aria-label="${Hank.esc(m.nickname)} 프로필 자세히 보기"
+    data-tags="${Hank.esc(tags.concat(m.job || [], m.type === 'alumni' ? '졸업생' : '재학생').join('|'))}"
+    data-search="${Hank.esc(Hank.norm([m.nickname, m.job, m.topics, m.grade, Hank.badgeOf(m), ...tags].join(' ')))}">
+    <div class="p-top">${Hank.avatar(m, 72)}</div>
+    <div class="p-name">${Hank.esc(m.nickname)}</div>
+    <div class="who-badge">${Hank.esc(Hank.badgeOf(m))}</div>
+    <div class="p-meta">${Hank.esc(personMeta(m)) || '&nbsp;'}</div>
+    ${m.type === 'alumni' && m.topics ? `<div class="p-topics"><span>답해 줄 수 있는 주제</span>${Hank.esc(m.topics)}</div>` : ''}
+    <div class="p-chips">${shared.length ? `<span class="p-shared">${threadIcon()}나와 이어진 실 ${shared.length}</span>` : ''}${chips.map((c) => `<span class="mini-tag">${Hank.esc(c)}</span>`).join('')}</div>
+    <div class="p-foot">
+      <span class="p-thanks" title="받은 실타래">🧶 <b>${m.thanks || 0}</b></span>
+      ${heartBtn(m, true)}
+      <a class="btn line xs" href="board.html?to=${m.id}#ask">질문하기</a>
+    </div>
+  </li>`;
+}
+
+// 진로 타래 단계 목록
+function caseSteps(c) {
+  const cat = CASE_CATEGORIES.find((t) => t.id === c.category) || CASE_CATEGORIES[0];
+  return `<p class="muted small">${Hank.esc(cat.title)}${c.job ? ' · ' + Hank.esc(c.job) : ''}</p><ol class="steps" style="--c:${cat.color}">${c.steps.map((x) => `<li>${Hank.esc(x)}</li>`).join('')}</ol>`;
+}
+
+// 자세한 프로필 창 (가입할 때 적은 내용 + 진로 타래 보러가기)
+function openPerson(id) {
+  const m = Hank.member(id);
+  if (!m || !m.id || m.gone) return;
+  const E = Hank.esc;
+  const shared = Hank.sharedThreads(ME, m);
+  const row = (label, list, text) => (list && list.length) || text
+    ? `<div class="pd-row"><h3>${label}</h3>${(list || []).length ? `<div class="chips-static">${list.map((x) => `<span class="mini-tag${shared.includes(x) ? ' on' : ''}">${E(x)}</span>`).join('')}</div>` : ''}${text ? `<p>${E(text)}</p>` : ''}</div>` : '';
+  const alumni = m.type === 'alumni';
+  const dlg = document.createElement('dialog');
+  dlg.className = 'modal wide person-modal';
+  dlg.setAttribute('aria-label', m.nickname + ' 프로필');
+  dlg.innerHTML = `<div class="pd">
+    <button type="button" class="pd-x" data-x aria-label="닫기">×</button>
+    <header class="pd-head">${Hank.avatar(m, 84)}<div>
+      <h2>${E(m.nickname)} <span class="who-badge">${E(Hank.badgeOf(m))}</span></h2>
+      <p class="muted">${E(personMeta(m))}</p>
+      <p class="pd-stats">🧶 받은 실타래 <b>${m.thanks || 0}</b> · 답변 <b>${m.threads || 0}</b>${shared.length ? ` · ${threadIcon()} 나와 이어진 실 <b>${shared.length}</b>` : ''}</p>
+    </div></header>
+    ${alumni && m.topics ? `<div class="pd-row"><h3>후배에게 답해 줄 수 있는 주제</h3><p>${E(m.topics)}</p></div>` : ''}
+    ${row(alumni ? '거쳐 온 직무' : '관심 직무', m.jobs)}
+    ${row('관심 분야', m.fields)}
+    ${row('가지고 있는 자격증', m.certs, m.certText)}
+    ${row('경력 사항', m.careers, m.careerText)}
+    ${shared.length ? '<p class="note">주황색으로 칠해진 키워드는 나와 겹치는 실이에요.</p>' : ''}
+    <div class="pd-case hidden" id="pd-case"></div>
+    <div class="pd-btns">
+      ${alumni ? '<button type="button" class="btn" id="pd-case-btn" aria-expanded="false">🧶 진로 타래 보러가기</button>' : ''}
+      ${heartBtn(m)}
+      ${m.id === ME.id ? '' : `<a class="btn line" href="board.html?to=${m.id}#ask">질문하기</a>`}
+    </div>
+  </div>`;
+  document.body.appendChild(dlg);
+  const close = () => { dlg.close(); dlg.remove(); };
+  dlg.querySelector('[data-x]').onclick = close;
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });   // 바깥 누르면 닫기
+  dlg.addEventListener('close', () => dlg.remove());
+  if (alumni) dlg.querySelector('#pd-case-btn').onclick = (e) => {
+    const box = dlg.querySelector('#pd-case');
+    const c = Hank.caseOf(m.id);
+    box.innerHTML = `<h3>${E(m.nickname)}의 진로 타래</h3>` + (c ? caseSteps(c)
+      : `<p class="muted">아직 진로 타래가 없어요. 진로 타래는 선택이라 쓰지 않은 사람도 있어요.${m.id !== ME.id ? ' 궁금한 점은 질문하기로 물어보세요.' : ''}</p>`);
+    const open = box.classList.toggle('hidden') === false;
+    e.currentTarget.setAttribute('aria-expanded', open);
+    e.currentTarget.textContent = open ? '진로 타래 접기' : '🧶 진로 타래 보러가기';
+    if (open) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+  dlg.showModal();
+}
+
+// 익명 질문자 정보 창 (닉네임·학번 없이)
+function openAskerCard(c) {
+  const E = Hank.esc;
+  const row = (label, list) => (list || []).length ? `<div class="pd-row"><h3>${label}</h3><div class="chips-static">${list.map((x) => `<span class="mini-tag">${E(x)}</span>`).join('')}</div></div>` : '';
+  const alumni = c.type === 'alumni';
+  const dlg = document.createElement('dialog');
+  dlg.className = 'modal wide person-modal';
+  dlg.innerHTML = `<div class="pd">
+    <button type="button" class="pd-x" data-x aria-label="닫기">×</button>
+    <header class="pd-head"><span class="avatar" style="width:84px;height:84px;flex-basis:84px;font-size:30px;background:#B9A898">?</span><div>
+      <h2>익명으로 질문한 사람</h2>
+      <p class="muted">${alumni ? '졸업생' + (c.job ? ' · ' + E(c.job) : '') : '재학생' + (c.grade ? ' · ' + E(c.grade) : '')}</p>
+      <p class="note">익명 질문이라 닉네임은 보이지 않아요. 답할 때 참고할 수 있게 관심사만 보여 드려요.</p>
+    </div></header>
+    ${row(alumni ? '거쳐 온 직무' : '관심 직무', c.jobs)}${row('관심 분야', c.fields)}${row('가지고 있는 자격증', c.certs)}${row('경력 사항', c.careers)}
+  </div>`;
+  document.body.appendChild(dlg);
+  dlg.querySelector('[data-x]').onclick = () => dlg.close();
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.showModal();
+}
+
+/* 진로 타래 쓰기·고치기 칸 (진로 타래 화면과 내 프로필에서 같이 써요)
+   학년별로 칸이 있고, 키워드처럼 짧게 적으면 돼요. 직무는 가입할 때 적은 '지금 직무'를 그대로 써요. */
+const CASE_STAGES = ['1학년', '2학년', '3학년', '4학년', '졸업 후'];
+function caseFormHTML(c) {
+  const filled = {}; const extra = [];
+  (c ? c.steps : []).forEach((st) => {
+    const k = CASE_STAGES.find((x) => st.startsWith(x + ':'));
+    if (k && !(k in filled)) filled[k] = st.slice(k.length + 1).trim(); else extra.push(st);
+  });
+  const ph = { '1학년': '예: 전공 기초, 학생회', '2학년': '예: 한국사 자격증, 컴활 1급', '3학년': '예: 공기업 체험형 인턴, 정책 공모전', '4학년': '예: NCS 스터디 6개월, 자소서 첨삭', '졸업 후': '예: 졸업 직후 최종 합격' };
+  const guess = { '공기업 행정직': 'public', '국가직 공무원': 'gov', '지방직 공무원': 'gov', '군무원': 'gov', '교육행정': 'gov', '경찰·소방 행정': 'gov', '사기업 HR(인사)': 'private', '사무직·경영지원': 'private', '마케팅·홍보': 'private', '금융권': 'private', '법무·노무': 'private', '기획·전략': 'private', '컨설팅': 'private', '창업': 'private', '언론·출판': 'private' }[ME.job];
+  const cat = c ? c.category : guess || 'etc';
+  return `<label class="field">어느 타래에 엮을까요?<select name="category" required>${CASE_CATEGORIES.map((t) => `<option value="${t.id}"${t.id === cat ? ' selected' : ''}>${Hank.esc(t.title)} (${Hank.esc(t.hint)})</option>`).join('')}</select></label>
+    <p class="note">직무는 가입할 때 적은 <b>${Hank.esc(ME.job || '지금 직무')}</b>로 들어가요. (내 프로필에서 바꿀 수 있어요)</p>
+    <fieldset class="case-stages"><legend>걸어온 길 <span class="muted small">줄글 말고 키워드처럼 짧게, 쓰고 싶은 학년만 적어도 돼요</span></legend>
+    ${CASE_STAGES.map((k) => `<label class="stage"><span>${k}</span><input name="st-${k}" maxlength="200" value="${Hank.esc(filled[k] || '')}" placeholder="${ph[k]}"></label>`).join('')}
+    </fieldset>
+    <label class="field">더 적고 싶은 것 (선택, 한 줄에 하나씩)<textarea name="extra" rows="2" placeholder="예: 휴학 1년 동안 어학연수">${Hank.esc(extra.join('\n'))}</textarea></label>`;
+}
+function readCaseForm(f) {
+  const steps = CASE_STAGES.map((k) => [k, f['st-' + k].value.trim()]).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`)
+    .concat(f.extra.value.split('\n').map((x) => x.trim()).filter(Boolean));
+  return { category: f.category.value, job: ME.job || '기타', steps };
+}
+// 저장 (내 사례가 있으면 고치고, 없으면 새로 엮어요) → 성공하면 true
+async function saveCaseForm(f) {
+  const c = readCaseForm(f);
+  if (!c.steps.length) { showToast('한 칸 이상 적어 주세요'); return false; }
+  if (Hank.flagWords(c.steps.join(' ')).length) { showToast('부적절한 표현이나 연락처는 쓸 수 없어요'); return false; }
+  const mine = Hank.caseOf(ME.id);
+  try { if (mine) await Hank.updateCase(mine.id, c); else await Hank.addCase(c); } catch (ex) { showToast(ex.message); return false; }
+  showToast(mine ? '진로 타래를 고쳤어요' : '진로 타래에 엮었어요');
+  return true;
+}
+
+// 진로 타래를 아직 안 쓴 졸업생에게 권유 창 (로그인할 때마다 한 번, '다시 보지 않기' 가능)
+(function () {
+  if (!Hank.canWriteCase || !Hank.canWriteCase() || Hank.isDemo() || Hank.caseOf(ME.id)) return;
+  if (/profile\.html|threads\.html/.test(location.pathname)) return;
+  if (sessionStorage.getItem('hank.caseAsked') || localStorage.getItem('hank.caseNever.' + ME.id)) return;
+  sessionStorage.setItem('hank.caseAsked', '1');
+  const dlg = document.createElement('dialog');
+  dlg.className = 'modal';
+  dlg.innerHTML = `<div class="thanks-note">${Hank.yarn('#EE6A24', 60)}
+    <h2>선배님의 진로 타래를 남겨 주세요</h2>
+    <p class="muted">가입할 때 적은 정보 말고, 학년별로 무엇을 준비했는지 키워드처럼 짧게 적는 칸이에요. 선택이지만, 후배들이 가장 궁금해하는 내용이에요.</p>
+    <div class="step-btns"><button type="button" class="btn line" data-later>나중에</button><a class="btn" href="profile.html#case-card">지금 쓰기</a></div>
+    <button type="button" class="link-btn small" data-never>다시 보지 않기</button></div>`;
+  document.body.appendChild(dlg);
+  dlg.querySelector('[data-later]').onclick = () => dlg.close();
+  dlg.querySelector('[data-never]').onclick = () => { localStorage.setItem('hank.caseNever.' + ME.id, '1'); dlg.close(); };
+  dlg.addEventListener('close', () => dlg.remove());
+  setTimeout(() => { if (!document.querySelector('dialog[open]')) dlg.showModal(); }, 600);
+})();
