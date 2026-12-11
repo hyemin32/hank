@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>선배 찾기 · Hank</title>
+<title>실 잇기 · Hank</title>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211d">
+<link rel="stylesheet" href="assets/style.css?v=20261211e">
 </head>
 <body>
 <div class="wrap">
@@ -16,42 +16,58 @@
 <div id="top"></div>
 
 <section class="page-head">
-<div class="eyebrow">선배 찾기</div>
-<h1>먼저 그 길을 걸어간 선배</h1>
-<p>직무를 누르거나 키워드로 검색해 보세요. 나와 겹치는 실이 많은 선배가 위에 보여요. 질문은 연락처 없이 Hank 안에서만 오가요.</p>
+<div class="eyebrow">실 잇기</div>
+<h1>나와 실이 이어질 사람</h1>
+<p>재학생과 졸업생 모두 여기 있어요. 졸업생도 다른 졸업생에게, 재학생도 경험을 나눠 줄 수 있어요. 직무를 누르거나 키워드로 검색해 보세요. 나와 겹치는 실이 많은 사람이 위에 보여요. 질문은 연락처 없이 Hank 안에서만 오가요.</p>
 </section>
 <section>
-<div class="chips" data-filter-group="senior-list" id="filters" style="margin-bottom:12px"></div>
+<div class="chips" id="who-filter" style="margin-bottom:8px"></div>
+<div class="chips" id="filters" style="margin-bottom:12px"></div>
 <p class="muted small hidden" id="q-note"></p>
 <ul class="list" id="senior-list"></ul>
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261211d"></script>
+<script src="assets/data.js?v=20261211e"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211d"></script>
-<script src="assets/store.js?v=20261211d"></script>
-<script type="text/hank" src="assets/layout.js?v=20261211d"></script>
+<script src="assets/config.js?v=20261211e"></script>
+<script src="assets/store.js?v=20261211e"></script>
+<script type="text/hank" src="assets/layout.js?v=20261211e"></script>
 <script type="text/hank">
 
 const groups = ['공기업 행정직', '국가직 공무원', '지방직 공무원', '사기업 HR(인사)', '병원행정', 'NGO·국제개발', '정책연구'];
-document.getElementById('filters').innerHTML = '<button type="button" class="chip" data-filter="all" aria-pressed="true">전체</button>' + groups.map(g => `<button type="button" class="chip" data-filter="${g}" aria-pressed="false">${g}</button>`).join('');
-const seniors = Hank.members().filter(m => m.type === 'alumni' && m.id !== ME.id && !m.banned)
-  .sort((a, b) => Hank.sharedThreads(ME, b).length - Hank.sharedThreads(ME, a).length);
+const whoF = document.getElementById('who-filter');
+whoF.innerHTML = [['all', '모두'], ['졸업생', '졸업생만'], ['재학생', '재학생만']].map(([v, l], i) => `<button type="button" class="chip" data-who="${v}" aria-pressed="${i === 0}">${l}</button>`).join('');
+document.getElementById('filters').innerHTML = '<button type="button" class="chip" data-job="all" aria-pressed="true">모든 직무</button>' + groups.map(g => `<button type="button" class="chip" data-job="${g}" aria-pressed="false">${g}</button>`).join('');
+// 졸업생 먼저, 그다음 나와 겹치는 실이 많은 순서
+const people = Hank.members().filter(m => m.id !== ME.id && !m.banned && !m.withdrawnAt)
+  .sort((a, b) => (b.type === 'alumni') - (a.type === 'alumni') || Hank.sharedThreads(ME, b).length - Hank.sharedThreads(ME, a).length);
 const list = document.getElementById('senior-list');
-list.innerHTML = seniors.map(m => seniorRow(m)).join('');
-const q = new URLSearchParams(location.search).get('q');
-if (q) {
-  document.querySelector('.search input').value = q;
+list.innerHTML = people.map(m => seniorRow(m)).join('') || '<li class="empty">아직 다른 회원이 없어요.</li>';
+const note = document.getElementById('q-note');
+const params = new URLSearchParams(location.search);
+let q = params.get('q') || '';
+const pick = (box, attr) => box.querySelector('[aria-pressed="true"]').dataset[attr];
+function apply() {
+  const who = pick(whoF, 'who'), job = pick(document.getElementById('filters'), 'job');
   let n = 0;
-  list.querySelectorAll('li').forEach(li => { const hit = li.textContent.includes(q.trim()) || li.dataset.tags.includes(q.trim()); li.classList.toggle('hidden', !hit); n += hit; });
-  const note = document.getElementById('q-note');
-  note.classList.remove('hidden');
-  note.innerHTML = `‘${Hank.esc(q)}’ 검색 결과 ${n}명 · <a href="seniors.html">모두 보기</a>`;
+  list.querySelectorAll('li[data-tags]').forEach(li => {
+    const tags = li.dataset.tags.split('|');
+    const hit = (who === 'all' || tags.includes(who)) && (job === 'all' || tags.includes(job)) && Hank.matches(li.dataset.search + li.dataset.tags, q);
+    li.classList.toggle('hidden', !hit); n += hit;
+  });
+  note.classList.toggle('hidden', !q);
+  if (q) note.innerHTML = `‘${Hank.esc(q)}’ 검색 결과 ${n}명 · <a href="seniors.html">모두 보기</a>`;
 }
+document.querySelectorAll('#who-filter, #filters').forEach(box => box.addEventListener('click', (e) => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  box.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b)); apply();
+}));
+if (q) document.querySelector('.search input').value = q;
+apply();
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261211d"></script>
+<script src="assets/boot.js?v=20261211e"></script>
 </body>
 </html>

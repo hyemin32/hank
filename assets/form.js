@@ -86,7 +86,7 @@ const HankForm = (() => {
         const opts = f.dataset.type === 'chips' ? [...f.querySelectorAll('.chip')].map((c) => c.dataset.value) : [...f.querySelectorAll('input[type=checkbox]')].map((c) => c.value);
         const val = canonical(raw, opts);
         if (val !== raw) showToast(`‘${raw}’은(는) 목록의 ‘${val}’(으)로 골랐어요. 같은 항목끼리 실이 이어져요`);
-        else if (!opts.includes(val)) showToast(`‘${val}’을(를) 추가했어요. 같은 말을 쓴 사람과 이어지고, 선배 찾기 검색에도 나와요`);
+        else if (!opts.includes(val)) showToast(`‘${val}’을(를) 추가했어요. 같은 말을 쓴 사람과 이어지고, 실 잇기 검색에도 나와요`);
         if (f.dataset.type === 'chips') {
           const ex = f.querySelector(`.chip[data-value="${CSS.escape(val)}"]`);
           if (ex) ex.setAttribute('aria-pressed', 'true'); else f.querySelector('.chips').insertAdjacentHTML('beforeend', chip(val, true));

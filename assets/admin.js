@@ -68,6 +68,11 @@
   const run = async (job, ok) => { try { await job(); if (ok) showToast(ok); } catch (ex) { showToast(ex.message); } render(); };
   let tab = 'overview';
   let kwPicked = [];
+  // 특강 후보: 이 브라우저에 기억해 둬요 (엑셀로 저장할 수 있어요)
+  const PICK_KEY = 'lecturePicks.' + (st.id || '');
+  let picks = Hank.read(PICK_KEY, []);
+  const savePicks = () => Hank.write(PICK_KEY, picks);
+  const live = (m) => !m.banned && !m.withdrawnAt;
 
   const typeName = (m) => (m.type === 'alumni' ? '졸업생' : '재학생');
   const who = (id) => { const m = Hank.member(id); return `${esc(m.nickname)}${m.name ? ` <span class="muted">(${esc(m.name)})</span>` : ''}`; };
@@ -78,16 +83,21 @@
     const b = document.getElementById('r-badge');
     b.textContent = n || '';
     b.classList.toggle('hidden', !n);
+    const sn = Hank.suggestions().filter((x) => !x.done).length;
+    const sb2 = document.getElementById('s-badge');
+    if (sb2) { sb2.textContent = sn || ''; sb2.classList.toggle('hidden', !sn); }
   }
 
   // ---------- 한눈에 보기 ----------
   function overview() {
-    const ms = Hank.members();
+    const ms = Hank.members().filter(live);
+    const hk = Hank.housekeeping();
     const qs = Hank.questions();
     const newR = Hank.reports().filter((r) => r.status === 'new');
     const stale = qs.filter((q) => q.kind === 'private' && !q.hidden && Hank.daysSince(q.assigned) >= 7 && !q.answers.some((a) => !a.hidden));
     return `
       <h1>오늘의 Hank</h1>
+      ${hk && (hk.reassigned || hk.purged) ? `<p class="note">이번 접속 때 자동으로 7일 미답변 질문 ${hk.reassigned}개를 다른 졸업생에게 넘기고, 탈퇴 2년이 지난 회원 ${hk.purged}명의 정보를 지웠어요.</p>` : ''}
       <div class="stats">
         <div class="stat-card"><b>${ms.filter((m) => m.type === 'student').length}</b><span>재학생</span></div>
         <div class="stat-card"><b>${ms.filter((m) => m.type === 'alumni').length}</b><span>졸업생</span></div>
@@ -96,9 +106,9 @@
       </div>
       ${newR.length ? `<section><div class="sec-head"><h2>새 신고 알림</h2><button class="more link-btn" data-go="reports">신고 처리하러 가기</button></div>
         <ul class="list">${newR.map((r) => `<li><div class="q"><span class="pill ${r.auto ? 'move' : 'wait'}">${r.auto ? '자동 감지' : '회원 신고'}</span><div class="body"><span class="title">“${esc(r.text)}”</span><div class="sub">${who(r.target)} · ${esc(r.reason)} · ${esc(r.when)}</div></div></div></li>`).join('')}</ul></section>` : ''}
-      <section><div class="sec-head"><h2>7일 미답변 비공개 질문 재배정</h2></div>
+      <section><div class="sec-head"><h2>7일 미답변 비공개 질문 재배정</h2><span class="muted small">관리자 화면을 열 때마다 자동으로 넘어가요. 질문 직무·키워드가 겹치는 졸업생 중 무작위로 골라요.</span></div>
         <div class="table-box"><table><thead><tr><th>직무</th><th>질문</th><th>처음 받은 선배</th><th>기다린 날</th><th></th></tr></thead><tbody>
-          ${stale.map((q) => `<tr><td>#${esc(q.tag)}</td><td>${esc(q.title)}</td><td>${q.to ? who(q.to) : '-'}</td><td>${Hank.daysSince(q.assigned)}일</td><td><button class="btn sm line" data-reassign="${q.id}">다른 선배에게</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">7일 넘게 기다리는 비공개 질문이 없어요</td></tr>'}
+          ${stale.map((q) => `<tr><td>#${esc(q.tag)}</td><td>${esc(q.title)}</td><td>${q.to ? who(q.to) : '-'}</td><td>${Hank.daysSince(q.assigned)}일</td><td><button class="btn sm line" data-reassign="${q.id}">지금 다른 졸업생에게</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">7일 넘게 기다리는 비공개 질문이 없어요</td></tr>'}
         </tbody></table></div></section>`;
   }
 
@@ -108,14 +118,15 @@
       <h1>회원</h1>
       <p class="muted">학생들끼리는 닉네임만 보이지만, 여기서는 이름·학번·연락처까지 확인할 수 있어요. 줄을 누르면 프로필 전체가 보여요.</p>
       <div class="admin-tools"><input type="search" id="m-q" placeholder="이름, 닉네임, 학번, 키워드 검색" aria-label="회원 검색">
-        <div class="chips" id="m-type"><button class="chip" data-t="all" aria-pressed="true">전체</button><button class="chip" data-t="student" aria-pressed="false">재학생</button><button class="chip" data-t="alumni" aria-pressed="false">졸업생</button><button class="chip" data-t="banned" aria-pressed="false">방출됨</button></div></div>
+        <div class="chips" id="m-type"><button class="chip" data-t="all" aria-pressed="true">전체</button><button class="chip" data-t="student" aria-pressed="false">재학생</button><button class="chip" data-t="alumni" aria-pressed="false">졸업생</button><button class="chip" data-t="banned" aria-pressed="false">방출됨</button><button class="chip" data-t="withdrawn" aria-pressed="false">탈퇴함</button></div></div>
       <div class="table-box"><table class="click-rows"><thead><tr><th>이름</th><th>닉네임</th><th>구분</th><th>학번</th><th>전화번호</th><th>직무·관심</th><th>가입일</th><th>상태</th></tr></thead><tbody id="m-rows"></tbody></table></div>`;
   }
   function memberRows() {
     const q = (document.getElementById('m-q')?.value || '').trim();
     const t = document.querySelector('#m-type [aria-pressed="true"]')?.dataset.t || 'all';
-    const list = Hank.members().filter((m) => (t === 'all' || (t === 'banned' ? m.banned : m.type === t)) && (!q || [m.name, m.nickname, m.studentId, ...Hank.tagsOf(m)].join(' ').includes(q)));
-    document.getElementById('m-rows').innerHTML = list.map((m) => `<tr data-id="${m.id}" tabindex="0"><td><b>${esc(m.name || '-')}</b></td><td>${esc(m.nickname)}${m.joined === today ? ' <span class="pill done">오늘 가입</span>' : ''}</td><td>${typeName(m)}</td><td>${esc(m.studentId || '-')}</td><td>${esc(m.phone || '-')}</td><td>${esc(m.job || (m.jobs || []).slice(0, 2).join(', '))}</td><td>${esc(m.joined || '-')}</td><td>${m.banned ? '<span class="pill move">방출</span>' : '<span class="pill wait">정상</span>'}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">찾는 회원이 없어요</td></tr>';
+    const list = Hank.members().filter((m) => (t === 'all' ? !m.withdrawnAt : t === 'banned' ? m.banned : t === 'withdrawn' ? m.withdrawnAt : m.type === t && live(m)) && Hank.matches([m.name, m.nickname, m.studentId, m.job, ...Hank.tagsOf(m)].join(' '), q));
+    const until = (iso) => { const d = new Date(iso); d.setFullYear(d.getFullYear() + 2); return d.toLocaleDateString('ko-KR'); };
+    document.getElementById('m-rows').innerHTML = list.map((m) => `<tr data-id="${m.id}" tabindex="0"><td><b>${esc(m.name || '-')}</b></td><td>${esc(m.nickname)}${m.joined === today ? ' <span class="pill done">오늘 가입</span>' : ''}</td><td>${typeName(m)}</td><td>${esc(m.studentId || '-')}</td><td>${esc(m.phone || '-')}</td><td>${esc(m.job || (m.jobs || []).slice(0, 2).join(', '))}</td><td>${esc(m.joined || '-')}</td><td>${m.withdrawnAt ? `<span class="pill move" title="이 날짜에 완전히 지워져요">탈퇴 · ${until(m.withdrawnAt)} 삭제</span>` : m.banned ? '<span class="pill move">방출</span>' : '<span class="pill wait">정상</span>'}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">찾는 회원이 없어요</td></tr>';
   }
 
   // ---------- Q&A ----------
@@ -149,31 +160,75 @@
   }
 
   // ---------- 특강 섭외 ----------
+  // 키워드를 종류별로 색과 상자로 나눠 보여 줘요
+  const KW_GROUPS = [
+    { id: 'job', title: '직무', color: '#EE6A24', of: (m) => [...(m.jobs || []), ...(m.job ? [m.job] : [])] },
+    { id: 'field', title: '관심 분야', color: '#8C2F39', of: (m) => m.fields || [] },
+    { id: 'cert', title: '자격증', color: '#A8691A', of: (m) => m.certs || [] },
+    { id: 'career', title: '경력', color: '#5C4636', of: (m) => m.careers || [] },
+    { id: 'kw', title: '줄글에서 찾은 키워드', color: '#6A5648', of: (m) => [...(m.keywords || []), ...(m.certKeywords || []), ...(m.careerKeywords || [])] },
+  ];
+  const lectureAlumni = () => Hank.members().filter((m) => m.type === 'alumni' && live(m));
   function lecture() {
-    const alumni = Hank.members().filter((m) => m.type === 'alumni' && !m.banned);
-    const all = {};
-    alumni.forEach((m) => Hank.tagsOf(m).concat(m.job || []).forEach((t) => { all[t] = (all[t] || 0) + 1; }));
-    const cloud = Object.entries(all).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<button class="chip" data-kw="${esc(t)}" aria-pressed="${kwPicked.includes(t)}">${esc(t)} <small>${n}</small></button>`).join('');
+    const alumni = lectureAlumni();
+    const boxes = KW_GROUPS.map((g) => {
+      const cnt = {};
+      alumni.forEach((m) => [...new Set(g.of(m))].forEach((t) => { cnt[t] = (cnt[t] || 0) + 1; }));
+      const chips = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<button class="chip kw-chip" style="--kc:${g.color}" data-kw="${esc(t)}" aria-pressed="${kwPicked.includes(t)}">${esc(t)} <small>${n}</small></button>`).join('');
+      return chips ? `<div class="kw-box" style="--kc:${g.color}"><div class="kw-box-title">${g.title}</div><div class="chips">${chips}</div></div>` : '';
+    }).join('');
     return `<h1>특강 섭외할 졸업생 찾기</h1><p class="muted">키워드를 누르거나 검색하면 맞는 졸업생이 많이 겹치는 순서로 보여요. 이름과 회사도 확인할 수 있어요.</p>
       <div class="admin-tools"><input type="search" id="l-q" placeholder="예: 공기업, 해외 경험, 정책연구" aria-label="졸업생 검색"></div>
-      <div class="chips kw-cloud" id="l-cloud">${cloud}</div>
+      <div class="kw-boxes" id="l-cloud">${boxes || '<p class="muted">아직 졸업생 키워드가 없어요</p>'}</div>
+      <div class="pick-bar" id="pick-bar"></div>
       <div class="lecture-grid" id="l-results"></div>`;
+  }
+  function pickBar() {
+    const el = document.getElementById('pick-bar');
+    if (!el) return;
+    const ms = picks.map((id) => Hank.member(id)).filter((m) => !m.gone);
+    el.innerHTML = `<b>담은 특강 후보 ${ms.length}명</b>${ms.length ? `<span class="small muted">${ms.map((m) => esc(m.name || m.nickname)).join(', ')}</span>` : '<span class="small muted">아래 카드에서 ‘특강 후보로 담기’를 눌러 주세요</span>'}
+      <span class="row-btns"><button class="btn sm" id="pick-excel"${ms.length ? '' : ' disabled'}>엑셀로 저장</button><button class="btn sm line" id="pick-reset"${ms.length ? '' : ' disabled'}>초기화</button></span>`;
   }
   function lectureResults() {
     const q = (document.getElementById('l-q')?.value || '').trim();
     const want = kwPicked.concat(q ? [q] : []);
-    const alumni = Hank.members().filter((m) => m.type === 'alumni' && !m.banned).map((m) => {
+    const alumni = lectureAlumni().map((m) => {
       const ts = Hank.tagsOf(m).concat(m.job || [], m.company || []);
-      const hit = want.filter((w) => ts.some((t) => t.includes(w)));
+      const hit = want.filter((w) => ts.some((t) => Hank.matches(t, w)));
       return { m, ts, hit };
-    }).filter((x) => !want.length || x.hit.length).sort((a, b) => b.hit.length - a.hit.length || b.m.threads - a.m.threads);
-    document.getElementById('l-results').innerHTML = alumni.map(({ m, hit }) => `<article class="lecture-card">
+    }).filter((x) => !want.length || x.hit.length).sort((a, b) => b.hit.length - a.hit.length || (b.m.thanks || 0) - (a.m.thanks || 0));
+    document.getElementById('l-results').innerHTML = alumni.map(({ m, hit }) => { const on = picks.includes(m.id); return `<article class="lecture-card${on ? ' picked' : ''}">
       <header>${Hank.avatar(m, 48)}<div><b>${esc(m.name)}</b> <span class="muted">· ${esc(m.nickname)}</span><div class="small">${esc(m.job)} · ${esc(m.company || '')} · ${m.gradYear}년 졸업</div></div></header>
       ${want.length ? `<div class="small strong">${hit.length}개 키워드 일치</div>` : ''}
-      <div class="chips">${tags(Hank.tagsOf(m), hit.length ? Hank.tagsOf(m).filter((t) => want.some((w) => t.includes(w))) : [])}</div>
-      <div class="small muted">이어 준 실 ${m.threads} · 답해 줄 수 있는 주제: ${esc(m.topics || '-')}</div>
-      <div class="row-btns"><button class="btn sm line" data-profile="${m.id}">프로필 자세히</button><button class="btn sm" data-toast="${esc(m.nickname)}님을 특강 후보에 담았어요">특강 후보로 담기</button></div>
-    </article>`).join('') || '<p class="muted">맞는 졸업생이 없어요. 키워드를 줄여 보세요.</p>';
+      ${KW_GROUPS.map((g) => { const v = [...new Set(g.of(m))]; return v.length ? `<div class="kw-line" style="--kc:${g.color}"><span class="kw-line-title">${g.title}</span>${v.map((t) => `<span class="mini-tag${want.some((w) => Hank.matches(t, w)) ? ' on' : ''}">${esc(t)}</span>`).join('')}</div>` : ''; }).join('')}
+      <div class="small muted">답변 ${m.threads} · 받은 실타래 ${m.thanks || 0} · 답해 줄 수 있는 주제: ${esc(m.topics || '-')}</div>
+      <div class="row-btns"><button class="btn sm line" data-profile="${m.id}">프로필 자세히</button><button class="btn sm${on ? ' done' : ''}" data-pick="${m.id}" aria-pressed="${on}">${on ? '✓ 담기 완료 (누르면 취소)' : '특강 후보로 담기'}</button></div>
+    </article>`; }).join('') || '<p class="muted">맞는 졸업생이 없어요. 키워드를 줄여 보세요.</p>';
+    pickBar();
+  }
+  // 엑셀에서 바로 열리는 파일(CSV)로 저장
+  function exportPicks() {
+    const ms = picks.map((id) => Hank.member(id)).filter((m) => !m.gone);
+    const head = ['이름', '닉네임', '전화번호', '졸업 연도', '지금 직무', '회사·기관', '답해 줄 수 있는 주제', '직무', '관심 분야', '자격증', '경력', '받은 실타래'];
+    const rows = ms.map((m) => [m.name, m.nickname, m.phone, m.gradYear, m.job, m.company, m.topics, (m.jobs || []).join(', '), (m.fields || []).join(', '), (m.certs || []).join(', '), (m.careers || []).join(', '), m.thanks || 0]);
+    const cell = (v) => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    const csv = '\uFEFF' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `Hank_lecture_candidates_${today}.csv`;   // 한글 파일 이름은 일부 브라우저에서 깨져서 영어로
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    showToast(`특강 후보 ${ms.length}명을 엑셀 파일로 저장했어요`);
+  }
+
+  // ---------- 개선 건의 ----------
+  function suggest() {
+    const list = Hank.suggestions();
+    const dt = (iso) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return `<h1>개선 건의</h1><p class="muted">회원이 왼쪽 아래 ‘개선 제안하기’로 보낸 의견이에요. 누가 보냈는지는 닉네임만 보여요. 반영했으면 ‘반영함’을 눌러 주세요.</p>
+      <div class="report-list">${list.map((x) => `<article class="report-card${x.done ? ' done' : ''}"><div class="report-top"><span class="pill wait">${esc(x.page || '전체')}</span><span class="muted small">${dt(x.created_at)} · ${x.author_id ? esc(Hank.nick(x.author_id)) : '알 수 없음'}</span>${x.done ? '<span class="pill done">반영함</span>' : ''}</div>
+        <p>${esc(x.body)}</p><div class="row-btns"><button class="btn sm line" data-sg="${x.id}" data-done="${!x.done}">${x.done ? '반영 취소' : '반영함'}</button></div></article>`).join('') || '<p class="muted">아직 들어온 건의가 없어요</p>'}</div>`;
   }
 
   // ---------- 프로필 자세히 ----------
@@ -242,7 +297,7 @@
   }
 
   function render() {
-    main.innerHTML = { overview, members, qna, reports, lecture, staff: staffTab }[tab]();
+    main.innerHTML = { overview, members, qna, reports, lecture, suggest, staff: staffTab }[tab]();
     if (tab === 'members') memberRows();
     if (tab === 'lecture') lectureResults();
     badge();
@@ -263,6 +318,19 @@
     if (pf) { profileDialog(pf.dataset.profile); return; }
     const kw = e.target.closest('[data-kw]');
     if (kw) { const k = kw.dataset.kw; kwPicked = kwPicked.includes(k) ? kwPicked.filter((x) => x !== k) : [...kwPicked, k]; kw.setAttribute('aria-pressed', kwPicked.includes(k)); lectureResults(); return; }
+    const pk = e.target.closest('[data-pick]');
+    if (pk) {
+      const id = pk.dataset.pick;
+      const on = !picks.includes(id);
+      picks = on ? [...picks, id] : picks.filter((x) => x !== id);
+      savePicks(); lectureResults();
+      showToast(on ? `${Hank.nick(id)}님을 특강 후보에 담았어요` : '특강 후보에서 뺐어요');
+      return;
+    }
+    if (e.target.id === 'pick-excel') { exportPicks(); return; }
+    if (e.target.id === 'pick-reset') { if (confirm('담은 특강 후보를 모두 지울까요?')) { picks = []; savePicks(); lectureResults(); showToast('특강 후보를 초기화했어요'); } return; }
+    const sg = e.target.closest('[data-sg]');
+    if (sg) { run(() => Hank.setSuggestionDone(sg.dataset.sg, sg.dataset.done === 'true'), sg.dataset.done === 'true' ? '반영함으로 표시했어요' : '반영 취소했어요'); return; }
     const act = e.target.closest('[data-act]');
     if (act) {
       if (act.dataset.act === 'ban') { confirmBan(act.dataset.r, act.dataset.target); return; }
@@ -282,7 +350,7 @@
       return;
     }
     const ra = e.target.closest('[data-reassign]');
-    if (ra) { run(async () => { const to = await Hank.reassign(ra.dataset.reassign); showToast(to ? `${Hank.nick(to)} 선배에게 실을 다시 이었어요` : '넘길 선배가 없어요'); }); }
+    if (ra) { run(async () => { const to = await Hank.reassign(ra.dataset.reassign); showToast(to ? `${Hank.nick(to)}님에게 실을 다시 이었어요` : '넘길 졸업생이 없어요'); }); }
   });
   document.addEventListener('input', (e) => {
     if (e.target.id === 'm-q') memberRows();

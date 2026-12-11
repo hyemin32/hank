@@ -3,11 +3,11 @@
    메뉴 이름이나 순서를 바꾸려면 아래 MENU 목록만 고치세요. */
 const MENU = [
   { id: 'home',      label: '홈',         href: 'home.html',         icon: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
-  { id: 'seniors',   label: '선배 찾기',   href: 'seniors.html',      icon: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 11l2 2 4-4"/>' },
+  { id: 'seniors',   label: '실 잇기',   href: 'seniors.html',      icon: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 11l2 2 4-4"/>' },
   { id: 'board',     label: '질문 게시판', href: 'board.html',        icon: '<path d="M4 5h16v11H8l-4 4z"/>' },
   { id: 'threads',   label: '진로 타래',   href: 'threads.html',      icon: '<circle cx="12" cy="12" r="8"/><path d="M5 10c4-3 10-2 14 2"/><path d="M5 15c4-3 10-2 14 2"/>' },
   { id: 'mine',      label: '내 질문',     href: 'my-questions.html', icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>' },
-  { id: 'favorites', label: '관심 선배',   href: 'favorites.html',    icon: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>' },
+  { id: 'favorites', label: '관심 목록',   href: 'favorites.html',    icon: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>' },
   { id: 'profile',   label: '내 프로필',   href: 'profile.html',      icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' },
 ];
 
@@ -33,9 +33,11 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
       </div>
       <svg class="side-thread" aria-hidden="true" viewBox="0 0 200 400" preserveAspectRatio="none"><path d="M30 0 C 10 80, 60 120, 40 200 S 10 320, 60 400" fill="none" stroke="#EE6A24" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2 7"/></svg>
       <div class="side-foot">
+        <button type="button" class="suggest-btn" id="suggest-btn">💡 개선 제안하기</button>
         <a class="admin" href="index.html">처음 화면 보기</a>
         ${Hank.isStaff() ? '<a class="admin" href="admin.html">관리자 (진로국·교수님)</a>' : ''}
         <a class="admin" href="#" id="logout">${Hank.isDemo() ? '예시 둘러보기 끝내기' : '로그아웃'}</a>
+        <p class="credit"><span class="beta">베타 테스트</span> 개발: 2026 P-프로젝트 2조<br>(김채원 서혜민 오유민 이경진 이현명)</p>
       </div>`;
   }
 
@@ -45,7 +47,7 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
     top.innerHTML = `
       <form class="search" role="search" action="seniors.html">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6A5648" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-        <input type="search" name="q" placeholder="닉네임, 직무, 키워드로 선배를 찾아보세요" aria-label="검색">
+        <input type="search" name="q" placeholder="닉네임, 직무, 키워드로 실 이을 사람을 찾아보세요" aria-label="검색">
       </form>
       <div class="bell-wrap">
         <button type="button" class="icon-btn bell" id="bell" aria-label="알림 모아보기" aria-expanded="false" aria-controls="bell-panel">${svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>')}${hasNewNotice() ? '<span class="dot" aria-label="새 알림"></span>' : ''}</button>
@@ -110,7 +112,35 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
     dlg.showModal();
   }
 
+  // 개선 제안하기: 개발자(2조)에게 바꾸면 좋을 점 보내기
+  const PAGE_NAMES = Object.fromEntries(MENU.map((m) => [m.href, m.label]));
+  function openSuggest() {
+    const here = location.pathname.split('/').pop() || 'home.html';
+    const dlg = document.createElement('dialog');
+    dlg.className = 'modal';
+    dlg.innerHTML = `<form class="form" method="dialog">
+      <h2>Hank를 더 좋게 만들어 주세요</h2>
+      <p class="muted">불편했던 점, 바꾸면 좋을 내용, 있으면 좋겠는 기능을 자유롭게 적어 주세요. 개발한 2조에게 전달돼요.</p>
+      <label class="field">어느 화면 이야기인가요?<select name="page">${MENU.map((m) => `<option${m.href === here ? ' selected' : ''}>${Hank.esc(m.label)}</option>`).join('')}<option${PAGE_NAMES[here] ? '' : ' selected'}>전체·기타</option></select></label>
+      <label class="field">어떤 내용을 바꾸면 좋을까요?<textarea name="body" rows="5" maxlength="2000" required placeholder="예: 질문 게시판에서 직무별로 모아 볼 수 있으면 좋겠어요"></textarea></label>
+      <div class="step-btns"><button type="button" class="btn line" data-x>닫기</button><button class="btn" value="send">보내기</button></div>
+    </form>`;
+    document.body.appendChild(dlg);
+    const f = dlg.querySelector('form');
+    dlg.querySelector('[data-x]').onclick = () => { dlg.close(); dlg.remove(); };
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!f.body.value.trim()) { showToast('바꾸면 좋을 내용을 적어 주세요'); return; }
+      const b = f.querySelector('[value=send]'); b.disabled = true;
+      try { await Hank.addSuggestion(f.page.value, f.body.value); } catch (ex) { showToast(ex.message); b.disabled = false; return; }
+      f.innerHTML = `<div class="thanks-note">${Hank.yarn('#EE6A24', 64)}<h2>감사합니다!</h2><p class="muted">보내 주신 의견은 Hank를 고치는 데 꼭 쓸게요.${Hank.isDemo() ? '<br>(예시 화면이라 실제로 보내지지는 않았어요)' : ''}</p><div class="step-btns"><button type="button" class="btn" data-x>닫기</button></div></div>`;
+      f.querySelector('[data-x]').onclick = () => { dlg.close(); dlg.remove(); };
+    });
+    dlg.showModal();
+  }
+
   document.addEventListener('click', (e) => {
+    if (e.target.closest('#suggest-btn')) { openSuggest(); return; }
     if (e.target.closest('#logout')) { e.preventDefault(); const demo = Hank.isDemo(); Hank.logout().then(() => location.href = demo ? 'index.html' : 'login.html'); return; }
     if (e.target.closest('#demo-join')) Hank.endDemo();
     const t = e.target.closest('[data-toast]');
@@ -142,14 +172,14 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
   if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', () => watchReveal()); else watchReveal();
 })();
 
-// 선배 한 줄 (홈, 선배 찾기, 관심 선배에서 같이 씀)
+// 선배 한 줄 (홈, 실 잇기, 관심 목록에서 같이 씀)
 function seniorRow(m, opts = {}) {
   const shared = Hank.sharedThreads(ME, m);
   const fav = Hank.favs().includes(m.id);
-  return `<li data-tags="${Hank.esc(Hank.tagsOf(m).join('|'))}" class="reveal"><div class="senior">
+  return `<li data-tags="${Hank.esc(Hank.tagsOf(m).concat(m.job || [], m.type === 'alumni' ? '졸업생' : '재학생').join('|'))}" data-search="${Hank.esc(Hank.norm([m.nickname, m.job, m.topics, m.grade, Hank.badgeOf(m), ...Hank.tagsOf(m)].join(' ')))}" class="reveal"><div class="senior">
     ${Hank.avatar(m)}
-    <div class="info"><div><span class="name">${Hank.esc(m.nickname)}</span> <span class="meta">${Hank.esc(m.job || '')}${m.gradYear ? ' · ' + m.gradYear + '년 졸업' : ''}</span></div>
-      <div class="meta">${Hank.esc(m.topics || '')}</div>
+    <div class="info"><div><span class="name">${Hank.esc(m.nickname)}</span> <span class="who-badge">${Hank.esc(Hank.badgeOf(m))}</span> <span class="meta">${m.type === 'alumni' ? Hank.esc(m.job || '') + (m.gradYear ? ' · ' + m.gradYear + '년 졸업' : '') : Hank.esc(m.grade || '') + ((m.jobs || []).length ? ' · 관심: ' + Hank.esc(m.jobs.slice(0, 2).join(', ')) : '')}</span></div>
+      <div class="meta">${Hank.esc(m.type === 'alumni' ? m.topics || '' : '')}</div>
       ${shared.length ? `<div class="shared">${threadIcon()}<span>나와 이어진 실 ${shared.length}가닥</span>${shared.slice(0, 4).map((s) => `<span class="mini-tag">${Hank.esc(s)}</span>`).join('')}</div>` : ''}
     </div>
     <div class="count" title="답변 ${m.threads || 0}개">받은 실타래<b>${m.thanks || 0}</b></div>

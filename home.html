@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211d">
+<link rel="stylesheet" href="assets/style.css?v=20261211e">
 </head>
 <body>
 <div class="wrap">
@@ -21,7 +21,7 @@
 <h1 class="big" id="greet">오늘은<br>어떤 선배와 이어질까요?</h1>
 <p id="greet-sub">관심 직무를 고르면 그 길을 먼저 걸어간 선배를 찾아 드려요. 연락처 없이 질문하고, 답이 오면 실이 이어집니다.</p>
 </div>
-<div class="row-btns"><a class="btn" href="seniors.html">선배 찾기</a><a class="btn line" href="board.html#ask">질문 남기기</a></div>
+<div class="row-btns"><a class="btn" href="seniors.html">실 잇기</a><a class="btn line" href="board.html#ask">질문 남기기</a></div>
 </section>
 <div class="thread-line" aria-hidden="true"><svg viewBox="0 0 1000 90" preserveAspectRatio="none"><path d="M0 60 C 160 60, 220 10, 380 24 S 560 86, 700 52 S 900 8, 1000 40" fill="none" stroke="#EE6A24" stroke-width="2.2" stroke-linecap="round"/></svg></div>
 <div class="my-threads reveal" id="my-threads"></div>
@@ -51,12 +51,12 @@
 </div>
 </main>
 </div>
-<script src="assets/data.js?v=20261211d"></script>
+<script src="assets/data.js?v=20261211e"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211d"></script>
-<script src="assets/store.js?v=20261211d"></script>
-<script type="text/hank" src="assets/layout.js?v=20261211d"></script>
-<script type="text/hank" src="assets/questions.js?v=20261211d"></script>
+<script src="assets/config.js?v=20261211e"></script>
+<script src="assets/store.js?v=20261211e"></script>
+<script type="text/hank" src="assets/layout.js?v=20261211e"></script>
+<script type="text/hank" src="assets/questions.js?v=20261211e"></script>
 <script type="text/hank">
 
 const isAlumni = ME.type === 'alumni';
@@ -87,9 +87,9 @@ document.getElementById('yarn-list').innerHTML = CASE_CATEGORIES.map(t => `<li c
 
 // 이번 학기 실타래 Top 5 (학기마다 시상)
 const rank = Hank.thanksRanking(5);
-document.getElementById('rank-card').innerHTML = `<h2>실타래 Top 5</h2><p class="muted small">${rank.label} · 도움 된 답변에 받은 실타래 수. 학기마다 Top 5 선배에게 시상해요.</p>
+document.getElementById('rank-card').innerHTML = `<h2>실타래 Top 5</h2><p class="muted small">${rank.label} · 도움 된 답변에 받은 실타래 수. 학기마다 Top 5에게 시상해요.</p>
   ${rank.list.length ? `<ol class="rank">${rank.list.map(({ m, n }, i) => `<li><span class="rank-no r${i + 1}">${i + 1}</span>${Hank.avatar(m, 34)}<span class="rank-name"><b>${Hank.esc(m.nickname)}</b><span class="muted small">${Hank.esc(m.job || '')}</span></span><span class="rank-n">🧶 ${n}</span></li>`).join('')}</ol>`
-  : '<p class="muted small">이번 학기에는 아직 실타래를 받은 선배가 없어요. 도움 된 답변에 실타래를 보내 주세요.</p>'}`;
+  : '<p class="muted small">이번 학기에는 아직 실타래를 받은 사람이 없어요. 도움 된 답변에 실타래를 보내 주세요.</p>'}`;
 document.getElementById('tag-cloud').innerHTML = JOBS.slice(0, 10).map(j => `<a href="seniors.html?q=${encodeURIComponent(j)}">#${Hank.esc(j)}</a>`).join('');
 document.getElementById('side-box').innerHTML = isAlumni
   ? '<h3>내 길을 타래에 엮어 주세요</h3><p>내가 걸어온 길을 단계별로 남기면 진로 타래에 바로 올라가요.</p><a href="threads.html" class="strong">사례 남기기 →</a>'
@@ -97,6 +97,6 @@ document.getElementById('side-box').innerHTML = isAlumni
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261211d"></script>
+<script src="assets/boot.js?v=20261211e"></script>
 </body>
 </html>
