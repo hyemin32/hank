@@ -515,3 +515,4 @@ p,h1,h2,h3,li{text-wrap:pretty}
 .lecture-card.picked{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange)}
 .btn.done{background:var(--wine)}
 .report-card.done{opacity:.65}
+.mail-card{margin-top:24px}

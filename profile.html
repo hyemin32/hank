@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211e">
+<link rel="stylesheet" href="assets/style.css?v=20261211f">
 </head>
 <body>
 <div class="wrap">
@@ -25,6 +25,11 @@
 <section class="card grad-card hidden" id="grad-card">
 
 </section>
+<section class="card mail-card" id="mail-card">
+<h2>메일 알림</h2>
+<p class="note">가입한 이메일로 알려 드려요: 나에게 1:1 질문이 왔을 때, 내 질문에 답변이 달렸을 때, (졸업생) 내 직무·키워드와 겹치는 공개 질문이 올라왔을 때. 공개 질문 알림은 하루에 한 통까지만 가요.</p>
+<label class="check"><input type="checkbox" id="mail-on"> 메일 알림 받기</label>
+</section>
 <section class="card withdraw-card" id="withdraw-card">
 <h2>회원 탈퇴</h2>
 <p class="note">탈퇴하면 다른 회원은 내 정보를 볼 수 없어요. 진로국만 2년 동안 보관한 뒤 Hank에서 완전히 지워져요.</p>
@@ -32,12 +37,12 @@
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261211e"></script>
+<script src="assets/data.js?v=20261211f"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211e"></script>
-<script src="assets/store.js?v=20261211e"></script>
-<script type="text/hank" src="assets/layout.js?v=20261211e"></script>
-<script type="text/hank" src="assets/form.js?v=20261211e"></script>
+<script src="assets/config.js?v=20261211f"></script>
+<script src="assets/store.js?v=20261211f"></script>
+<script type="text/hank" src="assets/layout.js?v=20261211f"></script>
+<script type="text/hank" src="assets/form.js?v=20261211f"></script>
 <script type="text/hank">
 
 const me = { ...Hank.me() };
@@ -74,6 +79,14 @@ form.addEventListener('submit', async (e) => {
   Object.assign(me, v);
   drawThreads();
   showToast('프로필을 저장했어요. 실이 다시 이어졌어요');
+});
+
+// 메일 알림 켜기·끄기
+const mailOn = document.getElementById('mail-on');
+mailOn.checked = me.emailNotify !== false;
+mailOn.addEventListener('change', async () => {
+  try { await Hank.setEmailNotify(mailOn.checked); showToast(mailOn.checked ? '메일 알림을 켰어요' : '메일 알림을 껐어요. Hank 안의 종 알림은 그대로 와요'); }
+  catch (ex) { mailOn.checked = !mailOn.checked; showToast(ex.message); }
 });
 
 // 회원 탈퇴: ① 붙잡는 안내 → ② 2년 보관 안내 + '탈퇴' 직접 적기 → 최종 탈퇴
@@ -155,6 +168,6 @@ function openGrad() {
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261211e"></script>
+<script src="assets/boot.js?v=20261211f"></script>
 </body>
 </html>

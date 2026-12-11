@@ -82,7 +82,7 @@ const Hank = (() => {
   };
   const fromRows = (p, pi) => {
     const m = { id: p.id, role: p.role, banned: p.banned, joined: (p.created_at || '').slice(0, 10), createdAt: p.created_at, gradeCheckedAt: p.grade_checked_at || null,
-      entryYear: p.entry_year || null, withdrawnAt: p.withdrawn_at || null };
+      entryYear: p.entry_year || null, withdrawnAt: p.withdrawn_at || null, emailNotify: p.email_notify !== false };
     Object.entries(PROFILE_KEYS).forEach(([js, db]) => { m[js] = p[db] ?? (ARRAY_KEYS.includes(js) ? [] : ''); });
     if (pi) Object.entries(PRIVATE_KEYS).forEach(([js, db]) => { m[js] = pi[db] ?? ''; });
     return m;
@@ -327,6 +327,13 @@ const Hank = (() => {
     if (error) fail(error, '학년 저장');
     D.me.grade = data.grade; D.me.gradeCheckedAt = data.grade_checked_at;
   }
+  // 메일 알림 켜기·끄기 (7번째 SQL)
+  async function setEmailNotify(on) {
+    demoBlock();
+    const { error } = await sb.from('profiles').update({ email_notify: !!on }).eq('id', myId());
+    if (error) fail(error, '메일 알림 설정');
+    D.me.emailNotify = !!on;
+  }
   // 회원 탈퇴
   async function deleteAccount() {
     demoBlock();
@@ -556,7 +563,7 @@ const Hank = (() => {
     extractKeywords, flagWords, questions, question, addQuestion, addAnswer, reports, addReport, setReportStatus,
     favs, toggleFav, avatar, yarn,
     thanksCount, thanksFor, gaveThanks, giveThanks, thanksRanking, cases, canWriteCase, addCase, deleteCase,
-    notifications, needGradeCheck, confirmGrade, deleteAccount,
+    notifications, needGradeCheck, confirmGrade, deleteAccount, setEmailNotify,
     norm, matches, badgeOf, addSuggestion, suggestions, setSuggestionDone, housekeeping,
   };
 })();

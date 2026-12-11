@@ -1,5 +1,7 @@
 // Hank 진로국 메일 알림 (Supabase Edge Function: notify-career)
-// career_notices 표에 새 줄이 생기면(Database Webhook) 진로국 메일로 알려 줘요.
+// career_notices 표에 새 줄이 생기면(Database Webhook) 메일을 보내요.
+//  - to_email 이 비어 있으면: 진로국 메일로 (새 가입·신고·관리자 신청·건의)
+//  - to_email 이 있으면: 그 회원에게 (1:1 질문 받음, 내 질문에 답변, 내 분야 공개 질문)
 // 필요한 비밀값(Edge Functions → Secrets):
 //   GMAIL_USER          보내는 Gmail 주소 (가입 인증 메일에 쓰는 그 주소)
 //   GMAIL_APP_PASSWORD  그 Gmail의 앱 비밀번호 16자리 (띄어쓰기 없이)
@@ -24,11 +26,15 @@ Deno.serve(async (req) => {
     secure: true,
     auth: { user, pass: (Deno.env.get("GMAIL_APP_PASSWORD") ?? "").replace(/\s/g, "") },
   });
+  const toMember = !!n.to_email;
+  const text = toMember
+    ? `${n.title}\n\n${n.body ?? ""}\n\nHank에서 확인하기: ${n.link ?? "https://hank-theta.vercel.app/home.html"}\n\n(이 메일은 Hank가 자동으로 보냈어요. 메일 알림은 Hank → 내 프로필에서 끌 수 있어요.)`
+    : `${n.title}\n\n${n.body ?? ""}\n\n관리자 화면에서 확인해 주세요: ${SITE}\n(이 메일은 Hank가 자동으로 보냈어요)`;
   await mail.sendMail({
     from: `Hank 알림 <${user}>`,
-    to: Deno.env.get("CAREER_EMAIL"),
+    to: toMember ? n.to_email : Deno.env.get("CAREER_EMAIL"),
     subject: `[Hank] ${n.title}`,
-    text: `${n.title}\n\n${n.body ?? ""}\n\n관리자 화면에서 확인해 주세요: ${SITE}\n(이 메일은 Hank가 자동으로 보냈어요)`,
+    text,
   });
   return new Response("sent", { status: 200 });
 });
