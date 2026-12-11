@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211d">
+<link rel="stylesheet" href="assets/style.css?v=20261211e">
 </head>
 <body class="admin-page" data-auth="staff">
 <header class="admin-head">
@@ -22,17 +22,18 @@
     <button type="button" role="tab" data-tab="qna" aria-selected="false">Q&amp;A</button>
     <button type="button" role="tab" data-tab="reports" aria-selected="false">신고 <span class="badge" id="r-badge"></span></button>
     <button type="button" role="tab" data-tab="lecture" aria-selected="false">특강 섭외</button>
+    <button type="button" role="tab" data-tab="suggest" aria-selected="false">개선 건의 <span class="badge hidden" id="s-badge"></span></button>
     <button type="button" role="tab" data-tab="staff" aria-selected="false">관리자 계정</button>
   </nav>
   <main class="admin-main" id="admin-main"></main>
 </div>
-<p class="demo-note">진로국·교수님 계정으로 로그인한 사람만 볼 수 있는 화면이에요.</p>
-<script src="assets/data.js?v=20261211d"></script>
+<p class="demo-note">진로국·교수님 계정으로 로그인한 사람만 볼 수 있는 화면이에요. · <span class="beta">베타 테스트</span> 개발: 2026 P-프로젝트 2조 (김채원 서혜민 오유민 이경진 이현명)</p>
+<script src="assets/data.js?v=20261211e"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211d"></script>
-<script src="assets/store.js?v=20261211d"></script>
+<script src="assets/config.js?v=20261211e"></script>
+<script src="assets/store.js?v=20261211e"></script>
 <script type="text/hank">window.showToast = (m) => { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = m; t.classList.add('show'); clearTimeout(window.__t); window.__t = setTimeout(() => t.classList.remove('show'), 2600); };</script>
-<script type="text/hank" src="assets/admin.js?v=20261211d"></script>
-<script src="assets/boot.js?v=20261211d"></script>
+<script type="text/hank" src="assets/admin.js?v=20261211e"></script>
+<script src="assets/boot.js?v=20261211e"></script>
 </body>
 </html>

@@ -2,8 +2,8 @@
 function qRow(q) {
   const n = q.answers.filter((a) => !a.hidden).length;
   return `<li data-qid="${q.id}" data-tags="${n >= 2 ? 'many' : n === 0 ? 'none' : ''}" class="reveal"><div class="q"><span class="tag">#${Hank.esc(q.tag)}</span>
-    <div class="body"><a class="title" href="question.html?id=${q.id}">${Hank.esc(q.title)}</a><div class="sub">${q.anon ? '익명' : Hank.esc(Hank.nick(q.author))} · ${Hank.esc(q.when)}</div></div>
-    <span class="stat${n >= 2 ? ' hot' : ''}">${n ? `선배 답변 ${n}` : '답변 기다리는 중'}</span></div></li>`;
+    <div class="body"><a class="title" href="question.html?id=${q.id}">${Hank.esc(q.title)}</a><div class="sub">${q.anon ? '익명' : Hank.esc(Hank.nick(q.author)) + (Hank.badgeOf(Hank.member(q.author)) ? ` <span class="who-badge">${Hank.esc(Hank.badgeOf(Hank.member(q.author)))}</span>` : '')} · ${Hank.esc(q.when)}</div></div>
+    <span class="stat${n >= 2 ? ' hot' : ''}">${n ? `답변 ${n}` : '답변 기다리는 중'}</span></div></li>`;
 }
 
 // 신고 창 열기. 신고하면 진로국 관리자 페이지에 바로 떠요.

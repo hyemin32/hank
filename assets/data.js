@@ -72,7 +72,7 @@ const PROFILE_SECTIONS = [
     desc: '이름·학번·전화번호는 진로국·교수님·조교만 볼 수 있어요. 다른 학생에게는 닉네임만 보여요.',
     fields: [
       { key: 'name', label: '이름', type: 'text', required: true, private: true, lockAfterSignup: true, placeholder: '홍길동' },
-      { key: 'studentId', label: '학번', type: 'text', required: true, private: true, lockAfterSignup: true, placeholder: '예: 20231234' },
+      { key: 'studentId', label: '학번', type: 'text', required: true, private: true, lockAfterSignup: true, placeholder: '예: 202632000', hint: '숫자만 적어 주세요. 다른 회원에게는 앞의 입학 연도만 \'26학번\'처럼 보여요.' },
       { key: 'grade', label: '학년', type: 'select', for: 'student', required: true, options: ['1학년', '2학년', '3학년', '4학년', '휴학 중', '졸업 유예', '취업계 제출'] },
       { key: 'phone', label: '전화번호', type: 'tel', required: true, private: true, placeholder: '01012345678', hint: '숫자만 적어 주세요.' },
       { key: 'nickname', label: '닉네임', type: 'text', required: true, placeholder: '예: 주황털실', hint: 'Hank 안에서는 이 이름으로만 보여요. 서로를 익명으로 만나요.' },
@@ -104,10 +104,10 @@ const PROFILE_SECTIONS = [
     fields: [{ key: 'fields', type: 'chips', options: FIELDS, custom: true }],
   },
   {
-    id: 'certs', title: '자격증', thread: '실 한 가닥 더', optional: true,
-    desc: '선택이에요. 하지만 적어 줄수록 더 많은 실이 이어질 수 있어요.',
+    id: 'certs', title: '가지고 있는 자격증', thread: '실 한 가닥 더', optional: true,
+    desc: '관심 있는 자격증이 아니라, 지금 가지고 있는(딴) 자격증을 골라 주세요. 선택이지만 적어 줄수록 더 많은 실이 이어질 수 있어요.',
     fields: [
-      { key: 'certs', type: 'checks', options: CERTS, custom: true },
+      { key: 'certs', label: '가지고 있는 자격증', type: 'checks', options: CERTS, custom: true },
       { key: 'certText', label: '줄글로 적어도 돼요', type: 'story', keywords: 'certKeywords', placeholder: '예: 2학년 때 컴활 1급 따고, 작년에 오픽 IH 받았어요.' },
     ],
   },
@@ -126,8 +126,8 @@ const PRIVACY_TEXT = {
   PRIVACY_STUDENT: [
     ['수집 항목', '이름, 학번, 전화번호, 이메일, 닉네임, 재학/졸업 정보, 관심 직무·분야, 자격증, 경력, (졸업생) 직무·회사 이름'],
     ['이용 목적', '학과 구성원 확인, 선후배 연결(관심사 매칭), 질문·답변 서비스, 신고 처리와 부정 이용 방지'],
-    ['누가 보나요', '다른 학생에게는 닉네임과 관심사만 보여요. 이름·학번·전화번호·회사 이름은 진로국·교수님·조교만 볼 수 있어요.'],
-    ['보관 기간', '탈퇴할 때까지. 탈퇴하면 바로 지워요. (방출된 경우 재가입을 막기 위해 학번·전화번호는 남겨요)'],
+    ['누가 보나요', '다른 학생에게는 닉네임, 입학 연도(예: 26학번), 재학/졸업, 관심사만 보여요. 이름·학번·전화번호·회사 이름은 진로국·교수님·조교만 볼 수 있어요.'],
+    ['보관 기간', '탈퇴하면 다른 회원에게는 바로 보이지 않아요. 진로국만 2년 동안 보관한 뒤 Hank에서 완전히 지워요. (방출된 경우 재가입을 막기 위해 학번·전화번호는 남겨요)'],
     ['거부할 권리', '동의하지 않을 수 있어요. 다만 동의하지 않으면 Hank에 가입할 수 없어요.'],
   ],
   PRIVACY_STAFF: [

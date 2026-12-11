@@ -10,6 +10,9 @@ const Hank = (() => {
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const lower = (s) => String(s || '').toLowerCase();
+  // 검색용: 대소문자·띄어쓰기를 따지지 않아요 ("ncs 스터디" = "NCS스터디")
+  const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, '');
+  const matches = (text, q) => !norm(q) || norm(text).includes(norm(q));
 
   // 브라우저에 잠깐 기억하는 값 (가입 중 정보 등)
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem('hank.' + k)); return v ?? d; } catch (e) { return d; } };
@@ -78,7 +81,8 @@ const Hank = (() => {
     return row;
   };
   const fromRows = (p, pi) => {
-    const m = { id: p.id, role: p.role, banned: p.banned, joined: (p.created_at || '').slice(0, 10), createdAt: p.created_at, gradeCheckedAt: p.grade_checked_at || null };
+    const m = { id: p.id, role: p.role, banned: p.banned, joined: (p.created_at || '').slice(0, 10), createdAt: p.created_at, gradeCheckedAt: p.grade_checked_at || null,
+      entryYear: p.entry_year || null, withdrawnAt: p.withdrawn_at || null };
     Object.entries(PROFILE_KEYS).forEach(([js, db]) => { m[js] = p[db] ?? (ARRAY_KEYS.includes(js) ? [] : ''); });
     if (pi) Object.entries(PRIVATE_KEYS).forEach(([js, db]) => { m[js] = pi[db] ?? ''; });
     return m;
@@ -86,7 +90,7 @@ const Hank = (() => {
 
   /* ---------- 불러온 데이터 ---------- */
   const D = { session: null, me: null, profiles: [], questions: [], answers: [], favs: [], reports: [], banned: [], owners: {},
-    staff: null, staffStatus: 'none', staffList: [], accessLog: [], thanks: [], cases: [], demo: false };
+    staff: null, staffStatus: 'none', staffList: [], accessLog: [], thanks: [], cases: [], suggestions: [], demo: false };
 
   /* ---------- 예시(가상 정보)로 둘러보기 ----------
      처음 화면의 "예시로 둘러보기"를 누르면 data.js 의 가상 회원·질문으로 화면을 보여 줘요. 아무것도 저장되지 않아요. */
@@ -101,7 +105,7 @@ const Hank = (() => {
       const sec = /방금/.test(w) ? 30 : /분/.test(w) ? n * 60 : /시간/.test(w) ? n * 3600 : /어제/.test(w) ? 86400 * 1.2 : /일/.test(w) ? n * 86400 : 3600;
       return new Date(Date.now() - sec * 1000).toISOString();
     };
-    D.profiles = MEMBERS.map((m) => ({ ...m, role: 'member', banned: false }));
+    D.profiles = MEMBERS.map((m) => ({ ...m, role: 'member', banned: false, entryYear: parseInt(String(m.studentId).slice(0, 4), 10) || null }));
     D.me = D.profiles.find((m) => m.id === 's1');
     D.session = { user: { id: 's1', email: 'demo@hank' } };
     D.questions = QUESTIONS.map((q) => ({ id: q.id, tag: q.tag, title: q.title, body: q.body, anon: q.anon, kind: q.kind, author_id: q.anon ? null : q.author, to_id: q.to || null, hidden: false, created_at: agoToIso(q.when), assigned_at: agoToIso(q.when) }));
@@ -133,6 +137,11 @@ const Hank = (() => {
       const r = await sb.from('staff').select('*').eq('id', uid).maybeSingle();
       D.staff = r.data;
       if (D.staffStatus !== 'active') return;          // 이번 접속 인증 전에는 학생 정보를 불러오지 않아요
+      // 관리자 화면을 열면 접속마다 한 번: 7일 미답변 질문 재배정 + 탈퇴 2년 지난 정보 삭제 (6번째 SQL)
+      if (!sessionStorage.getItem('hank.housekeeping')) {
+        const hk = await sb.rpc('staff_housekeeping');
+        if (!hk.error) sessionStorage.setItem('hank.housekeeping', JSON.stringify(hk.data || {}));
+      }
     }
     const [pr, pi, qs, an, fv, ow] = await Promise.all([
       sb.from('profiles').select('*'),
@@ -169,6 +178,8 @@ const Hank = (() => {
     if (bn.error) fail(bn.error, '방출 목록 불러오기');
     D.reports = rp.data;
     D.banned = bn.data;
+    const sg = await sb.from('suggestions').select('*').order('created_at', { ascending: false });
+    D.suggestions = sg.error ? [] : sg.data;
     const sl = await sb.from('staff').select('*').order('created_at');
     D.staffList = sl.data || [];
     if (isCareer()) {
@@ -226,10 +237,11 @@ const Hank = (() => {
   async function login(email, password) {
     endDemo();
     const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+    if (error && /banned/i.test(error.message)) throw new Error('탈퇴했거나 이용이 제한된 계정이에요. 궁금한 점은 진로국에 문의해 주세요');
     if (error) throw new Error(/confirm/i.test(error.message) ? '이메일 인증을 마치지 않은 계정이에요. 가입하기에서 같은 이메일로 다시 인증해 주세요' : /invalid/i.test(error.message) ? '이메일 또는 비밀번호가 맞지 않아요' : error.message);
     await load();
   }
-  async function logout() { endDemo(); if (!D.demo) await sb.auth.signOut(); D.session = null; D.me = null; D.staff = null; D.staffStatus = 'none'; }
+  async function logout() { endDemo(); sessionStorage.removeItem('hank.housekeeping'); if (!D.demo) await sb.auth.signOut(); D.session = null; D.me = null; D.staff = null; D.staffStatus = 'none'; }
 
   // 가입 1단계: 계정 만들기. Supabase에서 "Confirm email"이 켜져 있으면 인증번호 메일이 가요.
   //  → 'sent' (메일 보냄, 번호 입력 필요) | 'ok' (인증 없이 바로 로그인됨)
@@ -320,7 +332,7 @@ const Hank = (() => {
     demoBlock();
     const { error } = await sb.rpc('delete_my_account');
     if (error) fail(error, '회원 탈퇴');
-    await sb.auth.signOut().catch(() => {});
+    await sb.auth.signOut({ scope: 'local' }).catch(() => {});
     D.session = null; D.me = null;
   }
 
@@ -337,7 +349,13 @@ const Hank = (() => {
   const thanksCount = (id, from) => D.thanks.filter((t) => t.receiver_id === id && (!from || new Date(t.created_at) >= from)).length;
   const members = () => D.profiles.map((m) => ({ ...m, threads: answerCount(m.id), thanks: thanksCount(m.id) }));
   // 진로 타래 사례에 나오는 예시 선배(m1 …)는 data.js 의 MEMBERS 에서 찾아요
-  const member = (id) => members().find((m) => m.id === id) || MEMBERS.find((m) => m.id === id) || { id, nickname: '탈퇴한 회원', type: 'student' };
+  const member = (id) => members().find((m) => m.id === id) || (D.demo && MEMBERS.find((m) => m.id === id)) || { id, nickname: 'Hank를 떠난 회원', type: 'gone', gone: true };
+  // '19학번 · 졸업생' 처럼 보여 주는 표시 (학번 전체는 진로국만 봐요)
+  const badgeOf = (m) => {
+    if (!m || m.gone) return '';
+    const y = m.entryYear ? String(m.entryYear).slice(2) + '학번' : '';
+    return [y, m.type === 'alumni' ? '졸업생' : '재학생'].filter(Boolean).join(' · ');
+  };
   const nick = (id) => (id ? member(id).nickname : '익명');
 
   const tagsOf = (m) => [...new Set([...(m.jobs || []), ...(m.fields || []), ...(m.certs || []), ...(m.careers || []), ...(m.keywords || []), ...(m.certKeywords || []), ...(m.careerKeywords || [])])];
@@ -461,7 +479,7 @@ const Hank = (() => {
   // 이번 학기 실타래 많이 받은 선배 Top N
   function thanksRanking(n = 5) {
     const { from, label } = semesterRange();
-    const list = D.profiles.filter((p) => p.type === 'alumni' && !p.banned)
+    const list = D.profiles.filter((p) => !p.banned && !p.withdrawnAt)
       .map((p) => ({ m: p, n: thanksCount(p.id, from) })).filter((x) => x.n > 0)
       .sort((a, b) => b.n - a.n || String(a.m.nickname).localeCompare(String(b.m.nickname))).slice(0, n);
     return { label, list };
@@ -469,7 +487,7 @@ const Hank = (() => {
 
   /* ---------- 진로 타래 사례 ---------- */
   const cases = () => D.cases.map((c) => ({ id: c.id, by: c.author_id, category: c.category, job: c.job, steps: c.steps || [], when: stamp(c.created_at) }));
-  // 사례를 쓸 수 있는 사람: 선배 찾기에 나오는 졸업생
+  // 사례를 쓸 수 있는 사람: 실 잇기에 나오는 졸업생
   const canWriteCase = () => !!D.me && D.me.type === 'alumni' && !D.me.banned;
   async function addCase(c) {
     demoBlock();
@@ -493,7 +511,7 @@ const Hank = (() => {
     const out = [];
     questions().forEach((q) => {
       if (q.owner === me) q.answers.filter((a) => !a.hidden && a.by !== me && recent(a.created)).forEach((a) =>
-        out.push({ at: a.created, kind: 'answer', text: `${nick(a.by)} 선배가 내 질문 ‘${q.title}’에 답했어요`, href: 'question.html?id=' + q.id }));
+        out.push({ at: a.created, kind: 'answer', text: `${nick(a.by)}님이 내 질문 ‘${q.title}’에 답했어요`, href: 'question.html?id=' + q.id }));
       if (q.kind === 'private' && q.to === me && recent(q.assigned || q.created)) out.push({ at: q.assigned || q.created, kind: 'ask', text: `나에게 비공개 질문이 왔어요: ‘${q.title}’`, href: 'question.html?id=' + q.id });
     });
     D.thanks.filter((t) => t.receiver_id === me && recent(t.created_at)).forEach((t) => {
@@ -502,6 +520,21 @@ const Hank = (() => {
     });
     return out.sort((a, b) => new Date(b.at) - new Date(a.at)).map((x) => ({ ...x, when: stamp(x.at) }));
   }
+
+  /* ---------- 개선 건의 ---------- */
+  async function addSuggestion(page, body) {
+    if (D.demo) return;                                  // 예시 화면에서는 저장하지 않아요
+    const { error } = await sb.from('suggestions').insert({ page, body: body.trim() });
+    if (error) fail(error, '건의 보내기');
+  }
+  const suggestions = () => D.suggestions;
+  async function setSuggestionDone(id, done) {
+    const { error } = await sb.from('suggestions').update({ done }).eq('id', id);
+    if (error) fail(error, '건의 처리');
+    const x = D.suggestions.find((y) => y.id === Number(id));
+    if (x) x.done = done;
+  }
+  const housekeeping = () => { try { return JSON.parse(sessionStorage.getItem('hank.housekeeping')); } catch (e) { return null; } };
 
   /* ---------- 화면 조각 ---------- */
   const AVATAR_COLORS = ['#EE6A24', '#8C2F39', '#5C4636', '#A8691A', '#B84A15'];
@@ -524,5 +557,6 @@ const Hank = (() => {
     favs, toggleFav, avatar, yarn,
     thanksCount, thanksFor, gaveThanks, giveThanks, thanksRanking, cases, canWriteCase, addCase, deleteCase,
     notifications, needGradeCheck, confirmGrade, deleteAccount,
+    norm, matches, badgeOf, addSuggestion, suggestions, setSuggestionDone, housekeeping,
   };
 })();

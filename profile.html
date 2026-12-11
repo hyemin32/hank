@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211d">
+<link rel="stylesheet" href="assets/style.css?v=20261211e">
 </head>
 <body>
 <div class="wrap">
@@ -27,17 +27,17 @@
 </section>
 <section class="card withdraw-card" id="withdraw-card">
 <h2>회원 탈퇴</h2>
-<p class="note">탈퇴하면 프로필, 내가 쓴 답변·진로 타래 사례, 받은 실타래가 모두 지워지고 되돌릴 수 없어요. 내가 올린 질문은 작성자 없이 남아요.</p>
+<p class="note">탈퇴하면 다른 회원은 내 정보를 볼 수 없어요. 진로국만 2년 동안 보관한 뒤 Hank에서 완전히 지워져요.</p>
 <button type="button" class="btn line danger" id="withdraw-btn">탈퇴하기</button>
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261211d"></script>
+<script src="assets/data.js?v=20261211e"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211d"></script>
-<script src="assets/store.js?v=20261211d"></script>
-<script type="text/hank" src="assets/layout.js?v=20261211d"></script>
-<script type="text/hank" src="assets/form.js?v=20261211d"></script>
+<script src="assets/config.js?v=20261211e"></script>
+<script src="assets/store.js?v=20261211e"></script>
+<script type="text/hank" src="assets/layout.js?v=20261211e"></script>
+<script type="text/hank" src="assets/form.js?v=20261211e"></script>
 <script type="text/hank">
 
 const me = { ...Hank.me() };
@@ -76,19 +76,35 @@ form.addEventListener('submit', async (e) => {
   showToast('프로필을 저장했어요. 실이 다시 이어졌어요');
 });
 
-// 회원 탈퇴: '탈퇴'를 직접 적어야 해요
+// 회원 탈퇴: ① 붙잡는 안내 → ② 2년 보관 안내 + '탈퇴' 직접 적기 → 최종 탈퇴
 document.getElementById('withdraw-btn').onclick = () => {
+  const thanks = Hank.thanksCount(me.id);
+  const lines = Hank.tagsOf(me).length;
+  const answers = Hank.questions().reduce((n, q) => n + q.answers.filter(a => a.by === me.id).length, 0);
   const dlg = document.createElement('dialog');
   dlg.className = 'modal';
-  dlg.innerHTML = `<form class="form" method="dialog">
-    <h2>정말 탈퇴할까요?</h2>
-    <p class="muted">프로필과 내가 쓴 답변·사례가 모두 지워지고 되돌릴 수 없어요.</p>
-    <label class="field">확인을 위해 <b>탈퇴</b>라고 적어 주세요<input name="ok" autocomplete="off"></label>
-    <div class="step-btns"><button type="button" class="btn line" data-x>그만두기</button><button class="btn danger" value="go">탈퇴하기</button></div>
+  dlg.innerHTML = `<form class="form" method="dialog" id="wd-1">
+    <div aria-hidden="true" style="text-align:center">${Hank.yarn('#8C2F39', 64)}</div>
+    <h2>정말 떠나시겠어요?</h2>
+    <p class="muted">${Hank.esc(me.nickname)}님은 지금 <b>실 ${lines}가닥</b>으로 다른 사람과 이어져 있고, <b>답변 ${answers}개</b>를 남겼고, <b>실타래 ${thanks}개</b>를 받았어요.<br>탈퇴하면 이 실들이 모두 끊어져요. 불편한 점이 있었다면 왼쪽 아래 <b>개선 제안하기</b>로 먼저 알려 주세요. 꼭 고쳐 볼게요.</p>
+    <div class="step-btns"><button type="button" class="btn" data-x>계속 쓸게요</button><button type="button" class="btn line danger" data-next>그래도 탈퇴할래요</button></div>
+  </form>
+  <form class="form hidden" method="dialog" id="wd-2">
+    <h2>탈퇴 전에 꼭 읽어 주세요</h2>
+    <ul class="wd-list">
+      <li>탈퇴하면 <b>다른 회원은 더 이상 내 프로필과 정보를 볼 수 없어요.</b> 같은 이메일로 다시 로그인할 수도 없어요.</li>
+      <li>내가 남긴 질문과 답변은 다른 사람에게 도움이 되도록 <b>‘Hank를 떠난 회원’</b> 이름으로 남아요.</li>
+      <li>이름·학번·전화번호 같은 정보는 <b>진로국만 2년 동안 보관</b>해요. 신고나 분쟁이 생겼을 때 확인하기 위해서예요.</li>
+      <li><b>2년이 지나면 Hank에서 완전히 지워져요.</b></li>
+    </ul>
+    <label class="field">위 내용을 확인했다면 <b>탈퇴</b>라고 적어 주세요<input name="ok" autocomplete="off"></label>
+    <div class="step-btns"><button type="button" class="btn line" data-x>그만두기</button><button class="btn danger" value="go">최종 탈퇴</button></div>
   </form>`;
   document.body.appendChild(dlg);
-  const f = dlg.querySelector('form');
-  dlg.querySelector('[data-x]').onclick = () => { dlg.close(); dlg.remove(); };
+  const close = () => { dlg.close(); dlg.remove(); };
+  dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
+  dlg.querySelector('[data-next]').onclick = () => { dlg.querySelector('#wd-1').classList.add('hidden'); dlg.querySelector('#wd-2').classList.remove('hidden'); dlg.querySelector('[name=ok]').focus(); };
+  const f = dlg.querySelector('#wd-2');
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (f.ok.value.trim() !== '탈퇴') { showToast("'탈퇴'라고 정확히 적어 주세요"); return; }
@@ -139,6 +155,6 @@ function openGrad() {
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261211d"></script>
+<script src="assets/boot.js?v=20261211e"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211d">
+<link rel="stylesheet" href="assets/style.css?v=20261211e">
 </head>
 <body>
 <div class="wrap">
@@ -31,12 +31,12 @@
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261211d"></script>
+<script src="assets/data.js?v=20261211e"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211d"></script>
-<script src="assets/store.js?v=20261211d"></script>
-<script type="text/hank" src="assets/layout.js?v=20261211d"></script>
-<script type="text/hank" src="assets/questions.js?v=20261211d"></script>
+<script src="assets/config.js?v=20261211e"></script>
+<script src="assets/store.js?v=20261211e"></script>
+<script type="text/hank" src="assets/layout.js?v=20261211e"></script>
+<script type="text/hank" src="assets/questions.js?v=20261211e"></script>
 <script type="text/hank">
 
 const id = new URLSearchParams(location.search).get('id');
@@ -44,7 +44,7 @@ const q = Hank.question(id);
 if (!q) { document.getElementById('q').innerHTML = '<h1>질문을 찾을 수 없어요</h1><p class="muted">지워졌거나 볼 수 없는 질문이에요. <a href="board.html">게시판으로</a></p>'; document.getElementById('a-form').classList.add('hidden'); throw new Error('no question'); }
 // 비공개 질문은 받은 선배(와 진로국)만 답할 수 있어요
 if (q.kind === 'private' && q.to !== ME.id && !Hank.isStaff()) document.getElementById('a-form').classList.add('hidden');
-document.getElementById('q').innerHTML = `<span class="tag">#${Hank.esc(q.tag)}</span><h1>${Hank.esc(q.title)}</h1><p class="sub">${q.anon ? '익명' : Hank.esc(Hank.nick(q.author))} · ${Hank.esc(q.when)}${q.kind === 'private' ? ' · 비공개 질문' : ''}</p>${q.body ? `<p>${Hank.esc(q.body)}</p>` : ''}`;
+document.getElementById('q').innerHTML = `<span class="tag">#${Hank.esc(q.tag)}</span><h1>${Hank.esc(q.title)}</h1><p class="sub">${q.anon ? '익명' : Hank.esc(Hank.nick(q.author)) + (Hank.badgeOf(Hank.member(q.author)) ? ' · ' + Hank.esc(Hank.badgeOf(Hank.member(q.author))) : '')} · ${Hank.esc(q.when)}${q.kind === 'private' ? ' · 비공개 질문' : ''}</p>${q.body ? `<p>${Hank.esc(q.body)}</p>` : ''}`;
 const flag = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>';
 // 실타래 버튼: 답변이 도움이 됐을 때 한 번 보낼 수 있어요 (내 답변에는 못 보내요)
 function thanksBtn(a) {
@@ -58,14 +58,14 @@ function render() {
   const shown = qq.answers.filter(a => !a.hidden);
   document.getElementById('a-count').textContent = `답변 ${shown.length}`;
   document.getElementById('answers').innerHTML = shown.length ? shown.map((a, i) => { const m = Hank.member(a.by); return `<li class="reveal"><div class="answer">
-    ${Hank.avatar(m, 44)}<div class="body"><div><b>${Hank.esc(m.nickname)}</b> <span class="muted small">${Hank.esc(m.job || m.grade || '')} · ${Hank.esc(a.when)}</span></div><p>${Hank.esc(a.text)}</p>
+    ${Hank.avatar(m, 44)}<div class="body"><div><b>${Hank.esc(m.nickname)}</b> ${Hank.badgeOf(m) ? `<span class="who-badge">${Hank.esc(Hank.badgeOf(m))}</span>` : ''} <span class="muted small">${Hank.esc(m.type === 'alumni' ? m.job || '' : m.grade || '')} · ${Hank.esc(a.when)}</span></div><p>${Hank.esc(a.text)}</p>
     <div class="answer-actions">${thanksBtn(a)}${a.by === ME.id ? "" : `<button type="button" class="link-btn report" data-i="${i}">${flag} 신고</button>`}</div></div></div></li>`; }).join('')
     : '<li class="empty">아직 답변이 없어요. 첫 실을 이어 주세요.</li>';
   document.querySelectorAll('.report').forEach(b => b.onclick = () => { const a = shown[+b.dataset.i]; openReport({ target: a.by, targetNick: Hank.nick(a.by), question: q.id, answer: a.id, text: a.text, onDone: render }); });
   document.querySelectorAll('[data-thanks]').forEach(b => b.onclick = async () => {
     b.disabled = true;
     try { await Hank.giveThanks(b.dataset.thanks); } catch (ex) { showToast(ex.message); b.disabled = false; return; }
-    showToast('도움이 된 답변에 실타래를 보냈어요. 선배에게 알림이 가요');
+    showToast('도움이 된 답변에 실타래를 보냈어요. 답한 사람에게 알림이 가요');
     render();
   });
   watchReveal();
@@ -92,6 +92,6 @@ f.addEventListener('submit', async (e) => {
 });
 
 </script>
-<script src="assets/boot.js?v=20261211d"></script>
+<script src="assets/boot.js?v=20261211e"></script>
 </body>
 </html>
