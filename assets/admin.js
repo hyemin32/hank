@@ -6,7 +6,13 @@
   const main = document.getElementById('admin-main');
   const ROLE_NAME = { career: '진로국', professor: '교수님', assistant: '조교' };
   const st = Hank.staff();
-  document.getElementById('admin-logout').onclick = (e) => { e.preventDefault(); Hank.logout().then(() => (location.href = 'login.html')); };
+  const demo = Hank.isDemo();
+  const out = document.getElementById('admin-logout');
+  if (demo) {
+    out.textContent = '예시 둘러보기 끝내기';
+    document.querySelector('.admin-head').insertAdjacentHTML('afterend', Hank.demoBar());
+  }
+  out.onclick = (e) => { e.preventDefault(); Hank.logout().then(() => (location.href = demo ? 'index.html' : 'login.html')); };
 
   // ---------- 관리자 입장 확인 (로그인할 때마다) ----------
   if (!Hank.isStaff()) {
@@ -44,7 +50,7 @@
       </div></section>`;
     document.getElementById('g-send').onclick = async (e) => {
       e.target.disabled = true;
-      try { await Hank.staffSendCode(); showToast('인증번호를 보냈어요. 메일함을 확인해 주세요'); document.getElementById('g-code-box').classList.remove('hidden'); document.getElementById('g-code').focus(); }
+      try { await Hank.staffSendCode(); showToast(demo ? '예시 화면이에요. 아무 숫자 6자리(예: 123456)를 적어 주세요' : '인증번호를 보냈어요. 메일함을 확인해 주세요'); document.getElementById('g-code-box').classList.remove('hidden'); document.getElementById('g-code').focus(); }
       catch (ex) { showToast(ex.message); }
       setTimeout(() => { e.target.disabled = false; e.target.textContent = '인증번호 다시 보내기'; }, 60000);
     };

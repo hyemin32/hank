@@ -57,7 +57,7 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
         </div>
       </div>
       <a class="me-link" href="profile.html" aria-label="내 프로필">${Hank.avatar(ME, 46)}</a>`;
-    if (Hank.isDemo()) top.insertAdjacentHTML('afterend', `<div class="demo-bar">예시 화면이에요. 모든 사람과 질문은 <b>가상 정보</b>이고, 아무것도 저장되지 않아요. <a href="index.html#join" id="demo-join">가입하고 진짜 실 잇기</a></div>`);
+    if (Hank.isDemo()) top.insertAdjacentHTML('afterend', Hank.demoBar());
   }
 
   // 아래쪽에 잠깐 뜨는 안내 문구
@@ -133,7 +133,7 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
       if (!f.body.value.trim()) { showToast('바꾸면 좋을 내용을 적어 주세요'); return; }
       const b = f.querySelector('[value=send]'); b.disabled = true;
       try { await Hank.addSuggestion(f.page.value, f.body.value); } catch (ex) { showToast(ex.message); b.disabled = false; return; }
-      f.innerHTML = `<div class="thanks-note">${Hank.yarn('#EE6A24', 64)}<h2>감사합니다!</h2><p class="muted">보내 주신 의견은 Hank를 고치는 데 꼭 쓸게요.${Hank.isDemo() ? '<br>(예시 화면이라 실제로 보내지지는 않았어요)' : ''}</p><div class="step-btns"><button type="button" class="btn" data-x>닫기</button></div></div>`;
+      f.innerHTML = `<div class="thanks-note">${Hank.yarn('#EE6A24', 64)}<h2>감사합니다!</h2><p class="muted">보내 주신 의견은 Hank를 고치는 데 꼭 쓸게요.${Hank.isDemo() ? '<br>(예시 화면이라 실제 Hank에는 보내지지 않았어요. 위쪽에서 ‘진로국 관리자’로 바꾸면 들어온 제안을 볼 수 있어요)' : ''}</p><div class="step-btns"><button type="button" class="btn" data-x>닫기</button></div></div>`;
       f.querySelector('[data-x]').onclick = () => { dlg.close(); dlg.remove(); };
     });
     dlg.showModal();
@@ -142,7 +142,6 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
   document.addEventListener('click', (e) => {
     if (e.target.closest('#suggest-btn')) { openSuggest(); return; }
     if (e.target.closest('#logout')) { e.preventDefault(); const demo = Hank.isDemo(); Hank.logout().then(() => location.href = demo ? 'index.html' : 'login.html'); return; }
-    if (e.target.closest('#demo-join')) Hank.endDemo();
     const t = e.target.closest('[data-toast]');
     if (t) { e.preventDefault(); showToast(t.dataset.toast); }
     // 사람 카드·줄을 누르면 자세한 프로필 창 (안의 버튼·링크를 누른 건 빼고)

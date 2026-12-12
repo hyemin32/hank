@@ -25,8 +25,10 @@
   }
 
   if (Hank.isDemo()) {
-    // 예시로 둘러보기: 로그인 없이 가상 정보로 보여 줘요 (관리자 화면은 제외)
-    if (need === 'staff') { location.replace('home.html'); return; }
+    // 예시로 둘러보기: 로그인 없이 가상 정보로 보여 줘요. 관리자 화면은 '진로국 관리자'로 볼 때만
+    const admin = Hank.demoPersona() === 'admin';
+    if (need === 'staff' && !admin) { location.replace('home.html'); return; }
+    if (need === 'member' && admin) { location.replace('admin.html'); return; }
   } else if (need === 'member') {
     if (!Hank.session()) { location.replace('login.html?next=' + encodeURIComponent(here + location.search + location.hash)); return; }
     if (Hank.staffStatus() !== 'none') { location.replace('admin.html'); return; }   // 관리자 계정은 관리자 화면만
