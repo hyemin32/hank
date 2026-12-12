@@ -165,11 +165,13 @@
 
   // ---------- 특강 섭외 ----------
   // 키워드를 종류별로 색과 상자로 나눠 보여 줘요
+  // sub: 키워드 하나가 속한 카테고리 (가입·내 프로필과 같은 분류, data.js)
+  const subOf = (tree) => (t) => (tree.find((g) => g.items.includes(t)) || { title: '직접 적은 것' }).title;
   const KW_GROUPS = [
-    { id: 'job', title: '직무', color: '#EE6A24', of: (m) => [...(m.jobs || []), ...(m.job ? [m.job] : [])] },
-    { id: 'field', title: '관심 분야', color: '#8C2F39', of: (m) => m.fields || [] },
-    { id: 'cert', title: '자격증', color: '#A8691A', of: (m) => m.certs || [] },
-    { id: 'career', title: '경력', color: '#5C4636', of: (m) => m.careers || [] },
+    { id: 'job', title: '직무', color: '#EE6A24', of: (m) => [...(m.jobs || []), ...(m.job ? [m.job] : [])], sub: (t) => (jobCat(t) || { title: '그 밖에' }).title, short: (t) => String(t).split(' · ').pop() },
+    { id: 'field', title: '관심 분야', color: '#8C2F39', of: (m) => m.fields || [], sub: subOf(FIELD_TREE) },
+    { id: 'cert', title: '자격증', color: '#A8691A', of: (m) => m.certs || [], sub: subOf(CERT_TREE) },
+    { id: 'career', title: '경력', color: '#5C4636', of: (m) => m.careers || [], sub: subOf(CAREER_TREE) },
     { id: 'kw', title: '줄글에서 찾은 키워드', color: '#6A5648', of: (m) => [...(m.keywords || []), ...(m.certKeywords || []), ...(m.careerKeywords || [])] },
   ];
   const lectureAlumni = () => Hank.members().filter((m) => m.type === 'alumni' && live(m));
@@ -178,8 +180,14 @@
     const boxes = KW_GROUPS.map((g) => {
       const cnt = {};
       alumni.forEach((m) => [...new Set(g.of(m))].forEach((t) => { cnt[t] = (cnt[t] || 0) + 1; }));
-      const chips = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<button class="chip kw-chip" style="--kc:${g.color}" data-kw="${esc(t)}" aria-pressed="${kwPicked.includes(t)}">${esc(t)} <small>${n}</small></button>`).join('');
-      return chips ? `<div class="kw-box" style="--kc:${g.color}"><div class="kw-box-title">${g.title}</div><div class="chips">${chips}</div></div>` : '';
+      const chip = ([t, n]) => `<button class="chip kw-chip" style="--kc:${g.color}" data-kw="${esc(t)}" aria-pressed="${kwPicked.includes(t)}" title="${esc(t)}">${esc(g.short ? g.short(t) : t)} <small>${n}</small></button>`;
+      const entries = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) return '';
+      // 카테고리별로 묶어서 (가입 화면과 같은 분류)
+      const subs = {};
+      entries.forEach((e) => { const k = g.sub ? g.sub(e[0]) : ''; (subs[k] = subs[k] || []).push(e); });
+      const inner = Object.entries(subs).map(([k, es]) => `${k ? `<div class="kw-sub">${esc(k)}</div>` : ''}<div class="chips">${es.map(chip).join('')}</div>`).join('');
+      return `<div class="kw-box" style="--kc:${g.color}"><div class="kw-box-title">${g.title}</div>${inner}</div>`;
     }).join('');
     return `<h1>특강 섭외할 졸업생 찾기</h1><p class="muted">키워드를 누르거나 검색하면 맞는 졸업생이 많이 겹치는 순서로 보여요. 이름과 회사도 확인할 수 있어요.</p>
       <div class="admin-tools"><input type="search" id="l-q" placeholder="예: 공기업, 해외 경험, 정책연구" aria-label="졸업생 검색"></div>

@@ -574,3 +574,18 @@ p,h1,h2,h3,li{text-wrap:pretty}
 .stage input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:#fff}
 @media (max-width:560px){.p-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.pd-head{flex-direction:column;text-align:center}}
 .asker-btn{margin-top:10px}
+
+/* ----- 카테고리로 나눈 선택지 (가입·내 프로필) ----- */
+.cat-btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.cat-btn{display:flex;align-items:center;gap:8px;height:52px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--cocoa);font-weight:700;font-size:15px;cursor:pointer;text-align:left}
+.cat-btn:hover{border-color:var(--orange)}
+.cat-btn.has{border-color:var(--orange);background:#FFF1E6}
+.cat-btn .cnt{margin-left:auto;min-width:22px;height:22px;border-radius:999px;background:var(--orange-dark);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.cat-btn .cnt:empty{display:none}
+.sel-box{background:var(--cream);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:4px}
+.chip.sel span{margin-left:2px;opacity:.75}
+.cat-group{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.cat-title{font-size:13px;font-weight:700;color:var(--wine)}
+.cat-modal .cat-group{margin-bottom:12px}
+.kw-sub{font-size:12px;font-weight:700;color:var(--cocoa-soft);margin:8px 0 4px}
+.autosave{text-align:right;margin:6px 4px 0}

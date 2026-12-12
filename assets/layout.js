@@ -53,7 +53,7 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
         <button type="button" class="icon-btn bell" id="bell" aria-label="알림 모아보기" aria-expanded="false" aria-controls="bell-panel">${svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>')}${hasNewNotice() ? '<span class="dot" aria-label="새 알림"></span>' : ''}</button>
         <div class="bell-panel hidden" id="bell-panel" role="region" aria-label="알림">
           <div class="bell-head"><b>알림</b><span class="muted small">최근 30일</span></div>
-          <ul>${NOTICES.length ? NOTICES.slice(0, 30).map((n) => `<li class="n-${n.kind}"><a href="${n.href}"><span class="n-ico" aria-hidden="true">${n.kind === 'thanks' ? '🧶' : n.kind === 'ask' ? '✉' : '💬'}</span><span><span class="n-text">${Hank.esc(n.text)}</span><span class="muted small">${Hank.esc(n.when)}</span></span></a></li>`).join('') : '<li class="empty">아직 알림이 없어요. 질문에 답이 달리거나, 실타래를 받으면 여기에 모여요.</li>'}</ul>
+          <ul>${NOTICES.length ? NOTICES.slice(0, 30).map((n) => `<li class="n-${n.kind}"><a href="${n.href}"><span class="n-ico" aria-hidden="true">${n.kind === 'thanks' ? '🧶' : n.kind === 'ask' ? '✉' : n.kind === 'match' ? '🔔' : '💬'}</span><span><span class="n-text">${Hank.esc(n.text)}</span><span class="muted small">${Hank.esc(n.when)}</span></span></a></li>`).join('') : '<li class="empty">아직 알림이 없어요. 질문에 답이 달리거나, 실타래를 받거나, 내 관심사와 관련된 공개 질문이 올라오면 여기에 모여요.</li>'}</ul>
         </div>
       </div>
       <a class="me-link" href="profile.html" aria-label="내 프로필">${Hank.avatar(ME, 46)}</a>`;
@@ -180,11 +180,13 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
   if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', () => watchReveal()); else watchReveal();
 })();
 
+// 이 사람의 직무 1차 분류들 (예: ['공무원', '사기업'])
+const catsOf = (m) => [...new Set([...(m.jobs || []), m.job].map((j) => jobCat(j)).filter(Boolean).map((c) => c.title))];
 // 선배 한 줄 (홈, 실 잇기, 관심 목록에서 같이 씀)
 function seniorRow(m, opts = {}) {
   const shared = Hank.sharedThreads(ME, m);
   const fav = Hank.favs().includes(m.id);
-  return `<li data-person="${m.id}" tabindex="0" data-tags="${Hank.esc(Hank.tagsOf(m).concat(m.job || [], m.type === 'alumni' ? '졸업생' : '재학생').join('|'))}" data-search="${Hank.esc(Hank.norm([m.nickname, m.job, m.topics, m.grade, Hank.badgeOf(m), ...Hank.tagsOf(m)].join(' ')))}" class="reveal"><div class="senior">
+  return `<li data-person="${m.id}" tabindex="0" data-tags="${Hank.esc(Hank.tagsOf(m).concat(m.job || [], catsOf(m), m.type === 'alumni' ? '졸업생' : '재학생').join('|'))}" data-search="${Hank.esc(Hank.norm([m.nickname, m.job, m.topics, m.grade, Hank.badgeOf(m), ...Hank.tagsOf(m)].join(' ')))}" class="reveal"><div class="senior">
     ${Hank.avatar(m)}
     <div class="info"><div><span class="name">${Hank.esc(m.nickname)}</span> <span class="who-badge">${Hank.esc(Hank.badgeOf(m))}</span> <span class="meta">${m.type === 'alumni' ? Hank.esc(m.job || '') + (m.gradYear ? ' · ' + m.gradYear + '년 졸업' : '') : Hank.esc(m.grade || '') + ((m.jobs || []).length ? ' · 관심: ' + Hank.esc(m.jobs.slice(0, 2).join(', ')) : '')}</span></div>
       <div class="meta">${Hank.esc(m.type === 'alumni' ? m.topics || '' : '')}</div>
@@ -212,14 +214,14 @@ function personCard(m) {
   const tags = Hank.tagsOf(m);
   const chips = (shared.length ? shared : tags).slice(0, 3);
   return `<li class="p-card reveal" data-person="${m.id}" tabindex="0" aria-label="${Hank.esc(m.nickname)} 프로필 자세히 보기"
-    data-tags="${Hank.esc(tags.concat(m.job || [], m.type === 'alumni' ? '졸업생' : '재학생').join('|'))}"
+    data-tags="${Hank.esc(tags.concat(m.job || [], catsOf(m), m.type === 'alumni' ? '졸업생' : '재학생').join('|'))}"
     data-search="${Hank.esc(Hank.norm([m.nickname, m.job, m.topics, m.grade, Hank.badgeOf(m), ...tags].join(' ')))}">
     <div class="p-top">${Hank.avatar(m, 72)}</div>
     <div class="p-name">${Hank.esc(m.nickname)}</div>
     <div class="who-badge">${Hank.esc(Hank.badgeOf(m))}</div>
     <div class="p-meta">${Hank.esc(personMeta(m)) || '&nbsp;'}</div>
     ${m.type === 'alumni' && m.topics ? `<div class="p-topics"><span>답해 줄 수 있는 주제</span>${Hank.esc(m.topics)}</div>` : ''}
-    <div class="p-chips">${shared.length ? `<span class="p-shared">${threadIcon()}나와 이어진 실 ${shared.length}</span>` : ''}${chips.map((c) => `<span class="mini-tag">${Hank.esc(c)}</span>`).join('')}</div>
+    <div class="p-chips">${shared.length ? `<span class="p-shared">${threadIcon()}나와 이어진 실 ${shared.length}</span>` : ''}${chips.map((c) => `<span class="mini-tag" title="${Hank.esc(c)}">${Hank.esc(String(c).split(' · ').pop())}</span>`).join('')}</div>
     <div class="p-foot">
       <span class="p-thanks" title="받은 실타래">🧶 <b>${m.thanks || 0}</b></span>
       ${heartBtn(m, true)}
@@ -317,7 +319,7 @@ function caseFormHTML(c) {
     if (k && !(k in filled)) filled[k] = st.slice(k.length + 1).trim(); else extra.push(st);
   });
   const ph = { '1학년': '예: 전공 기초, 학생회', '2학년': '예: 한국사 자격증, 컴활 1급', '3학년': '예: 공기업 체험형 인턴, 정책 공모전', '4학년': '예: NCS 스터디 6개월, 자소서 첨삭', '졸업 후': '예: 졸업 직후 최종 합격' };
-  const guess = { '공기업 행정직': 'public', '국가직 공무원': 'gov', '지방직 공무원': 'gov', '군무원': 'gov', '교육행정': 'gov', '경찰·소방 행정': 'gov', '사기업 HR(인사)': 'private', '사무직·경영지원': 'private', '마케팅·홍보': 'private', '금융권': 'private', '법무·노무': 'private', '기획·전략': 'private', '컨설팅': 'private', '창업': 'private', '언론·출판': 'private' }[ME.job];
+  const guess = (jobCat(ME.job) || {}).id;
   const cat = c ? c.category : guess || 'etc';
   return `<label class="field">어느 타래에 엮을까요?<select name="category" required>${CASE_CATEGORIES.map((t) => `<option value="${t.id}"${t.id === cat ? ' selected' : ''}>${Hank.esc(t.title)} (${Hank.esc(t.hint)})</option>`).join('')}</select></label>
     <p class="note">직무는 가입할 때 적은 <b>${Hank.esc(ME.job || '지금 직무')}</b>로 들어가요. (내 프로필에서 바꿀 수 있어요)</p>

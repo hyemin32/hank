@@ -80,12 +80,19 @@ const Hank = (() => {
     });
     return row;
   };
+  // 예전 항목 이름을 새 분류 이름으로 (data.js 의 LEGACY_VALUES)
+  const up = (v) => (typeof upgradeValue === 'function' ? upgradeValue(v) : v);
+  const upgradeMember = (m) => {
+    ['jobs', 'fields', 'certs', 'careers'].forEach((k) => { if (Array.isArray(m[k])) m[k] = [...new Set(m[k].map(up))]; });
+    if (m.job) m.job = up(m.job);
+    return m;
+  };
   const fromRows = (p, pi) => {
     const m = { id: p.id, role: p.role, banned: p.banned, joined: (p.created_at || '').slice(0, 10), createdAt: p.created_at, gradeCheckedAt: p.grade_checked_at || null,
       entryYear: p.entry_year || null, withdrawnAt: p.withdrawn_at || null, emailNotify: p.email_notify !== false };
     Object.entries(PROFILE_KEYS).forEach(([js, db]) => { m[js] = p[db] ?? (ARRAY_KEYS.includes(js) ? [] : ''); });
     if (pi) Object.entries(PRIVATE_KEYS).forEach(([js, db]) => { m[js] = pi[db] ?? ''; });
-    return m;
+    return upgradeMember(m);
   };
 
   /* ---------- 불러온 데이터 ---------- */
@@ -105,7 +112,7 @@ const Hank = (() => {
       const sec = /방금/.test(w) ? 30 : /분/.test(w) ? n * 60 : /시간/.test(w) ? n * 3600 : /어제/.test(w) ? 86400 * 1.2 : /일/.test(w) ? n * 86400 : 3600;
       return new Date(Date.now() - sec * 1000).toISOString();
     };
-    D.profiles = MEMBERS.map((m) => ({ ...m, role: 'member', banned: false, entryYear: parseInt(String(m.studentId).slice(0, 4), 10) || null }));
+    D.profiles = MEMBERS.map((m) => upgradeMember({ ...m, jobs: [...(m.jobs || [])], role: 'member', banned: false, entryYear: parseInt(String(m.studentId).slice(0, 4), 10) || null }));
     D.me = D.profiles.find((m) => m.id === 's1');
     D.session = { user: { id: 's1', email: 'demo@hank' } };
     D.questions = QUESTIONS.map((q) => ({ id: q.id, tag: q.tag, title: q.title, body: q.body, anon: q.anon, kind: q.kind, author_id: q.anon ? null : q.author, to_id: q.to || null, hidden: false, created_at: agoToIso(q.when), assigned_at: agoToIso(q.when) }));
@@ -404,7 +411,7 @@ const Hank = (() => {
   /* ---------- 질문·답변 ---------- */
   const shapeAnswer = (a) => ({ id: a.id, by: a.author_id, text: a.body, when: stamp(a.created_at), created: a.created_at, hidden: !!a.hidden, reason: a.hidden_reason || null, stub: !!a.stub });
   const shapeQuestion = (q) => ({
-    id: String(q.id), tag: q.tag, title: q.title, body: q.body, anon: q.anon, kind: q.kind, hidden: q.hidden, reason: q.hidden_reason || null, stub: !!q.stub,
+    id: String(q.id), tag: up(q.tag), title: q.title, body: q.body, anon: q.anon, kind: q.kind, hidden: q.hidden, reason: q.hidden_reason || null, stub: !!q.stub,
     author: q.author_id || D.owners[q.id] || null, owner: D.owners[q.id] || null, to: q.to_id,
     when: stamp(q.created_at), created: q.created_at, assigned: q.assigned_at, assignedWhen: stamp(q.assigned_at || q.created_at),
     answers: D.answers.filter((a) => a.question_id === q.id).map(shapeAnswer),
@@ -527,7 +534,7 @@ const Hank = (() => {
   }
 
   /* ---------- 진로 타래 사례 ---------- */
-  const cases = () => D.cases.map((c) => ({ id: c.id, by: c.author_id, category: c.category, job: c.job, steps: c.steps || [], when: stamp(c.created_at) }));
+  const cases = () => D.cases.map((c) => ({ id: c.id, by: c.author_id, category: c.category, job: up(c.job), steps: c.steps || [], when: stamp(c.created_at) }));
   // 사례를 쓸 수 있는 사람: 실 잇기에 나오는 졸업생
   const canWriteCase = () => !!D.me && D.me.type === 'alumni' && !D.me.banned;
   async function addCase(c) {
@@ -570,6 +577,16 @@ const Hank = (() => {
       if (q.owner === me) q.answers.filter((a) => !a.hidden && a.by !== me && recent(a.created)).forEach((a) =>
         out.push({ at: a.created, kind: 'answer', text: `${nick(a.by)}님이 내 질문 ‘${q.title}’에 답했어요`, href: 'question.html?id=' + q.id }));
       if (q.kind === 'private' && q.to === me && recent(q.assigned || q.created)) out.push({ at: q.assigned || q.created, kind: 'ask', text: `나에게 비공개 질문이 왔어요: ‘${q.title}’`, href: 'question.html?id=' + q.id });
+    });
+    // 내 관심 직무·키워드와 관련된 공개 질문 (메일 대신 종 알림으로, 최근 14일)
+    const meP = D.me || {};
+    const myTags = tagsOf(meP).concat(meP.job || []);
+    const myCats = [...new Set(myTags.map((t) => (typeof jobCat === 'function' && jobCat(t) ? jobCat(t).title : null)).filter(Boolean))];
+    questions().filter((q) => q.kind === 'public' && !q.hidden && q.owner !== me && q.author !== me && q.created && daysSince(q.created) < 14).forEach((q) => {
+      const t = norm(q.title + ' ' + (q.body || ''));
+      let why = myTags.includes(q.tag) ? q.tag : myTags.find((x) => { const l = norm(String(x).split(' · ').pop()); return l.length >= 3 && t.includes(l); });
+      if (!why) { const c = typeof jobCat === 'function' && jobCat(q.tag); if (c && myCats.includes(c.title)) why = c.title; }
+      if (why) out.push({ at: q.created, kind: 'match', text: `나의 ‘${String(why).split(' · ').pop()}’과(와) 관련된 공개 질문이 올라왔어요: ‘${q.title}’`, href: 'question.html?id=' + q.id });
     });
     D.thanks.filter((t) => t.receiver_id === me && recent(t.created_at)).forEach((t) => {
       const a = D.answers.find((x) => String(x.id) === String(t.answer_id));
