@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261211h">
+<link rel="stylesheet" href="assets/style.css?v=20261212a">
 </head>
 <body>
 <div class="wrap">
@@ -62,12 +62,12 @@
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261211h"></script>
+<script src="assets/data.js?v=20261212a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261211h"></script>
-<script src="assets/store.js?v=20261211h"></script>
-<script type="text/hank" src="assets/layout.js?v=20261211h"></script>
-<script type="text/hank" src="assets/questions.js?v=20261211h"></script>
+<script src="assets/config.js?v=20261212a"></script>
+<script src="assets/store.js?v=20261212a"></script>
+<script type="text/hank" src="assets/layout.js?v=20261212a"></script>
+<script type="text/hank" src="assets/questions.js?v=20261212a"></script>
 <script type="text/hank">
 
 const pub = Hank.questions().filter(q => q.kind === 'public');
@@ -89,7 +89,7 @@ search.addEventListener('input', runSearch);
 const kq = new URLSearchParams(location.search).get('k');
 if (kq) { search.value = kq; runSearch(); }
 
-document.getElementById('ask-tag').innerHTML = JOBS.map(j => `<option>${Hank.esc(j)}</option>`).join('') + '<option>기타</option>';
+document.getElementById('ask-tag').innerHTML = JOB_TREE.map(c => `<optgroup label="${Hank.esc(c.title)}">${JOB_ITEMS.filter(x => x.catId === c.id).map(x => `<option value="${Hank.esc(x.value)}">${Hank.esc(x.label)}</option>`).join('')}</optgroup>`).join('') + '<option>기타</option>';
 const people = Hank.members().filter(m => m.id !== ME.id && !m.banned && !m.withdrawnAt);
 const seniors = people.filter(m => m.type === 'alumni');
 const opt = m => `<option value="${m.id}">${Hank.esc(m.nickname)} · ${Hank.esc(Hank.badgeOf(m))}${m.type === 'alumni' && m.job ? ' · ' + Hank.esc(m.job) : ''}</option>`;
@@ -121,6 +121,6 @@ f.addEventListener('submit', async (e) => {
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261211h"></script>
+<script src="assets/boot.js?v=20261212a"></script>
 </body>
 </html>

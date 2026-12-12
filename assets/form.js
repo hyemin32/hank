@@ -9,7 +9,48 @@ const HankForm = (() => {
   const titleOf = (s, type) => (type === 'alumni' && s.titleAlumni) || s.title;
   const descOf = (s, type) => (type === 'alumni' && s.descAlumni) || s.desc;
 
-  const chip = (v, on) => `<button type="button" class="chip" data-value="${esc(v)}" aria-pressed="${on ? 'true' : 'false'}">${esc(v)}</button>`;
+  const chip = (v, on, label) => `<button type="button" class="chip" data-value="${esc(v)}" aria-pressed="${on ? 'true' : 'false'}">${esc(label || v)}</button>`;
+  const treeOf = (name) => ({ JOB_TREE, FIELD_TREE, CERT_TREE, CAREER_TREE })[name] || [];
+  // 바뀐 걸 알려요 (내 프로필 자동 저장에 써요)
+  const changed = (el) => el.dispatchEvent(new CustomEvent('hank:change', { bubbles: true }));
+  const selChip = (v) => `<button type="button" class="chip sel" data-value="${esc(v)}" aria-pressed="true" title="누르면 빼요">${esc(v)} <span aria-hidden="true">×</span></button>`;
+  function catCounts(f) {
+    const vals = [...f.querySelectorAll('.sel-chips .chip')].map((c) => c.dataset.value);
+    f.querySelectorAll('.cat-btn').forEach((b) => {
+      const c = JOB_TREE.find((x) => x.id === b.dataset.cat);
+      const n = vals.filter((v) => v.startsWith(c.title + ' · ')).length;
+      b.querySelector('.cnt').textContent = n ? n : '';
+      b.classList.toggle('has', n > 0);
+    });
+    f.querySelector('.sel-empty').classList.toggle('hidden', vals.length > 0);
+  }
+  // 1차 분류를 누르면 뜨는 작은 창
+  function openCat(f, catId) {
+    const c = JOB_TREE.find((x) => x.id === catId);
+    const box = f.querySelector('.sel-chips');
+    const has = (v) => !!box.querySelector(`.chip[data-value="${CSS.escape(v)}"]`);
+    const dlg = document.createElement('dialog');
+    dlg.className = 'modal wide cat-modal';
+    dlg.innerHTML = `<div class="form"><h2>${c.icon} ${esc(c.title)}</h2><p class="muted small">해당하는 걸 모두 눌러 주세요. 다시 누르면 빠져요.</p>
+      ${c.groups.map((g) => `<div class="cat-group"><div class="cat-title">${esc(g.title)}</div><div class="chips pick">${g.items.map((i) => chip(`${c.title} · ${i}`, has(`${c.title} · ${i}`), i)).join('')}</div></div>`).join('')}
+      <div class="step-btns"><button type="button" class="btn" data-done>다 골랐어요</button></div></div>`;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click', (e) => {
+      const ch = e.target.closest('.chip');
+      if (ch) {
+        const on = ch.getAttribute('aria-pressed') !== 'true';
+        ch.setAttribute('aria-pressed', on);
+        const ex = box.querySelector(`.chip[data-value="${CSS.escape(ch.dataset.value)}"]`);
+        if (on && !ex) box.insertAdjacentHTML('beforeend', selChip(ch.dataset.value));
+        if (!on && ex) ex.remove();
+        catCounts(f); changed(f);
+        return;
+      }
+      if (e.target.closest('[data-done]') || e.target === dlg) dlg.close();
+    });
+    dlg.addEventListener('close', () => { dlg.remove(); f.querySelector(`.cat-btn[data-cat="${catId}"]`)?.focus(); });
+    dlg.showModal();
+  }
 
   // 같은 뜻 말 → 목록 항목 (data.js 의 SYNONYMS)
   const squash = (t) => String(t || '').toLowerCase().replace(/[\s·().\-]/g, '');
@@ -48,7 +89,33 @@ const HankForm = (() => {
         const extra = sel.filter((x) => !f.options.includes(x));
         return `<div class="field" data-key="${f.key}" data-type="chips"${f.required ? ' data-required="1"' : ''}>${label}
           <div class="chips pick">${f.options.concat(extra).map((o) => chip(o, sel.includes(o))).join('')}</div>
-          ${f.custom ? `<div class="add-row"><input type="text" placeholder="목록에 없으면 직접 적고 추가" aria-label="직접 입력"><button type="button" class="btn sm line add-btn">추가</button></div><span class="note">‘컴활’, ‘토익’처럼 목록에 있는 말과 같은 뜻이면 목록 항목으로 바꿔 넣어 실이 잘 이어지게 해요.</span>` : ''}${hint}</div>`;
+          ${f.custom ? `<div class="add-row"><input type="text" placeholder="목록에 없으면 직접 적고 추가" aria-label="직접 입력"><button type="button" class="btn sm line add-btn">추가</button></div><span class="note">목록에 있는 말과 뜻이 같으면(예: ‘컴활’ → 컴퓨터활용능력) 목록 항목으로 골라 드려요. 같은 항목을 고른 사람끼리 실이 이어져요.</span>` : ''}${hint}</div>`;
+      }
+      case 'jobselect': {
+        // 졸업생 '지금 직무': 1차 분류별로 묶은 목록
+        const known = JOBS.includes(v) || ['구직 중', '기타'].includes(v);
+        return `<label class="field" data-key="${f.key}" data-type="select">${label}<select${req}><option value="">골라 주세요</option>
+          ${JOB_TREE.map((c) => `<optgroup label="${esc(c.title)}">${JOB_ITEMS.filter((x) => x.catId === c.id).map((x) => `<option value="${esc(x.value)}"${x.value === v ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>`).join('')}
+          <optgroup label="그 밖에">${['구직 중', '기타'].map((o) => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}${v && !known ? `<option selected>${esc(v)}</option>` : ''}</optgroup></select>${hint}</label>`;
+      }
+      case 'tree': {
+        // 관심 직무: 1차 분류 버튼 → 작은 창에서 고르기
+        const sel = v || [];
+        return `<div class="field" data-key="${f.key}" data-type="tree"${f.required ? ' data-required="1"' : ''}>${label}
+          <div class="cat-btns">${JOB_TREE.map((c) => `<button type="button" class="cat-btn" data-cat="${c.id}"><span aria-hidden="true">${c.icon}</span> ${esc(c.title)} <b class="cnt"></b></button>`).join('')}</div>
+          <div class="sel-box"><div class="cat-title">고른 직무 <span class="muted small">(누르면 빠져요)</span></div><p class="muted small sel-empty">아직 고른 직무가 없어요. 위 버튼을 눌러 골라 주세요.</p><div class="chips sel-chips">${sel.map(selChip).join('')}</div></div>
+          ${f.custom ? `<div class="add-row"><input type="text" placeholder="목록에 없으면 직접 적고 추가" aria-label="직접 입력"><button type="button" class="btn sm line add-btn">추가</button></div><span class="note">목록에 있는 말과 뜻이 같으면(예: ‘7급’ → 공무원 · 국가직) 목록 항목으로 골라 드려요. 같은 항목을 고른 사람끼리 실이 이어져요.</span>` : ''}${hint}</div>`;
+      }
+      case 'cats': {
+        // 관심 분야·자격증·경력: 카테고리마다 둥근 버튼
+        const sel = v || [];
+        const tree = treeOf(f.tree);
+        const all = tree.flatMap((g) => g.items);
+        const extra = sel.filter((x) => !all.includes(x));
+        const groups = tree.concat(extra.length ? [{ title: '직접 적은 것', items: extra }] : []);
+        return `<div class="field" data-key="${f.key}" data-type="cats">${label}
+          ${groups.map((g) => `<div class="cat-group"${g.title === '직접 적은 것' ? ' data-custom="1"' : ''}><div class="cat-title">${esc(g.title)}</div><div class="chips pick">${g.items.map((o) => chip(o, sel.includes(o))).join('')}</div></div>`).join('')}
+          ${f.custom ? `<div class="add-row"><input type="text" placeholder="목록에 없으면 직접 적고 추가" aria-label="직접 입력"><button type="button" class="btn sm line add-btn">추가</button></div><span class="note">목록에 있는 말과 뜻이 같으면(예: ‘컴활’ → 컴퓨터활용능력, ‘토익’ → TOEIC) 목록 항목으로 골라 드려요. 같은 항목을 고른 사람끼리 실이 이어져요.</span>` : ''}${hint}</div>`;
       }
       case 'checks': {
         const sel = v || [];
@@ -74,20 +141,38 @@ const HankForm = (() => {
 
   // 칩 누르기, 직접 추가, 키워드 찾기
   function wire(root) {
+    root.querySelectorAll('.field[data-type="tree"]').forEach(catCounts);
     root.addEventListener('click', (e) => {
+      const cb = e.target.closest('.cat-btn');
+      if (cb && root.contains(cb)) { openCat(cb.closest('.field'), cb.dataset.cat); return; }
       const c = e.target.closest('.chip');
-      if (c && root.contains(c)) { c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true'); return; }
+      if (c && root.contains(c) && c.closest('.sel-chips')) { const f = c.closest('.field'); c.remove(); catCounts(f); changed(f); return; }
+      if (c && root.contains(c)) { c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true'); changed(c); return; }
       const add = e.target.closest('.add-btn');
       if (add) {
         const f = add.closest('.field');
         const inp = add.parentElement.querySelector('input');
         const raw = inp.value.trim();
         if (!raw) return;
-        const opts = f.dataset.type === 'chips' ? [...f.querySelectorAll('.chip')].map((c) => c.dataset.value) : [...f.querySelectorAll('input[type=checkbox]')].map((c) => c.value);
-        const val = canonical(raw, opts);
+        const t = f.dataset.type;
+        const opts = t === 'tree' ? JOBS : (t === 'chips' || t === 'cats') ? [...f.querySelectorAll('.chip')].map((c) => c.dataset.value) : [...f.querySelectorAll('input[type=checkbox]')].map((c) => c.value);
+        let val = canonical(raw, opts);
+        if (t === 'tree' && val === raw) { const hits = JOB_ITEMS.filter((x) => squash(x.label) === squash(raw)); if (hits.length === 1) val = hits[0].value; }
         if (val !== raw) showToast(`‘${raw}’은(는) 목록의 ‘${val}’(으)로 골랐어요. 같은 항목끼리 실이 이어져요`);
         else if (!opts.includes(val)) showToast(`‘${val}’을(를) 추가했어요. 같은 말을 쓴 사람과 이어지고, 실 잇기 검색에도 나와요`);
-        if (f.dataset.type === 'chips') {
+        if (t === 'tree') {
+          const box = f.querySelector('.sel-chips');
+          if (!box.querySelector(`.chip[data-value="${CSS.escape(val)}"]`)) box.insertAdjacentHTML('beforeend', selChip(val));
+          catCounts(f);
+        } else if (t === 'cats') {
+          const ex = f.querySelector(`.chip[data-value="${CSS.escape(val)}"]`);
+          if (ex) ex.setAttribute('aria-pressed', 'true');
+          else {
+            let g = f.querySelector('.cat-group[data-custom]');
+            if (!g) { f.querySelector('.add-row').insertAdjacentHTML('beforebegin', '<div class="cat-group" data-custom="1"><div class="cat-title">직접 적은 것</div><div class="chips pick"></div></div>'); g = f.querySelector('.cat-group[data-custom]'); }
+            g.querySelector('.chips').insertAdjacentHTML('beforeend', chip(val, true));
+          }
+        } else if (t === 'chips') {
           const ex = f.querySelector(`.chip[data-value="${CSS.escape(val)}"]`);
           if (ex) ex.setAttribute('aria-pressed', 'true'); else f.querySelector('.chips').insertAdjacentHTML('beforeend', chip(val, true));
         } else {
@@ -95,6 +180,7 @@ const HankForm = (() => {
           if (ex) ex.checked = true; else f.querySelector('.check-grid').insertAdjacentHTML('beforeend', `<label class="check box"><input type="checkbox" value="${esc(val)}" checked> ${esc(val)}</label>`);
         }
         inp.value = '';
+        changed(f);
         return;
       }
       const find = e.target.closest('.find-kw');
@@ -132,7 +218,8 @@ const HankForm = (() => {
     root.querySelectorAll('.field[data-key]').forEach((f) => {
       const k = f.dataset.key;
       switch (f.dataset.type) {
-        case 'chips': into[k] = [...f.querySelectorAll('.chip[aria-pressed="true"]')].map((c) => c.dataset.value); break;
+        case 'chips': case 'cats': into[k] = [...f.querySelectorAll('.chip[aria-pressed="true"]')].map((c) => c.dataset.value); break;
+        case 'tree': into[k] = [...f.querySelectorAll('.sel-chips .chip')].map((c) => c.dataset.value); break;
         case 'checks': into[k] = [...f.querySelectorAll('input:checked')].map((c) => c.value); break;
         case 'story':
           into[k] = f.querySelector('textarea').value.trim();
@@ -153,7 +240,7 @@ const HankForm = (() => {
       const name = f.querySelector('.field-label')?.childNodes[0]?.textContent.trim() || '이 항목';
       const req = f.querySelector('[required]') || f.dataset.required;
       if (f.dataset.type === 'consent') { if (!values[k]) return '개인정보 수집·이용에 동의해 주세요'; continue; }
-      if (req && (!values[k] || (Array.isArray(values[k]) && !values[k].length))) return f.dataset.type === 'chips' ? '하나 이상 골라 주세요' : `${name}을(를) 적어 주세요`;
+      if (req && (!values[k] || (Array.isArray(values[k]) && !values[k].length))) return ['chips', 'tree', 'cats'].includes(f.dataset.type) ? (f.dataset.key === 'jobs' ? '직무를 하나 이상 골라 주세요' : '하나 이상 골라 주세요') : `${name}을(를) 적어 주세요`;
       if (k === 'phone' && values.phone && !/^01\d-?\d{3,4}-?\d{4}$/.test(values.phone)) return '전화번호를 숫자만 적어 주세요 (예: 01012345678)';
       if (k === 'email' && values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) return '이메일 주소를 확인해 주세요';
       if (k === 'email' && values.email && /@([a-z0-9-]+\.)*(ac\.kr|edu)$/i.test(values.email.trim())) return '학교 메일은 인증번호가 오지 않아요. Gmail, 네이버 같은 개인 메일을 써 주세요';
