@@ -100,28 +100,118 @@ const Hank = (() => {
     staff: null, staffStatus: 'none', staffList: [], accessLog: [], thanks: [], cases: [], suggestions: [], bannedWords: [], demo: false };
 
   /* ---------- 예시(가상 정보)로 둘러보기 ----------
-     처음 화면의 "예시로 둘러보기"를 누르면 data.js 의 가상 회원·질문으로 화면을 보여 줘요. 아무것도 저장되지 않아요. */
-  const isDemo = () => sessionStorage.getItem('hank.demo') === '1';
-  if (new URLSearchParams(location.search).get('demo') === '1') sessionStorage.setItem('hank.demo', '1');
-  const endDemo = () => sessionStorage.removeItem('hank.demo');
-  const demoBlock = () => { if (D.demo) throw new Error('예시 화면에서는 저장되지 않아요. 가입하면 실제로 쓸 수 있어요'); };
+     처음 화면의 "예시로 둘러보기"를 누르면 data.js 의 가상 회원·질문으로 화면을 보여 줘요.
+     위쪽 띠에서 보는 사람을 바꿀 수 있어요: student(재학생 털실초보) · alumni(졸업생 주황털실) · admin(진로국 관리자)
+     예시 화면에서 한 일(질문·답변·신고·관리자 처리)은 이 브라우저 탭에만 잠깐 기억돼요. Supabase에는 저장되지 않아요. */
+  const DEMO_PERSONAS = { student: 's1', alumni: 'm1', admin: 'staff-career' };
+  const demoPersona = () => { const v = sessionStorage.getItem('hank.demo'); return v === '1' ? 'student' : DEMO_PERSONAS[v] ? v : null; };
+  const isDemo = () => !!demoPersona();
+  {
+    const p = new URLSearchParams(location.search).get('demo');
+    if (p === '1' || DEMO_PERSONAS[p]) {
+      if (!isDemo()) sessionStorage.removeItem('hank.demoWorld');      // 새로 시작하면 예시 데이터도 처음 상태로
+      sessionStorage.setItem('hank.demo', p === '1' ? 'student' : p);
+    }
+  }
+  const endDemo = () => { ['hank.demo', 'hank.demoWorld', 'hank.demoStaffIn'].forEach((k) => sessionStorage.removeItem(k)); };
+  // 보는 사람 바꾸기 (관리자는 다시 본인 확인부터)
+  const switchDemo = (p) => { sessionStorage.setItem('hank.demo', p); sessionStorage.removeItem('hank.demoStaffIn'); sessionStorage.removeItem('hank.housekeeping'); };
+  const demoBlock = (what) => { if (D.demo) throw new Error(what || '예시 화면에서는 할 수 없어요. 가입하면 실제로 쓸 수 있어요'); };
+  const agoToIso = (w) => {
+    const n = parseInt(w, 10) || 1;
+    const sec = /방금/.test(w) ? 30 : /분/.test(w) ? n * 60 : /시간/.test(w) ? n * 3600 : /어제/.test(w) ? 86400 * 1.2 : /일/.test(w) ? n * 86400 : 3600;
+    return new Date(Date.now() - sec * 1000).toISOString();
+  };
+  const daysAgoIso = (n) => new Date(Date.now() - n * 86400000).toISOString();
+  // 처음 예시 데이터 만들기 (data.js → 데이터베이스와 같은 모양)
+  function demoSeed() {
+    const W = {};
+    W.profiles = MEMBERS.map((m) => upgradeMember({ ...m, jobs: [...(m.jobs || [])], fields: [...(m.fields || [])], certs: [...(m.certs || [])], careers: [...(m.careers || [])],
+      role: 'member', banned: !!m.banned, emailNotify: true, entryYear: parseInt(String(m.studentId).slice(0, 4), 10) || null,
+      createdAt: daysAgoIso(m.joinedDays || 0), joined: daysAgoIso(m.joinedDays || 0).slice(0, 10), withdrawnAt: m.withdrawnDays ? daysAgoIso(m.withdrawnDays) : null }));
+    W.profiles.forEach((m) => { delete m.joinedDays; delete m.withdrawnDays; delete m.threads; });
+    const aid = (q, i) => q + '-' + i;
+    W.questions = QUESTIONS.map((q) => ({ id: q.id, tag: q.tag, title: q.title, body: q.body, anon: q.anon, kind: q.kind, author_id: q.anon ? null : q.author, to_id: q.to || null,
+      hidden: !!q.hidden, hidden_reason: q.hidden || null, created_at: agoToIso(q.when), assigned_at: agoToIso(q.when) }));
+    W.answers = QUESTIONS.flatMap((q) => q.answers.map((a, i) => ({ id: aid(q.id, i), question_id: q.id, author_id: a.by, body: a.text, hidden: !!a.hidden, hidden_reason: a.hidden || null, created_at: agoToIso(a.when) })));
+    W.owners = Object.fromEntries(QUESTIONS.map((q) => [q.id, q.author]));
+    W.favs = JSON.parse(JSON.stringify(DEMO_FAVS));
+    // 실타래: 특정 답변에 보낸 것 + 이번 학기(한 달 넘게 전)에 받은 것
+    const givers = ['s2', 's3', 's6', 's1'];
+    W.thanks = DEMO_THANKS.map((t, i) => { const a = W.answers.find((x) => x.id === aid(t.q, t.a)); return { id: 'th' + i, answer_id: a.id, giver_id: t.by, receiver_id: a.author_id, created_at: agoToIso(t.when) }; })
+      .concat(MEMBERS.flatMap((m) => Array.from({ length: m.threads || 0 }, (_, i) => ({ id: m.id + '-t' + i, answer_id: null, giver_id: givers[i % givers.length], receiver_id: m.id, created_at: daysAgoIso(32 + ((i * 7) % 55)) }))));
+    W.cases = THREAD_CASES.map((c, i) => ({ id: 'c' + i, author_id: c.by, category: c.category, job: (MEMBERS.find((m) => m.id === c.by) || {}).job || '', steps: c.steps, created_at: daysAgoIso(i + 2) }));
+    W.reports = DEMO_REPORTS.map((r, i) => ({ id: i + 1, reporter_id: r.by || null, target_id: r.target, question_id: r.q || null, answer_id: r.a !== undefined ? aid(r.q, r.a) : null,
+      target_kind: r.kind || 'answer', text: r.text, reason: r.reason, auto: !!r.auto, status: r.status, created_at: agoToIso(r.when) }));
+    W.banned = DEMO_BANNED.map((b) => { const m = W.profiles.find((p) => p.id === b.member); return { student_id: m.studentId, nickname: m.nickname, name: m.name, phone: m.phone, reason: b.reason, banned_at: agoToIso(b.when) }; });
+    W.suggestions = DEMO_SUGGESTIONS.map((s, i) => ({ id: i + 1, page: s.page, body: s.body, author_id: s.by, done: s.done, created_at: agoToIso(s.when) }));
+    W.staffList = DEMO_STAFF.map((s) => ({ id: s.id, role: s.role, name: s.name, email: s.email, phone: s.phone, approved: s.approved, created_at: agoToIso(s.when), approved_at: s.approved ? agoToIso(s.when) : null }));
+    W.accessLog = DEMO_ACCESS_LOG.map((l) => { const s = W.staffList.find((x) => x.id === l.staff); return { created_at: agoToIso(l.when), operator_name: l.operator, email: s.email, role: s.role, user_agent: l.ua }; });
+    W.bannedWords = [...AUTO_FLAG_WORDS].sort();
+    W.seq = 100;
+    return W;
+  }
+  let W = null;
+  const demoSave = () => { try { sessionStorage.setItem('hank.demoWorld', JSON.stringify(W)); } catch (e) { /* 저장 공간이 부족하면 이번 페이지에서만 */ } loadDemo(); };
+  const demoId = (p) => p + (++W.seq);
   function loadDemo() {
     D.demo = true;
-    const agoToIso = (w) => {
-      const n = parseInt(w, 10) || 1;
-      const sec = /방금/.test(w) ? 30 : /분/.test(w) ? n * 60 : /시간/.test(w) ? n * 3600 : /어제/.test(w) ? 86400 * 1.2 : /일/.test(w) ? n * 86400 : 3600;
-      return new Date(Date.now() - sec * 1000).toISOString();
-    };
-    D.profiles = MEMBERS.map((m) => upgradeMember({ ...m, jobs: [...(m.jobs || [])], role: 'member', banned: false, entryYear: parseInt(String(m.studentId).slice(0, 4), 10) || null }));
-    D.me = D.profiles.find((m) => m.id === 's1');
-    D.session = { user: { id: 's1', email: 'demo@hank' } };
-    D.questions = QUESTIONS.map((q) => ({ id: q.id, tag: q.tag, title: q.title, body: q.body, anon: q.anon, kind: q.kind, author_id: q.anon ? null : q.author, to_id: q.to || null, hidden: false, created_at: agoToIso(q.when), assigned_at: agoToIso(q.when) }));
-    D.answers = QUESTIONS.flatMap((q) => q.answers.map((a, i) => ({ id: q.id + '-' + i, question_id: q.id, author_id: a.by, body: a.text, hidden: false, created_at: agoToIso(a.when) })));
-    D.owners = Object.fromEntries(QUESTIONS.map((q) => [q.id, q.author]));
-    D.favs = ['m1', 'm2'];
-    // 예시 실타래: MEMBERS 의 threads 숫자만큼 이번 학기에 받은 걸로 보여 줘요
-    D.thanks = MEMBERS.flatMap((m) => Array.from({ length: m.threads || 0 }, (_, i) => ({ id: m.id + '-t' + i, answer_id: null, giver_id: 's2', receiver_id: m.id, created_at: new Date(Date.now() - (i + 1) * 86400000 * 2).toISOString() })));
-    D.cases = THREAD_CASES.map((c, i) => ({ id: 'c' + i, author_id: c.by, category: c.category, job: (MEMBERS.find((m) => m.id === c.by) || {}).job || '', steps: c.steps, created_at: new Date(Date.now() - i * 86400000).toISOString() }));
+    if (!W) { try { W = JSON.parse(sessionStorage.getItem('hank.demoWorld')); } catch (e) { W = null; } }
+    if (!W || !W.profiles) { W = demoSeed(); try { sessionStorage.setItem('hank.demoWorld', JSON.stringify(W)); } catch (e) { /* */ } }
+    const p = demoPersona();
+    const uid = DEMO_PERSONAS[p];
+    D.thanks = W.thanks; D.cases = W.cases; D.bannedWords = W.bannedWords; D.owners = W.owners;
+    D.favs = W.favs[uid] || [];
+    if (p === 'admin') {
+      D.session = { user: { id: uid, email: (W.staffList.find((s) => s.id === uid) || {}).email || 'career@example.com' } };
+      D.me = null;
+      D.staff = W.staffList.find((s) => s.id === uid) || null;
+      D.staffStatus = sessionStorage.getItem('hank.demoStaffIn') ? 'active' : 'need_checkin';
+      D.profiles = W.profiles; D.questions = W.questions; D.answers = W.answers;
+      D.reports = W.reports; D.banned = W.banned; D.suggestions = W.suggestions; D.staffList = W.staffList; D.accessLog = W.accessLog;
+    } else {
+      // 회원이 보는 화면: 실제 사이트처럼 탈퇴한 회원·남의 1:1 질문은 안 보여요
+      D.session = { user: { id: uid, email: 'demo@example.com' } };
+      D.staff = null; D.staffStatus = 'none';
+      D.profiles = W.profiles.filter((m) => !m.withdrawnAt);
+      D.me = D.profiles.find((m) => m.id === uid) || null;
+      D.questions = W.questions.filter((q) => q.kind === 'public' || W.owners[q.id] === uid || q.to_id === uid);
+      const qids = new Set(D.questions.map((q) => q.id));
+      D.answers = W.answers.filter((a) => qids.has(a.question_id));
+      D.reports = []; D.banned = []; D.suggestions = []; D.staffList = []; D.accessLog = [];
+    }
+    D.questions.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    D.answers.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  }
+  // 예시: 금지어가 있으면 숨기고 자동 신고
+  const demoModerate = (text, row, kind) => {
+    const hit = flagWords(text);
+    if (!hit.length) return;
+    row.hidden = true; row.hidden_reason = 'word';
+    W.reports.unshift({ id: W.reports.reduce((n, r) => Math.max(n, r.id), 0) + 1, reporter_id: null, target_id: row.author_id || W.owners[row.id] || myId(), question_id: kind === 'question' ? row.id : row.question_id,
+      answer_id: kind === 'answer' ? row.id : null, target_kind: kind, text, reason: '금지어: ' + hit.join(', '), auto: true, status: 'new', created_at: new Date().toISOString() });
+  };
+  // 예시: 질문 직무·키워드가 겹치는 졸업생 중에서 고르기
+  const demoPickAlumni = (q, except) => {
+    const asker = W.profiles.find((m) => m.id === W.owners[q.id]) || {};
+    const want = new Set([q.tag, ...tagsOf(asker)]);
+    const pool = W.profiles.filter((m) => m.type === 'alumni' && !m.banned && !m.withdrawnAt && !except.includes(m.id));
+    const score = (m) => tagsOf(m).concat(m.job || []).filter((t) => want.has(t)).length;
+    const best = Math.max(0, ...pool.map(score));
+    const top = pool.filter((m) => score(m) === best && best > 0);
+    const list = top.length ? top : pool;
+    return list.length ? list[Math.floor(Math.random() * list.length)].id : null;
+  };
+  // 예시: 진로국이 관리자 화면에 들어올 때 하는 정리 (7일 미답변 재배정 + 탈퇴 2년 지난 회원 삭제)
+  function demoHousekeeping() {
+    let reassigned = 0, purged = 0;
+    W.questions.filter((q) => q.kind === 'private' && !q.hidden && daysSince(q.assigned_at) >= 7 && !W.answers.some((a) => a.question_id === q.id && !a.hidden)).forEach((q) => {
+      const to = demoPickAlumni(q, [q.to_id, W.owners[q.id]]);
+      if (to) { q.to_id = to; q.assigned_at = new Date().toISOString(); reassigned++; }
+    });
+    const old = W.profiles.filter((m) => m.withdrawnAt && daysSince(m.withdrawnAt) >= 730).map((m) => m.id);
+    if (old.length) { W.profiles = W.profiles.filter((m) => !old.includes(m.id)); purged = old.length; }
+    sessionStorage.setItem('hank.housekeeping', JSON.stringify({ reassigned, purged }));
   }
 
   const fail = (error, what) => {
@@ -226,11 +316,13 @@ const Hank = (() => {
   /* ---------- 관리자(교수님·조교·진로국) ---------- */
   // 로그인할 때마다 이메일로 인증번호 보내기
   async function staffSendCode() {
+    if (D.demo) return;
     const email = D.session.user.email;
     const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
     if (error) throw new Error(authMessage(error));
   }
   async function staffVerify(code) {
+    if (D.demo) return;
     const email = D.session.user.email;
     let r = await sb.auth.verifyOtp({ email, token: code.trim(), type: 'email' });
     if (r.error) r = await sb.auth.verifyOtp({ email, token: code.trim(), type: 'magiclink' });
@@ -239,6 +331,13 @@ const Hank = (() => {
   }
   // 접속한 사람 이름 + 개인정보 보호 서약 → 접속 기록
   async function staffCheckin(name, agree) {
+    if (D.demo) {
+      W.accessLog.unshift({ created_at: new Date().toISOString(), operator_name: name, email: D.staff.email, role: D.staff.role, user_agent: navigator.userAgent });
+      sessionStorage.setItem('hank.demoStaffIn', '1');
+      demoHousekeeping();
+      demoSave();
+      return;
+    }
     const { error } = await sb.rpc('staff_checkin', { p_operator_name: name, p_agree: !!agree });
     if (error) throw new Error(/NEED_EMAIL_CODE/.test(error.message) ? '이메일 인증번호 확인을 먼저 해 주세요' : /NEED_NAME/.test(error.message) ? '이름을 적어 주세요' : /NEED_AGREE/.test(error.message) ? '서약에 체크해 주세요' : error.message);
     await load();
@@ -248,12 +347,18 @@ const Hank = (() => {
     if (error) throw new Error(/ALREADY_MEMBER/.test(error.message) ? '학생으로 가입한 이메일이에요. 다른 이메일을 써 주세요' : error.message);
   }
   async function approveStaff(id, ok) {
+    if (D.demo) {
+      if (ok) { const x = W.staffList.find((y) => y.id === id); if (x) { x.approved = true; x.approved_at = new Date().toISOString(); } }
+      else W.staffList = W.staffList.filter((y) => y.id !== id);
+      demoSave(); return;
+    }
     const r = ok ? await sb.from('staff').update({ approved: true, approved_at: new Date().toISOString() }).eq('id', id)
       : await sb.from('staff').delete().eq('id', id);
     if (r.error) fail(r.error, '관리자 승인');
     await load();
   }
   async function changePassword(pw) {
+    demoBlock('예시 화면에서는 비밀번호를 바꿀 수 없어요');
     const { error } = await sb.auth.updateUser({ password: pw });
     if (error) throw new Error(/different/i.test(error.message) ? '지금과 다른 비밀번호를 적어 주세요' : authMessage(error));
   }
@@ -315,7 +420,12 @@ const Hank = (() => {
   /* ---------- 나 ---------- */
   const me = () => D.me;
   async function saveMe(v) {
-    demoBlock();
+    if (D.demo) {
+      const m = W.profiles.find((x) => x.id === myId());
+      const keep = { ...v }; delete keep.name; delete keep.studentId;        // 이름·학번은 바꿀 수 없어요
+      Object.assign(m, keep); upgradeMember(m);
+      demoSave(); return D.me;
+    }
     const uid = myId();
     if (!uid) throw new Error('로그인이 필요해요');
     const prof = { id: uid, ...toRow(v, PROFILE_KEYS) };
@@ -353,14 +463,14 @@ const Hank = (() => {
   }
   // 메일 알림 켜기·끄기 (7번째 SQL)
   async function setEmailNotify(on) {
-    demoBlock();
+    if (D.demo) { W.profiles.find((x) => x.id === myId()).emailNotify = !!on; demoSave(); return; }
     const { error } = await sb.from('profiles').update({ email_notify: !!on }).eq('id', myId());
     if (error) fail(error, '메일 알림 설정');
     D.me.emailNotify = !!on;
   }
   // 회원 탈퇴
   async function deleteAccount() {
-    demoBlock();
+    demoBlock('예시 화면에서는 탈퇴할 수 없어요. (실제 사이트에서는 여기서 탈퇴가 끝나요)');
     const { error } = await sb.rpc('delete_my_account');
     if (error) fail(error, '회원 탈퇴');
     await sb.auth.signOut({ scope: 'local' }).catch(() => {});
@@ -379,8 +489,7 @@ const Hank = (() => {
   const answerCount = (id) => D.answers.filter((a) => a.author_id === id && !a.hidden).length;
   const thanksCount = (id, from) => D.thanks.filter((t) => t.receiver_id === id && (!from || new Date(t.created_at) >= from)).length;
   const members = () => D.profiles.map((m) => ({ ...m, threads: answerCount(m.id), thanks: thanksCount(m.id) }));
-  // 진로 타래 사례에 나오는 예시 선배(m1 …)는 data.js 의 MEMBERS 에서 찾아요
-  const member = (id) => members().find((m) => m.id === id) || (D.demo && MEMBERS.find((m) => m.id === id)) || { id, nickname: 'Hank를 떠난 회원', type: 'gone', gone: true };
+  const member = (id) => members().find((m) => m.id === id) || { id, nickname: 'Hank를 떠난 회원', type: 'gone', gone: true };
   // '19학번 · 졸업생' 처럼 보여 주는 표시 (학번 전체는 진로국만 봐요)
   const badgeOf = (m) => {
     if (!m || m.gone) return '';
@@ -421,7 +530,18 @@ const Hank = (() => {
 
   // 질문 올리기 → 새 질문 번호
   async function addQuestion(q) {
-    demoBlock();
+    if (D.demo) {
+      const row = { id: demoId('d'), tag: q.tag, title: q.title, body: q.body || '', anon: !!q.anon, kind: q.kind, author_id: q.anon ? null : myId(), to_id: null, hidden: false, hidden_reason: null, created_at: new Date().toISOString(), assigned_at: new Date().toISOString() };
+      W.owners[row.id] = myId();
+      if (q.kind === 'private') {
+        row.to_id = q.to || demoPickAlumni(row, [myId()]);
+        if (!row.to_id) throw new Error('아직 질문을 받을 수 있는 졸업생 선배가 없어요. 공개 질문으로 올려 주세요');
+      }
+      demoModerate(row.title + '\n' + row.body, row, 'question');
+      W.questions.unshift(row);
+      demoSave();
+      return { id: row.id, to: q.kind === 'private' ? row.to_id : null, hidden: row.hidden };
+    }
     const { data, error } = await sb.rpc('ask_question', { p_tag: q.tag, p_title: q.title, p_body: q.body || '', p_anon: !!q.anon, p_kind: q.kind, p_to: q.to || null });
     if (error && /NO_SENIOR/.test(error.message)) throw new Error('아직 질문을 받을 수 있는 졸업생 선배가 없어요. 공개 질문으로 올려 주세요');
     if (error) fail(error, '질문 올리기');
@@ -432,7 +552,13 @@ const Hank = (() => {
     return { id: String(data), to, hidden: !!(r.data && r.data.hidden) };
   }
   async function addAnswer(qid, a) {
-    demoBlock();
+    if (D.demo) {
+      const row = { id: demoId('a'), question_id: String(qid), author_id: myId(), body: a.text, hidden: false, hidden_reason: null, created_at: new Date().toISOString() };
+      demoModerate(a.text, row, 'answer');
+      W.answers.push(row);
+      demoSave();
+      return row;
+    }
     const { data, error } = await sb.from('answers').insert({ question_id: Number(qid), author_id: myId(), body: a.text }).select().single();
     if (error) fail(error, '답변 올리기');
     D.answers.push(data);
@@ -446,7 +572,13 @@ const Hank = (() => {
     when: new Date(r.created_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
   }));
   async function addReport(r) {
-    demoBlock();
+    if (D.demo) {
+      W.reports.unshift({ id: W.reports.reduce((n, x) => Math.max(n, x.id), 0) + 1, reporter_id: myId(), target_id: r.target || null, question_id: r.question ? String(r.question) : null, answer_id: r.answer ? String(r.answer) : null,
+        target_kind: r.kind === 'question' ? 'question' : 'answer', text: r.text, reason: r.reason, auto: false, status: 'new', created_at: new Date().toISOString() });
+      const t = r.answer ? W.answers.find((x) => String(x.id) === String(r.answer)) : r.kind === 'question' ? W.questions.find((x) => String(x.id) === String(r.question)) : null;
+      if (t) { t.hidden = true; t.hidden_reason = 'report'; }
+      demoSave(); return;
+    }
     const row = { reporter_id: myId(), target_id: r.target || null, question_id: r.question ? Number(r.question) : null, answer_id: r.answer || null, text: r.text, reason: r.reason, auto: !!r.auto };
     if (r.kind === 'question') row.target_kind = 'question';
     const { error } = await sb.from('reports').insert(row);
@@ -456,6 +588,20 @@ const Hank = (() => {
     if (a) a.hidden = true;
   }
   async function setReportStatus(id, s) {
+    if (D.demo) {
+      const r = W.reports.find((x) => String(x.id) === String(id));
+      if (!r) return;
+      r.status = s;
+      const t = r.answer_id ? W.answers.find((x) => x.id === r.answer_id) : r.target_kind === 'question' ? W.questions.find((x) => x.id === r.question_id) : null;
+      const key = r.answer_id ? 'answer_id' : 'question_id';
+      if (t && s === 'ok' && !W.reports.some((x) => x !== r && x[key] === r[key] && (key === 'answer_id' || x.target_kind === 'question') && ['new'].includes(x.status))) { t.hidden = false; t.hidden_reason = null; }
+      if (t && (s === 'hidden' || s === 'banned')) { t.hidden = true; t.hidden_reason = t.hidden_reason || 'staff'; }
+      if (t && s === 'deleted') {
+        if (r.answer_id) W.answers = W.answers.filter((x) => x.id !== r.answer_id);
+        else { W.questions = W.questions.filter((x) => x.id !== r.question_id); W.answers = W.answers.filter((x) => x.question_id !== r.question_id); }
+      }
+      demoSave(); return;
+    }
     if (s === 'deleted') {            // 부적절한 글 삭제 (신고 기록은 남아요)
       const { error } = await sb.rpc('moderate_delete', { p_report: Number(id) });
       if (error) fail(error, '글 삭제');
@@ -483,16 +629,32 @@ const Hank = (() => {
     return { id: m ? m.id : null, studentId: b.student_id, nickname: b.nickname, name: b.name, phone: b.phone, when: new Date(b.banned_at).toLocaleDateString('ko-KR') };
   });
   async function ban(member, reason) {
+    if (D.demo) {
+      const m = W.profiles.find((x) => x.id === member.id);
+      if (m && !m.banned) { m.banned = true; W.banned.unshift({ student_id: m.studentId, nickname: m.nickname, name: m.name, phone: m.phone, reason: reason || null, banned_at: new Date().toISOString() }); }
+      demoSave(); return;
+    }
     const { error } = await sb.rpc('ban_member', { p_target: member.id, p_reason: reason || null });
     if (error) fail(error, '방출');
     await load();
   }
   async function unban(id) {
+    if (D.demo) {
+      const m = W.profiles.find((x) => x.id === id);
+      if (m) { m.banned = false; W.banned = W.banned.filter((b) => b.student_id !== m.studentId); }
+      demoSave(); return;
+    }
     const { error } = await sb.rpc('unban_member', { p_target: id });
     if (error) fail(error, '방출 취소');
     await load();
   }
   async function reassign(qid) {
+    if (D.demo) {
+      const q = W.questions.find((x) => String(x.id) === String(qid));
+      const to = q && demoPickAlumni(q, [q.to_id, W.owners[q.id]]);
+      if (to) { q.to_id = to; q.assigned_at = new Date().toISOString(); }
+      demoSave(); return to;
+    }
     const { data, error } = await sb.rpc('reassign_question', { p_id: Number(qid) });
     if (error) fail(error, '재배정');
     await load();
@@ -505,7 +667,7 @@ const Hank = (() => {
   const toggleFav = (id) => {
     const on = !D.favs.includes(id);
     D.favs = on ? [...D.favs, id] : D.favs.filter((x) => x !== id);
-    if (D.demo) return on;
+    if (D.demo) { W.favs[myId()] = D.favs; demoSave(); return on; }
     const req = on ? sb.from('favorites').insert({ user_id: myId(), senior_id: id }) : sb.from('favorites').delete().eq('user_id', myId()).eq('senior_id', id);
     req.then(({ error }) => { if (error) { console.error(error); window.showToast && showToast('관심 선배 저장에 실패했어요. 새로고침해 주세요'); } });
     return on;
@@ -515,7 +677,13 @@ const Hank = (() => {
   const thanksFor = (answerId) => D.thanks.filter((t) => String(t.answer_id) === String(answerId));
   const gaveThanks = (answerId) => thanksFor(answerId).some((t) => t.giver_id === myId());
   async function giveThanks(answerId) {
-    demoBlock();
+    if (D.demo) {
+      if (gaveThanks(answerId)) throw new Error('이미 실타래를 보냈어요');
+      const a = W.answers.find((x) => String(x.id) === String(answerId));
+      if (!a || a.author_id === myId()) throw new Error('내 답변에는 보낼 수 없어요');
+      W.thanks.push({ id: demoId('th'), answer_id: a.id, giver_id: myId(), receiver_id: a.author_id, created_at: new Date().toISOString() });
+      demoSave(); return;
+    }
     const { data, error } = await sb.from('thanks').insert({ answer_id: answerId }).select().single();
     if (error) {
       if (error.code === '23505') throw new Error('이미 실타래를 보냈어요');
@@ -538,21 +706,27 @@ const Hank = (() => {
   // 사례를 쓸 수 있는 사람: 실 잇기에 나오는 졸업생
   const canWriteCase = () => !!D.me && D.me.type === 'alumni' && !D.me.banned;
   async function addCase(c) {
-    demoBlock();
+    if (D.demo) { W.cases.unshift({ id: demoId('c'), author_id: myId(), category: c.category, job: c.job, steps: c.steps, created_at: new Date().toISOString() }); demoSave(); return; }
     const { data, error } = await sb.from('career_cases').insert({ category: c.category, job: c.job, steps: c.steps }).select().single();
     if (error) fail(error, '사례 저장');
     D.cases.unshift(data);
   }
   // 내 사례 고치기 (내 프로필 → 진로 타래)
   async function updateCase(id, c) {
-    demoBlock();
+    if (D.demo) { const x = W.cases.find((y) => y.id === id); if (x) Object.assign(x, { category: c.category, job: c.job, steps: c.steps }); demoSave(); return; }
     const { data, error } = await sb.from('career_cases').update({ category: c.category, job: c.job, steps: c.steps }).eq('id', id).select().single();
     if (error) fail(error, '사례 고치기');
     D.cases = D.cases.map((x) => (x.id === id ? data : x));
   }
   // 익명 1:1 질문을 받은 사람이 보는 '질문한 사람' 정보 (9번째 SQL, 닉네임 없이)
   async function askerCard(qid) {
-    if (D.demo) return null;
+    if (D.demo) {
+      // 익명 1:1 질문을 받은 사람에게만, 닉네임 없이 관심사만
+      const q = W.questions.find((x) => String(x.id) === String(qid));
+      const m = q && W.profiles.find((x) => x.id === W.owners[q.id]);
+      if (!m || !(q.to_id === myId() || isStaff())) return null;
+      return { type: m.type, grade: m.grade || '', job: m.job || '', jobs: m.jobs, fields: m.fields, certs: m.certs, careers: m.careers };
+    }
     const { data, error } = await sb.rpc('asker_card', { p_question: Number(qid) });
     if (error) fail(error, '질문한 사람 정보');
     return data;
@@ -560,7 +734,7 @@ const Hank = (() => {
   // 한 사람의 진로 타래 (가장 최근 것)
   const caseOf = (memberId) => cases().find((c) => c.by === memberId) || null;
   async function deleteCase(id) {
-    demoBlock();
+    if (D.demo) { W.cases = W.cases.filter((c) => c.id !== id); demoSave(); return; }
     const { error } = await sb.from('career_cases').delete().eq('id', id);
     if (error) fail(error, '사례 지우기');
     D.cases = D.cases.filter((c) => c.id !== id);
@@ -600,11 +774,13 @@ const Hank = (() => {
   async function addBannedWord(w) {
     w = String(w || '').trim();
     if (!w) return;
+    if (D.demo) { if (!W.bannedWords.includes(w)) W.bannedWords = [...W.bannedWords, w].sort(); demoSave(); return; }
     const { error } = await sb.from('banned_words').insert({ word: w });
     if (error && error.code !== '23505') fail(error, '금지어 추가');
     if (!D.bannedWords.includes(w)) D.bannedWords = [...D.bannedWords, w].sort();
   }
   async function removeBannedWord(w) {
+    if (D.demo) { W.bannedWords = W.bannedWords.filter((x) => x !== w); demoSave(); return; }
     const { error } = await sb.from('banned_words').delete().eq('word', w);
     if (error) fail(error, '금지어 빼기');
     D.bannedWords = D.bannedWords.filter((x) => x !== w);
@@ -612,18 +788,33 @@ const Hank = (() => {
 
   /* ---------- 개선 건의 ---------- */
   async function addSuggestion(page, body) {
-    if (D.demo) return;                                  // 예시 화면에서는 저장하지 않아요
+    if (D.demo) { W.suggestions.unshift({ id: W.suggestions.reduce((n, x) => Math.max(n, x.id), 0) + 1, page, body: body.trim(), author_id: myId(), done: false, created_at: new Date().toISOString() }); demoSave(); return; }
     const { error } = await sb.from('suggestions').insert({ page, body: body.trim() });
     if (error) fail(error, '건의 보내기');
   }
   const suggestions = () => D.suggestions;
   async function setSuggestionDone(id, done) {
+    if (D.demo) { const x = W.suggestions.find((y) => String(y.id) === String(id)); if (x) x.done = done; demoSave(); return; }
     const { error } = await sb.from('suggestions').update({ done }).eq('id', id);
     if (error) fail(error, '건의 처리');
     const x = D.suggestions.find((y) => y.id === Number(id));
     if (x) x.done = done;
   }
   const housekeeping = () => { try { return JSON.parse(sessionStorage.getItem('hank.housekeeping')); } catch (e) { return null; } };
+
+  /* ---------- 예시 화면 위쪽 띠 (보는 사람 바꾸기) ---------- */
+  const demoBar = () => {
+    const p = demoPersona();
+    const b = (id, label) => `<button type="button" class="demo-as" data-demo-as="${id}" aria-pressed="${p === id}">${label}</button>`;
+    return `<div class="demo-bar"><span>예시 화면이에요. 모든 사람과 글은 <b>가상 정보</b>이고, 여기서 한 일은 이 탭에서만 잠깐 기억돼요 (실제 Hank에는 저장되지 않아요).</span>
+      <span class="demo-who">지금 보는 사람: ${b('student', '재학생 · 털실초보')}${b('alumni', '졸업생 · 주황털실')}${b('admin', '진로국 관리자')}</span>
+      <a href="index.html#join" id="demo-join">가입하고 진짜 실 잇기</a></div>`;
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-demo-as]');
+    if (b) { switchDemo(b.dataset.demoAs); location.href = b.dataset.demoAs === 'admin' ? 'admin.html' : 'home.html'; return; }
+    if (e.target.closest('#demo-join')) endDemo();
+  });
 
   /* ---------- 화면 조각 ---------- */
   const AVATAR_COLORS = ['#EE6A24', '#8C2F39', '#5C4636', '#A8691A', '#B84A15'];
@@ -639,7 +830,7 @@ const Hank = (() => {
 
   return {
     sb, load, read, write, esc, ago, stamp, daysSince, semesterStart, semesterRange, session, myId, isStaff, isCareer, staff, staffStatus, staffList, accessLog,
-    staffSendCode, staffVerify, staffCheckin, staffRegister, approveStaff, changePassword, isDemo: isDemoMode, endDemo,
+    staffSendCode, staffVerify, staffCheckin, staffRegister, approveStaff, changePassword, isDemo: isDemoMode, endDemo, switchDemo, demoPersona, demoBar,
     login, logout, signupCheck,
     me, saveMe, claimStaff, startSignup, verifyEmail, resendCode, banned, ban, unban, reassign, members, member, nick, tagsOf, sharedThreads,
     extractKeywords, flagWords, questions, question, addQuestion, addAnswer, reports, addReport, setReportStatus,

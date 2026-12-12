@@ -191,61 +191,6 @@ const REPORT_REASONS = ['욕설·비하 표현', '개인정보·연락처 요구
 // 답변에 이런 표현이 들어가면 자동으로 진로국에 알려요 (자동 감지 단어)
 const AUTO_FLAG_WORDS = ['바보', '멍청', '꺼져', '한심', '병신', '씨발', '시발', 'ㅅㅂ', '닥쳐', '카톡 아이디', '카톡id', '오픈채팅', '전화번호 알려'];
 
-/* ---------- 4. 예시 회원 (시연용 가짜 데이터) ----------
-   name·studentId·phone·company 는 관리자 페이지에서만 보여요. */
-const MEMBERS = [
-  { id: 'm1', type: 'alumni', name: '김하늘', nickname: '주황털실', studentId: '20130112', phone: '010-0000-1101', gradYear: 2019, job: '공기업 행정직', company: 'OO공사', topics: 'NCS · 인턴 경험 · 자기소개서', jobs: ['공기업 행정직'], fields: ['행정', '도시·지역'], certs: ['컴퓨터활용능력', '한국사능력검정', 'TOEIC'], careers: ['공기업·공공기관 인턴', '교외 공모전'], keywords: ['NCS', '공기업 인턴', '수상'], threads: 12, joined: '2026-11-02' },
-  { id: 'm2', type: 'alumni', name: '이도윤', nickname: '7급가는길', studentId: '20110245', phone: '010-0000-1102', gradYear: 2017, job: '국가직 공무원', company: 'OO부', topics: '공부 순서 · 면접 · 공직 생활', jobs: ['국가직 공무원'], fields: ['행정', '경제·금융'], certs: ['한국사능력검정'], careers: ['학생회·과대', '교육 봉사·멘토링'], keywords: ['공무원 시험', '리더십', '교육'], threads: 8, joined: '2026-11-03' },
-  { id: 'm3', type: 'alumni', name: '박서연', nickname: '원무과실타래', studentId: '20140318', phone: '010-0000-1103', gradYear: 2020, job: '병원행정', company: 'OO대학교병원', topics: '병원 취업 · 자격증 · 직무 전환', jobs: ['병원행정'], fields: ['보건·의료', '복지'], certs: ['병원행정사', '컴퓨터활용능력'], careers: ['봉사활동'], keywords: ['병원행정', '봉사활동'], threads: 5, joined: '2026-11-05' },
-  { id: 'm4', type: 'alumni', name: '최지호', nickname: '구청다니는실', studentId: '20150407', phone: '010-0000-1104', gradYear: 2021, job: '지방직 공무원', company: 'OO구청', topics: '지방직 시험 · 민원 업무 · 순환 근무', jobs: ['지방직 공무원'], fields: ['행정', '복지', '안전·재난'], certs: ['한국사능력검정', '컴퓨터활용능력'], careers: ['행정기관 아르바이트'], keywords: ['공무원 시험', '행정 실무'], threads: 7, joined: '2026-11-06' },
-  { id: 'm5', type: 'alumni', name: '정유나', nickname: '인사팀바늘', studentId: '20120533', phone: '010-0000-1105', gradYear: 2018, job: '사기업 HR(인사)', company: 'OO전자', topics: '행정학과에서 사기업 가기 · HR 직무', jobs: ['사기업 HR(인사)', '사무직·경영지원'], fields: ['노동', '청년'], certs: ['OPIc', '사회조사분석사'], careers: ['사기업 인턴', '학생회·과대', '공모전 수상'], keywords: ['사기업 인턴', '리더십', '수상', '데이터 분석'], threads: 9, joined: '2026-11-08' },
-  { id: 'm6', type: 'alumni', name: '한예준', nickname: '멀리가는실', studentId: '20100611', phone: '010-0000-1106', gradYear: 2016, job: 'NGO·국제개발', company: 'OO국제협력단체', topics: 'NGO 채용 · 해외 파견 · 봉사 경험', jobs: ['NGO·국제개발'], fields: ['국제', '인권', '교육'], certs: ['TOEIC', 'OPIc'], careers: ['해외 경험(교환·어학연수)', '봉사활동'], keywords: ['해외 경험', '봉사활동', '교육'], threads: 4, joined: '2026-11-09' },
-  { id: 'm7', type: 'alumni', name: '윤채아', nickname: '기획하는코바늘', studentId: '20160722', phone: '010-0000-1107', gradYear: 2022, job: '공기업 행정직', company: 'OO공단', topics: '청년 인턴 · 공기업 면접 · 전공 시험', jobs: ['공기업 행정직', '기획·전략'], fields: ['환경', '행정'], certs: ['컴퓨터활용능력', 'TOEIC Speaking'], careers: ['공기업·공공기관 인턴', '서포터즈·기자단'], keywords: ['공기업 인턴', 'NCS', '대외활동'], threads: 3, joined: '2026-11-12' },
-  { id: 'm8', type: 'alumni', name: '오승민', nickname: '정책뜨개', studentId: '20090815', phone: '010-0000-1108', gradYear: 2015, job: '정책연구', company: 'OO정책연구원', topics: '대학원 진학 · 연구직 · 보고서 쓰기', jobs: ['정책연구', '공공기관 연구직'], fields: ['행정', '교육', '도시·지역'], certs: ['사회조사분석사'], careers: ['연구 보조(RA)', '공모전 수상'], keywords: ['연구', '데이터 분석', '수상'], threads: 6, joined: '2026-11-15' },
-  { id: 'm9', type: 'alumni', name: '조태현', nickname: '익명의실', studentId: '20170930', phone: '010-0000-1109', gradYear: 2023, job: '사무직·경영지원', company: 'OO상사', topics: '사무직 취업', jobs: ['사무직·경영지원'], fields: ['경제·금융'], certs: ['MOS'], careers: [], keywords: [], threads: 0, joined: '2026-12-01' },
-  { id: 'm10', type: 'alumni', name: '배수아', nickname: '실뜨기주무관', studentId: '20180214', phone: '010-0000-1110', gradYear: 2024, job: '지방직 공무원', company: 'OO시청', topics: '9급 단기 합격 · 시청 업무 · 공부 계획', jobs: ['지방직 공무원'], fields: ['행정', '청년'], certs: ['한국사능력검정', '컴퓨터활용능력'], careers: ['행정기관 아르바이트', '동아리 임원'], keywords: ['공무원 시험', '행정 실무', '리더십'], threads: 6, joined: '2026-11-16' },
-  { id: 'm11', type: 'alumni', name: '신도현', nickname: '복지관실타래', studentId: '20150923', phone: '010-0000-1111', gradYear: 2021, job: '사회복지', company: 'OO종합사회복지관', topics: '사회복지사 자격증 · 현장 실습 · 복지관 채용', jobs: ['사회복지'], fields: ['복지', '청년', '여성·가족'], certs: ['사회복지사', '컴퓨터활용능력'], careers: ['봉사활동', '교육 봉사·멘토링'], keywords: ['봉사활동', '교육', '사회복지'], threads: 5, joined: '2026-11-17' },
-  { id: 'm12', type: 'alumni', name: '문가은', nickname: '교육청한올', studentId: '20140504', phone: '010-0000-1112', gradYear: 2020, job: '교육행정', company: 'OO교육청', topics: '교육행정직 시험 · 학교 행정실 생활', jobs: ['교육행정', '지방직 공무원'], fields: ['교육', '행정'], certs: ['한국사능력검정'], careers: ['교육 봉사·멘토링'], keywords: ['공무원 시험', '교육'], threads: 4, joined: '2026-11-18' },
-  { id: 'm13', type: 'alumni', name: '장우진', nickname: '군무원매듭', studentId: '20160311', phone: '010-0000-1113', gradYear: 2022, job: '군무원', company: 'OO사령부', topics: '군무원 행정직 · 전역 후 준비 · 면접', jobs: ['군무원'], fields: ['행정', '안전·재난'], certs: ['한국사능력검정', '컴퓨터활용능력'], careers: ['학생회·과대'], keywords: ['공무원 시험', '리더십'], threads: 3, joined: '2026-11-19' },
-  { id: 'm14', type: 'alumni', name: '류하린', nickname: '홍보하는뜨개', studentId: '20130826', phone: '010-0000-1114', gradYear: 2019, job: '마케팅·홍보', company: 'OO기업', topics: '홍보 직무 · 포트폴리오 · 대외활동', jobs: ['마케팅·홍보', '기획·전략'], fields: ['문화·예술', '청년'], certs: ['TOEIC', 'MOS'], careers: ['서포터즈·기자단', '공모전 수상', '사기업 인턴'], keywords: ['대외활동', '수상', '사기업 인턴'], threads: 7, joined: '2026-11-22' },
-  { id: 'm15', type: 'alumni', name: '권태윤', nickname: '노무하는실', studentId: '20120117', phone: '010-0000-1115', gradYear: 2018, job: '법무·노무', company: 'OO노무법인', topics: '공인노무사 시험 · 노무 실무', jobs: ['법무·노무', '사기업 HR(인사)'], fields: ['노동', '인권'], certs: ['한국사능력검정'], careers: ['연구 보조(RA)'], keywords: ['연구'], threads: 2, joined: '2026-11-23' },
-  { id: 'm16', type: 'alumni', name: '홍서진', nickname: '금고지기실', studentId: '20170402', phone: '010-0000-1116', gradYear: 2023, job: '금융권', company: 'OO은행', topics: '은행 공채 · 금융 자격증 · 인적성', jobs: ['금융권', '사무직·경영지원'], fields: ['경제·금융'], certs: ['TOEIC', '컴퓨터활용능력'], careers: ['사기업 인턴', '동아리 임원'], keywords: ['사기업 인턴', '리더십'], threads: 4, joined: '2026-11-24' },
-  { id: 'm17', type: 'alumni', name: '남지안', nickname: '연구원한타래', studentId: '20110628', phone: '010-0000-1117', gradYear: 2017, job: '공공기관 연구직', company: 'OO연구원', topics: '대학원 · 연구 보조 · 통계 분석', jobs: ['공공기관 연구직', '정책연구'], fields: ['도시·지역', '환경', '행정'], certs: ['사회조사분석사', 'TOEIC'], careers: ['연구 보조(RA)', '교외 공모전'], keywords: ['연구', '데이터 분석'], threads: 5, joined: '2026-11-26' },
-  { id: 's1', type: 'student', name: '서지우', nickname: '털실초보', studentId: '20230101', phone: '010-0000-2201', grade: '3학년', jobs: ['공기업 행정직', '기획·전략'], fields: ['환경', '행정'], certs: ['컴퓨터활용능력'], careers: ['봉사활동'], keywords: ['봉사활동'], threads: 0, joined: '2026-11-20' },
-  { id: 's2', type: 'student', name: '강민서', nickname: '실끝잡기', studentId: '20220456', phone: '010-0000-2202', grade: '4학년', jobs: ['국가직 공무원'], fields: ['행정'], certs: ['한국사능력검정'], careers: ['학생회·과대'], keywords: ['리더십'], threads: 0, joined: '2026-11-21' },
-  { id: 's3', type: 'student', name: '임하은', nickname: '병원가고싶은실', studentId: '20240789', phone: '010-0000-2203', grade: '2학년', jobs: ['병원행정', '사회복지'], fields: ['보건·의료', '복지'], certs: [], careers: ['교육 봉사·멘토링'], keywords: ['교육'], threads: 0, joined: '2026-11-25' },
-];
-
-/* ---------- 5. 예시 질문·답변 ---------- */
-const QUESTIONS = [
-  { id: 'q1', tag: '공기업 행정직', title: '공기업 NCS는 몇 학년부터 준비하셨나요?', author: 's1', anon: true, when: '2시간 전', kind: 'public',
-    body: '3학년인데 아직 NCS를 시작 안 했어요. 선배들은 언제부터, 어떻게 준비하셨는지 궁금해요.',
-    answers: [
-      { by: 'm1', when: '1시간 전', text: '저는 4학년 1학기부터 스터디로 6개월 했어요. 3학년이면 지금은 전공 학점과 인턴 경험을 먼저 챙기는 게 좋아요.' },
-      { by: 'm7', when: '40분 전', text: '저는 3학년 겨울방학에 모듈형 문제집 한 권부터 시작했어요. 너무 이르진 않아요!' },
-      { by: 'm4', when: '10분 전', text: '공기업은 아니지만, 필기 공부는 하루 1시간씩이라도 꾸준히 하는 게 제일 중요했어요.' },
-    ] },
-  { id: 'q2', tag: '국가직 공무원', title: '국가직 7급 행정학 공부 순서가 궁금해요', author: 's2', anon: false, when: '어제', kind: 'public',
-    body: 'PSAT부터 해야 할지, 전공부터 해야 할지 모르겠어요.',
-    answers: [{ by: 'm2', when: '어제', text: '저는 PSAT 기출로 적성부터 확인하고, 헌법 → 행정법 → 행정학 순서로 갔어요.' }] },
-  { id: 'q3', tag: '병원행정', title: '병원행정으로 가려면 어떤 자격증이 도움이 되나요?', author: 's3', anon: true, when: '방금', kind: 'public', body: '병원행정사 말고도 도움이 되는 자격증이 있을까요?', answers: [] },
-  { id: 'q4', tag: '사기업 HR(인사)', title: '행정학 전공으로 사기업 인사팀 지원할 때 강점이 있을까요?', author: 's1', anon: false, when: '3일 전', kind: 'public',
-    body: '공기업만 생각하다가 사기업 HR도 궁금해졌어요.',
-    answers: [
-      { by: 'm5', when: '3일 전', text: '조직론, 인사행정 수업이 면접에서 꽤 좋은 이야깃거리가 됐어요.' },
-      { by: 'm8', when: '2일 전', text: '설문조사·데이터 분석 경험을 같이 보여 주면 좋아요.' },
-    ] },
-  { id: 'q5', tag: '지방직 공무원', title: '지방직 합격 후 첫 발령지는 어떻게 정해지나요?', author: 's2', anon: true, when: '4일 전', kind: 'public',
-    body: '', answers: [{ by: 'm4', when: '4일 전', text: '시·군·구마다 달라요. 보통 주민센터로 먼저 가는 경우가 많아요.' }] },
-  { id: 'q6', tag: 'NGO·국제개발', title: 'NGO 인턴은 학기 중에도 할 수 있나요?', author: 's3', anon: false, when: '5일 전', kind: 'public', body: '', answers: [] },
-];
-
-/* ---------- 6. 예시 신고 (관리자 페이지에 보여요) ---------- */
-const REPORTS = [
-  { id: 'r1', target: 'm9', targetNick: '익명의실', question: 'q1', text: '그런 것도 모르면 한심하네요. 카톡 아이디 알려 주면 알려 줌', reason: '자동 감지: 비하 표현, 연락처 요구', auto: true, when: '오늘 09:12', status: 'new' },
-  { id: 'r2', target: 'm5', targetNick: '인사팀바늘', question: 'q4', text: '제 회사 채용 설명회 링크 남겨요. 많이 와 주세요!', reason: '광고·홍보', auto: false, by: 's2', when: '어제 18:40', status: 'new' },
-];
-
 // 진로 타래 분류 (실제 사이트에서 선배가 사례를 쓸 때 고르는 칸)
 const CASE_CATEGORIES = [   // 관심 직무의 1차 분류와 같아요. 졸업생의 '지금 직무'로 자동으로 골라져요.
   { id: 'gov',      title: '공무원 타래',          color: '#8C2F39', hint: '국가직·지방직·특정직·군무원' },
@@ -254,26 +199,6 @@ const CASE_CATEGORIES = [   // 관심 직무의 1차 분류와 같아요. 졸업
   { id: 'ngo',      title: '비영리·국제 타래',     color: '#4F6B3A', hint: 'NGO·국제기구·사회적기업' },
   { id: 'research', title: '연구·교육 타래',       color: '#B8892B', hint: '연구기관·대학원·교육기관' },
   { id: 'etc',      title: '전문직·기타 타래',     color: '#5C4636', hint: '병원행정·노무사·언론 등' },
-];
-
-// 예시 진로 타래 사례 (예시로 둘러보기에서만 보여요). 쓴 사람은 모두 위 예시 선배(MEMBERS)예요.
-const THREAD_CASES = [
-  { category: 'public', by: 'm1', steps: ['2학년: 전공 학점 관리, 한국사 자격증', '3학년 여름: 공기업 체험형 인턴', '4학년: NCS 스터디 6개월, 자기소개서 첨삭', '졸업 직후 최종 합격'] },
-  { category: 'public', by: 'm7', steps: ['3학년: 청년 인턴(채용형)', '전공 시험 대비로 행정학 다시 정리', '면접 스터디 2개월 후 합격'] },
-  { category: 'gov', by: 'm2', steps: ['3학년 2학기: PSAT 기출로 적성 확인', '졸업 후 1년 반 전업 수험', '헌법·행정법 → 행정학 → 경제학 순서로 공부', '면접 후 최종 합격'] },
-  { category: 'gov', by: 'm4', steps: ['구청 행정 아르바이트로 현장 경험', '4학년부터 9급 준비 1년', '주민센터 발령 후 구청으로 이동'] },
-  { category: 'gov', by: 'm10', steps: ['3학년 겨울: 9급 공부 시작, 하루 6시간 계획표', '4학년 1학기: 수업 줄이고 문제 풀이 위주', '졸업 전 필기 합격, 면접 스터디 1개월', '시청 발령'] },
-  { category: 'gov', by: 'm12', steps: ['교육 봉사로 학교 현장 경험', '졸업 후 교육행정직 1년 준비', '학교 행정실 근무 후 교육청으로 이동'] },
-  { category: 'gov', by: 'm13', steps: ['학생회 활동으로 조직 경험', '전역 후 군무원 행정직 준비 8개월', '면접에서 군 생활 경험을 강점으로'] },
-  { category: 'private', by: 'm5', steps: ['2학년: 학생회 활동으로 조직 경험', '3학년: 노무 관련 교양·OPIc', '4학년: HR 인턴 후 정규직 전환'] },
-  { category: 'private', by: 'm14', steps: ['2학년: 대학생 서포터즈·기자단', '3학년: 홍보 공모전 수상, 포트폴리오 정리', '4학년: 기업 홍보팀 인턴 후 채용'] },
-  { category: 'private', by: 'm15', steps: ['노동법 수업으로 관심 시작', '졸업 후 공인노무사 2년 준비', '노무법인 수습 후 노무사로 근무'] },
-  { category: 'private', by: 'm16', steps: ['경제 동아리 임원', '3학년 겨울 은행 인턴', '인적성·면접 준비 후 은행 공채 합격'] },
-  { category: 'etc', by: 'm3', steps: ['병원행정사 자격증 취득', '대학병원 원무과 계약직 1년', '정규직 채용으로 이동'] },
-  { category: 'ngo', by: 'm6', steps: ['해외 봉사단 1년', 'NGO 사업팀 인턴', '사업 담당자로 채용, 해외 파견'] },
-  { category: 'research', by: 'm8', steps: ['학부 연구 보조(RA)', '행정학 석사', '정책연구원 연구원'] },
-  { category: 'ngo', by: 'm11', steps: ['복지관 봉사 2년', '사회복지사 2급 취득(학점 이수)', '현장 실습 기관에 채용'] },
-  { category: 'research', by: 'm17', steps: ['3학년부터 교수님 연구 보조(RA)', '통계 분석(사회조사분석사) 공부', '석사 후 공공기관 연구원 입사'] },
 ];
 
 /* ---------- 7. 같은 뜻 말 정리 ----------
@@ -326,3 +251,140 @@ const SYNONYMS = {
   '교육 봉사·멘토링': ['멘토링', '교육봉사', '멘토'],
   '서포터즈·기자단': ['서포터즈', '기자단'],
 };
+
+/* =====================================================================
+   예시로 둘러보기 (시연용 가상 데이터) — 실제 사람·회사가 아니에요
+   처음 화면의 '예시로 둘러보기'에서만 쓰여요. 실제 Supabase에는 저장되지 않아요.
+   - 위쪽 띠에서 보는 사람을 바꿀 수 있어요: 재학생(털실초보) · 졸업생(주황털실) · 진로국 관리자
+   - 예시 화면에서 쓴 질문·답변·신고·관리자 처리는 브라우저 탭을 닫거나 '예시 둘러보기 끝내기'를
+     누를 때까지만 기억돼요. (다른 사람에게는 보이지 않아요)
+   - 날짜는 'N일 전'처럼 지금을 기준으로 적어요. (영상을 언제 찍어도 최근 글로 보여요)
+   - name·studentId·phone·company 는 관리자 화면에서만 보여요.
+   ===================================================================== */
+const MEMBERS = [
+  // ----- 졸업생 -----
+  { id: 'm1', type: 'alumni', name: '김하늘', nickname: '주황털실', studentId: '201301120', phone: '010-0000-1101', gradYear: 2019, job: '공기업·공공기관 · 사무행정(일반)', company: 'OO공사', topics: 'NCS · 인턴 경험 · 자기소개서', jobs: ['공기업·공공기관 · 공기업', '공기업·공공기관 · 사무행정(일반)', '공기업·공공기관 · 경영기획'], fields: ['행정', '도시·지역'], certs: ['컴퓨터활용능력', '한국사능력검정', 'TOEIC'], careers: ['공기업·공공기관 인턴', '공모전 수상'], threads: 12, joinedDays: 40 },
+  { id: 'm2', type: 'alumni', name: '이도윤', nickname: '7급가는길', studentId: '201102450', phone: '010-0000-1102', gradYear: 2017, job: '공무원 · 국가직', company: 'OO부', topics: '공부 순서 · 면접 · 공직 생활', jobs: ['공무원 · 국가직', '공무원 · 일반행정'], fields: ['행정', '경제·금융'], certs: ['한국사능력검정'], careers: ['학생회·과대', '교육 봉사·멘토링'], threads: 8, joinedDays: 39 },
+  { id: 'm3', type: 'alumni', name: '박서연', nickname: '원무과실타래', studentId: '201403180', phone: '010-0000-1103', gradYear: 2020, job: '전문직·기타 · 병원행정', company: 'OO대학교병원', topics: '병원 취업 · 자격증 · 직무 전환', jobs: ['전문직·기타 · 병원행정'], fields: ['보건·의료', '복지'], certs: ['병원행정사', '컴퓨터활용능력'], careers: ['봉사활동'], threads: 5, joinedDays: 37 },
+  { id: 'm4', type: 'alumni', name: '최지호', nickname: '구청다니는실', studentId: '201504070', phone: '010-0000-1104', gradYear: 2021, job: '공무원 · 지방직', company: 'OO구청', topics: '지방직 시험 · 민원 업무 · 순환 근무', jobs: ['공무원 · 지방직', '공무원 · 일반행정'], fields: ['행정', '복지', '안전·재난'], certs: ['한국사능력검정', '컴퓨터활용능력'], careers: ['행정기관 근로·아르바이트'], threads: 7, joinedDays: 36 },
+  { id: 'm5', type: 'alumni', name: '정유나', nickname: '인사팀바늘', studentId: '201205330', phone: '010-0000-1105', gradYear: 2018, job: '사기업 · HR(인사)', company: 'OO전자', topics: '행정학과에서 사기업 가기 · HR 직무', jobs: ['사기업 · 대기업', '사기업 · HR(인사)', '사기업 · 사무직·경영지원'], fields: ['노동', '청년'], certs: ['OPIc', '사회조사분석사'], careers: ['사기업 인턴', '학생회·과대', '공모전 수상'], threads: 9, joinedDays: 34 },
+  { id: 'm6', type: 'alumni', name: '한예준', nickname: '멀리가는실', studentId: '201006110', phone: '010-0000-1106', gradYear: 2016, job: '비영리·국제 · 국제개발협력(ODA)', company: 'OO국제협력단체', topics: 'NGO 채용 · 해외 파견 · 봉사 경험', jobs: ['비영리·국제 · NGO·시민단체', '비영리·국제 · 국제개발협력(ODA)'], fields: ['국제개발협력', '인권', '교육'], certs: ['TOEIC', 'OPIc'], careers: ['해외 경험(교환·어학연수)', '봉사활동'], threads: 4, joinedDays: 33 },
+  { id: 'm7', type: 'alumni', name: '윤채아', nickname: '기획하는코바늘', studentId: '201607220', phone: '010-0000-1107', gradYear: 2022, job: '공기업·공공기관 · 경영기획', company: 'OO공단', topics: '청년 인턴 · 공기업 면접 · 전공 시험', jobs: ['공기업·공공기관 · 준정부기관', '공기업·공공기관 · 경영기획'], fields: ['환경·기후', '행정'], certs: ['컴퓨터활용능력', 'TOEIC Speaking'], careers: ['공기업·공공기관 인턴', '서포터즈·기자단'], threads: 3, joinedDays: 30 },
+  { id: 'm8', type: 'alumni', name: '오승민', nickname: '정책뜨개', studentId: '200908150', phone: '010-0000-1108', gradYear: 2015, job: '연구·교육 · 정책연구', company: 'OO정책연구원', topics: '대학원 진학 · 연구직 · 보고서 쓰기', jobs: ['연구·교육 · 국책연구기관', '연구·교육 · 정책연구'], fields: ['행정', '교육', '도시·지역'], certs: ['사회조사분석사'], careers: ['연구 보조(RA)', '공모전 수상'], threads: 6, joinedDays: 27 },
+  { id: 'm9', type: 'alumni', name: '조태현', nickname: '익명의실', studentId: '201709300', phone: '010-0000-1109', gradYear: 2023, job: '사기업 · 사무직·경영지원', company: 'OO상사', topics: '사무직 취업', jobs: ['사기업 · 중소기업', '사기업 · 사무직·경영지원'], fields: ['경제·금융'], certs: ['MOS'], careers: [], threads: 0, joinedDays: 11 },
+  { id: 'm10', type: 'alumni', name: '배수아', nickname: '실뜨기주무관', studentId: '201802140', phone: '010-0000-1110', gradYear: 2024, job: '공무원 · 지방직', company: 'OO시청', topics: '9급 단기 합격 · 시청 업무 · 공부 계획', jobs: ['공무원 · 지방직', '공무원 · 일반행정'], fields: ['행정', '청년'], certs: ['한국사능력검정', '컴퓨터활용능력'], careers: ['행정기관 근로·아르바이트', '동아리 임원'], threads: 6, joinedDays: 26 },
+  { id: 'm11', type: 'alumni', name: '신도현', nickname: '복지관실타래', studentId: '201509230', phone: '010-0000-1111', gradYear: 2021, job: '비영리·국제 · 사회복지 실무', company: 'OO종합사회복지관', topics: '사회복지사 자격증 · 현장 실습 · 복지관 채용', jobs: ['비영리·국제 · 재단·복지기관', '비영리·국제 · 사회복지 실무'], fields: ['복지', '청년', '여성·가족'], certs: ['사회복지사', '컴퓨터활용능력'], careers: ['봉사활동', '교육 봉사·멘토링'], threads: 5, joinedDays: 25 },
+  { id: 'm12', type: 'alumni', name: '문가은', nickname: '교육청한올', studentId: '201405040', phone: '010-0000-1112', gradYear: 2020, job: '공무원 · 교육행정', company: 'OO교육청', topics: '교육행정직 시험 · 학교 행정실 생활', jobs: ['공무원 · 지방직', '공무원 · 교육행정'], fields: ['교육', '행정'], certs: ['한국사능력검정'], careers: ['교육 봉사·멘토링'], threads: 4, joinedDays: 24 },
+  { id: 'm13', type: 'alumni', name: '장우진', nickname: '군무원매듭', studentId: '201603110', phone: '010-0000-1113', gradYear: 2022, job: '공무원 · 군무원', company: 'OO사령부', topics: '군무원 행정직 · 전역 후 준비 · 면접', jobs: ['공무원 · 군무원'], fields: ['국방·외교', '안전·재난'], certs: ['한국사능력검정', '컴퓨터활용능력'], careers: ['학생회·과대'], threads: 3, joinedDays: 23 },
+  { id: 'm14', type: 'alumni', name: '류하린', nickname: '홍보하는뜨개', studentId: '201308260', phone: '010-0000-1114', gradYear: 2019, job: '사기업 · 마케팅·홍보', company: 'OO기업', topics: '홍보 직무 · 포트폴리오 · 대외활동', jobs: ['사기업 · 중견기업', '사기업 · 마케팅·홍보', '사기업 · 기획·전략'], fields: ['문화·예술', '언론·미디어'], certs: ['TOEIC', 'MOS'], careers: ['서포터즈·기자단', '공모전 수상', '사기업 인턴'], threads: 7, joinedDays: 20 },
+  { id: 'm15', type: 'alumni', name: '권태윤', nickname: '노무하는실', studentId: '201201170', phone: '010-0000-1115', gradYear: 2018, job: '전문직·기타 · 공인노무사', company: 'OO노무법인', topics: '공인노무사 시험 · 노무 실무', jobs: ['전문직·기타 · 공인노무사', '사기업 · 법무·노무'], fields: ['노동', '인권', '법·제도'], certs: ['한국사능력검정'], careers: ['연구 보조(RA)'], threads: 2, joinedDays: 19 },
+  { id: 'm16', type: 'alumni', name: '홍서진', nickname: '금고지기실', studentId: '201704020', phone: '010-0000-1116', gradYear: 2023, job: '사기업 · 금융권', company: 'OO은행', topics: '은행 공채 · 금융 자격증 · 인적성', jobs: ['사기업 · 금융권', '사기업 · 사무직·경영지원'], fields: ['경제·금융'], certs: ['TOEIC', '컴퓨터활용능력', '매경TEST·TESAT'], careers: ['사기업 인턴', '동아리 임원'], threads: 4, joinedDays: 18 },
+  { id: 'm17', type: 'alumni', name: '남지안', nickname: '연구원한타래', studentId: '201106280', phone: '010-0000-1117', gradYear: 2017, job: '공기업·공공기관 · 연구', company: 'OO연구원', topics: '대학원 · 연구 보조 · 통계 분석', jobs: ['공기업·공공기관 · 정부출연 연구기관', '공기업·공공기관 · 연구', '연구·교육 · 대학원 진학'], fields: ['도시·지역', '환경·기후', '행정'], certs: ['사회조사분석사', 'TOEIC'], careers: ['연구 보조(RA)', '공모전 참가'], threads: 5, joinedDays: 16 },
+  // ----- 재학생 -----
+  { id: 's1', type: 'student', name: '서지우', nickname: '털실초보', studentId: '202301010', phone: '010-0000-2201', grade: '3학년', jobs: ['공기업·공공기관 · 공기업', '공기업·공공기관 · 사무행정(일반)', '사기업 · 기획·전략'], fields: ['환경·기후', '행정'], certs: ['컴퓨터활용능력', 'TOEIC'], careers: ['봉사활동', '공모전 참가'], threads: 0, joinedDays: 22 },
+  { id: 's2', type: 'student', name: '강민서', nickname: '실끝잡기', studentId: '202204560', phone: '010-0000-2202', grade: '4학년', jobs: ['공무원 · 국가직', '공무원 · 일반행정'], fields: ['행정'], certs: ['한국사능력검정'], careers: ['학생회·과대'], threads: 0, joinedDays: 21 },
+  { id: 's3', type: 'student', name: '임하은', nickname: '병원가고싶은실', studentId: '202407890', phone: '010-0000-2203', grade: '2학년', jobs: ['전문직·기타 · 병원행정', '비영리·국제 · 사회복지 실무'], fields: ['보건·의료', '복지'], certs: [], careers: ['교육 봉사·멘토링'], threads: 0, joinedDays: 17 },
+  { id: 's4', type: 'student', name: '오민재', nickname: '거친말실', studentId: '202503330', phone: '010-0000-2204', grade: '2학년', jobs: ['공무원 · 지방직'], fields: ['행정'], certs: [], careers: [], threads: 0, joinedDays: 12, banned: true },
+  { id: 's5', type: 'student', name: '정다인', nickname: '잠시쉬는실', studentId: '202102220', phone: '010-0000-2205', grade: '휴학 중', jobs: ['사기업 · 마케팅·홍보'], fields: ['문화·예술'], certs: ['TOEIC'], careers: ['서포터즈·기자단'], threads: 0, joinedDays: 60, withdrawnDays: 30 },
+  { id: 's6', type: 'student', name: '윤새봄', nickname: '새내기실타래', studentId: '202605550', phone: '010-0000-2206', grade: '1학년', jobs: ['공기업·공공기관 · 공기업', '공무원 · 국가직'], fields: ['행정', '청년'], certs: [], careers: ['학생회·과대'], threads: 0, joinedDays: 0 },
+  // 탈퇴한 지 2년이 지난 회원: 진로국이 관리자 화면에 들어오면 자동으로 완전히 지워져요 (시연용)
+  { id: 's7', type: 'student', name: '한지난', nickname: '오래전떠난실', studentId: '201907770', phone: '010-0000-2207', grade: '4학년', jobs: ['공무원 · 국가직'], fields: ['행정'], certs: [], careers: [], threads: 0, joinedDays: 1100, withdrawnDays: 740 },
+];
+
+// 예시 질문. when = 지금으로부터 얼마 전, to = 1:1 질문 받는 사람, hidden = 숨긴 이유(word 금지어, ai, report 신고)
+const QUESTIONS = [
+  { id: 'q1', tag: '공기업·공공기관 · 사무행정(일반)', title: '공기업 NCS는 몇 학년부터 준비하셨나요?', author: 's1', anon: true, when: '2시간 전', kind: 'public',
+    body: '3학년인데 아직 NCS를 시작 안 했어요. 선배들은 언제부터, 어떻게 준비하셨는지 궁금해요.',
+    answers: [
+      { by: 'm1', when: '1시간 전', text: '저는 4학년 1학기부터 스터디로 6개월 했어요. 3학년이면 지금은 전공 학점과 인턴 경험을 먼저 챙기는 게 좋아요.' },
+      { by: 'm7', when: '40분 전', text: '저는 3학년 겨울방학에 모듈형 문제집 한 권부터 시작했어요. 너무 이르진 않아요!' },
+      { by: 'm4', when: '10분 전', text: '공기업은 아니지만, 필기 공부는 하루 1시간씩이라도 꾸준히 하는 게 제일 중요했어요.' },
+    ] },
+  { id: 'q2', tag: '공무원 · 국가직', title: '국가직 7급 행정학 공부 순서가 궁금해요', author: 's2', anon: false, when: '어제', kind: 'public',
+    body: 'PSAT부터 해야 할지, 전공부터 해야 할지 모르겠어요.',
+    answers: [
+      { by: 'm2', when: '어제', text: '저는 PSAT 기출로 적성부터 확인하고, 헌법 → 행정법 → 행정학 순서로 갔어요.' },
+      { by: 'm9', when: '20시간 전', text: '그런 것도 모르면서 7급 준비한다고요? 자료 필요하면 카톡 아이디 남겨요.', hidden: 'ai' },
+      { by: 'm12', when: '15시간 전', text: '교육행정직이었지만 저도 PSAT부터 봤어요. 적성이 맞는지 먼저 확인하면 공부 방향 잡기가 쉬워요.' },
+    ] },
+  { id: 'q3', tag: '전문직·기타 · 병원행정', title: '병원행정으로 가려면 어떤 자격증이 도움이 되나요?', author: 's3', anon: true, when: '30분 전', kind: 'public', body: '병원행정사 말고도 도움이 되는 자격증이 있을까요?', answers: [] },
+  { id: 'q4', tag: '사기업 · HR(인사)', title: '행정학 전공으로 사기업 인사팀 지원할 때 강점이 있을까요?', author: 's1', anon: false, when: '3일 전', kind: 'public',
+    body: '공기업만 생각하다가 사기업 HR도 궁금해졌어요.',
+    answers: [
+      { by: 'm5', when: '3일 전', text: '조직론, 인사행정 수업이 면접에서 꽤 좋은 이야깃거리가 됐어요.' },
+      { by: 'm14', when: '3일 전', text: '저희 회사 채용 설명회 링크 남겨요. 많이 와 주세요! (링크)', hidden: 'report' },
+      { by: 'm8', when: '2일 전', text: '설문조사·데이터 분석 경험을 같이 보여 주면 좋아요.' },
+    ] },
+  { id: 'q5', tag: '공무원 · 지방직', title: '지방직 합격 후 첫 발령지는 어떻게 정해지나요?', author: 's2', anon: true, when: '4일 전', kind: 'public',
+    body: '', answers: [{ by: 'm4', when: '4일 전', text: '시·군·구마다 달라요. 보통 주민센터로 먼저 가는 경우가 많아요.' }, { by: 'm10', when: '3일 전', text: '저는 시청 본청으로 바로 갔어요. 지역마다 정말 달라서 합격 후 교육 때 안내해 줘요.' }] },
+  { id: 'q6', tag: '비영리·국제 · 국제개발협력(ODA)', title: 'NGO 인턴은 학기 중에도 할 수 있나요?', author: 's3', anon: false, when: '5일 전', kind: 'public', body: '', answers: [{ by: 'm6', when: '4일 전', text: '주 2~3일 근무하는 학기 중 인턴도 있어요. 단체 홈페이지 채용 공고를 자주 확인해 보세요.' }] },
+  { id: 'q10', tag: '공기업·공공기관 · 공기업', title: '1학년인데 공기업 체험형 인턴은 언제부터 지원할 수 있나요?', author: 's6', anon: false, when: '1시간 전', kind: 'public', body: '학년 제한이 있는지, 1학년 때 미리 해 두면 좋은 게 있는지 궁금해요.', answers: [] },
+  { id: 'q11', tag: '공무원 · 지방직', title: '이런 것도 모르는 바보들만 있나요', author: 's4', anon: false, when: '어제', kind: 'public', body: '답변이 다 별로네요.', answers: [], hidden: 'word' },
+  // 1:1 비공개 질문
+  { id: 'q7', tag: '공기업·공공기관 · 공기업', title: '체험형 인턴 자기소개서, 어떤 경험을 쓰면 좋을까요?', author: 's1', anon: false, when: '2일 전', kind: 'private', to: 'm1',
+    body: '봉사활동이랑 공모전 참가 경험이 있는데, 어느 쪽을 중심으로 쓰는 게 좋을지 모르겠어요.',
+    answers: [{ by: 'm1', when: '어제', text: '공기업은 공공성과 협업을 중요하게 봐요. 공모전에서 팀으로 문제를 푼 경험을 중심에 두고, 봉사활동은 지원 동기에 짧게 연결해 보세요.' }] },
+  { id: 'q8', tag: '공기업·공공기관 · 사무행정(일반)', title: '공기업과 공무원 사이에서 고민돼요', author: 's2', anon: true, when: '5시간 전', kind: 'private', to: 'm1',
+    body: '4학년인데 아직 둘 중 하나를 못 정했어요. 선배님은 어떤 기준으로 공기업을 고르셨나요?', answers: [] },
+  { id: 'q9', tag: '전문직·기타 · 병원행정', title: '병원 원무과 계약직으로 시작해도 괜찮을까요?', author: 's3', anon: false, when: '8일 전', kind: 'private', to: 'm3',
+    body: '정규직 공고가 적어서 계약직부터 시작하는 것도 고민 중이에요.', answers: [] },
+];
+
+// 예시 신고 (관리자 화면). q·a = 질문 번호·답변 순서, status: new 처리 전, ok 문제없음, deleted 삭제, banned 방출
+const DEMO_REPORTS = [
+  { q: 'q11', kind: 'question', target: 's4', text: '이런 것도 모르는 바보들만 있나요\n답변이 다 별로네요.', reason: '금지어: 바보', auto: true, when: '어제', status: 'new' },
+  { q: 'q2', a: 1, target: 'm9', text: '그런 것도 모르면서 7급 준비한다고요? 자료 필요하면 카톡 아이디 남겨요.', reason: 'AI 감지: 비꼬는 표현, 연락처 요구', auto: true, when: '20시간 전', status: 'new' },
+  { q: 'q4', a: 1, target: 'm14', text: '저희 회사 채용 설명회 링크 남겨요. 많이 와 주세요! (링크)', reason: '광고·홍보', by: 's1', when: '2일 전', status: 'new' },
+  { q: 'q5', a: 1, target: 'm10', text: '저는 시청 본청으로 바로 갔어요. 지역마다 정말 달라서 합격 후 교육 때 안내해 줘요.', reason: '거짓 정보 · 제가 아는 것과 달라요', by: 's2', when: '3일 전', status: 'ok' },
+  { q: 'q1', target: 's4', text: '오픈채팅방 들어오면 NCS 기출 자료 드림', reason: '금지어: 오픈채팅', auto: true, when: '4일 전', status: 'banned' },
+  { q: 'q6', target: 'm9', text: 'NGO 같은 데 왜 가요 돈도 못 버는데', reason: '욕설·비하 표현', by: 's3', when: '6일 전', status: 'deleted' },
+];
+// 방출된 회원 (같은 학번으로 다시 가입할 수 없어요)
+const DEMO_BANNED = [{ member: 's4', when: '3일 전', reason: '금지어 반복 사용' }];
+// 개선 제안 (왼쪽 아래 '개선 제안하기')
+const DEMO_SUGGESTIONS = [
+  { page: '실 잇기', body: '카드를 졸업 연도 순서로도 정렬할 수 있으면 좋겠어요.', by: 's1', when: '2일 전', done: false },
+  { page: '질문 게시판', body: '질문에 사진(문제집 사진 등)도 올릴 수 있으면 좋겠어요.', by: 'm7', when: '5일 전', done: false },
+  { page: '홈', body: '실타래 Top 5에 지난 학기 순위도 같이 보여 주세요.', by: 's2', when: '9일 전', done: true },
+];
+// 관리자 계정 (진로국 공용 계정 1개 + 교수님·조교)
+const DEMO_STAFF = [
+  { id: 'staff-career', role: 'career', name: '진로국', email: 'career@example.com', phone: '', approved: true, when: '40일 전' },
+  { id: 'staff-prof', role: 'professor', name: '김행정', email: 'prof.kim@example.com', phone: '010-0000-3301', approved: true, when: '20일 전' },
+  { id: 'staff-asst', role: 'assistant', name: '이조교', email: 'ta.lee@example.com', phone: '010-0000-3302', approved: false, when: '3시간 전' },
+];
+const DEMO_ACCESS_LOG = [
+  { staff: 'staff-career', operator: '박진로', when: '어제', ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome' },
+  { staff: 'staff-prof', operator: '김행정', when: '2일 전', ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X) Safari' },
+  { staff: 'staff-career', operator: '최진로', when: '5일 전', ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Mobile Safari' },
+];
+// 실타래 (도움이 된 답변에 보낸 고마움). a = 답변 순서. 그 밖에 MEMBERS 의 threads 숫자만큼 이번 학기 실타래가 더 있어요.
+const DEMO_THANKS = [
+  { q: 'q1', a: 0, by: 's1', when: '50분 전' },
+  { q: 'q7', a: 0, by: 's1', when: '20시간 전' },
+  { q: 'q2', a: 0, by: 's2', when: '어제' },
+  { q: 'q4', a: 0, by: 's1', when: '3일 전' },
+  { q: 'q5', a: 0, by: 's2', when: '4일 전' },
+];
+// 관심 선배 (보는 사람마다)
+const DEMO_FAVS = { s1: ['m1', 'm7', 'm5'], m1: ['m8'] };
+
+// 예시 진로 타래 (학년별로 짧게). 쓴 사람은 모두 위 예시 졸업생이에요. 익명의실(m9)은 아직 안 썼어요.
+const THREAD_CASES = [
+  { category: 'public', by: 'm1', steps: ['1학년: 전공 기초, 학과 학생회', '2학년: 한국사 1급, 컴활 1급', '3학년: 공기업 체험형 인턴, 정책 공모전 수상', '4학년: NCS 스터디 6개월, 자소서 첨삭', '졸업 후: 졸업 직후 최종 합격'] },
+  { category: 'public', by: 'm7', steps: ['2학년: 환경 서포터즈', '3학년: 청년 인턴(채용형)', '4학년: 전공 시험 대비 행정학 정리, 면접 스터디 2개월', '졸업 후: 공단 경영기획부 입사'] },
+  { category: 'public', by: 'm17', steps: ['3학년: 교수님 연구 보조(RA)', '4학년: 사회조사분석사, 통계 프로그램 공부', '졸업 후: 석사 후 정부출연 연구기관 입사'] },
+  { category: 'gov', by: 'm2', steps: ['2학년: 학생회, 교육 봉사', '3학년: PSAT 기출로 적성 확인', '졸업 후: 1년 반 전업 수험, 헌법·행정법 → 행정학 순서', '졸업 후: 면접 스터디 후 국가직 7급 합격'] },
+  { category: 'gov', by: 'm4', steps: ['3학년: 구청 행정 아르바이트', '4학년: 9급 준비 1년', '졸업 후: 주민센터 발령 후 구청으로 이동'] },
+  { category: 'gov', by: 'm10', steps: ['3학년: 겨울방학부터 9급 공부, 하루 6시간 계획표', '4학년: 수업 줄이고 문제 풀이 위주', '졸업 후: 졸업 전 필기 합격, 면접 스터디 1개월, 시청 발령'] },
+  { category: 'gov', by: 'm12', steps: ['2학년: 교육 봉사로 학교 현장 경험', '졸업 후: 교육행정직 1년 준비', '졸업 후: 학교 행정실 근무 후 교육청으로 이동'] },
+  { category: 'gov', by: 'm13', steps: ['2학년: 학생회 활동으로 조직 경험', '졸업 후: 전역 후 군무원 행정직 준비 8개월', '졸업 후: 면접에서 군 생활 경험을 강점으로'] },
+  { category: 'private', by: 'm5', steps: ['2학년: 학생회 활동으로 조직 경험', '3학년: 노무 관련 교양, OPIc', '4학년: HR 인턴 후 정규직 전환'] },
+  { category: 'private', by: 'm14', steps: ['2학년: 대학생 서포터즈·기자단', '3학년: 홍보 공모전 수상, 포트폴리오 정리', '4학년: 기업 홍보팀 인턴 후 채용'] },
+  { category: 'private', by: 'm16', steps: ['2학년: 경제 동아리 임원', '3학년: 겨울방학 은행 인턴', '4학년: 인적성·면접 준비, 매경TEST', '졸업 후: 은행 공채 합격'] },
+  { category: 'etc', by: 'm3', steps: ['2학년: 병원 봉사활동', '3학년: 병원행정사 취득', '졸업 후: 대학병원 원무과 계약직 1년 → 정규직 채용'] },
+  { category: 'etc', by: 'm15', steps: ['3학년: 노동법 수업으로 관심 시작', '졸업 후: 공인노무사 2년 준비', '졸업 후: 노무법인 수습 후 노무사로 근무'] },
+  { category: 'ngo', by: 'm6', steps: ['2학년: 교환학생', '3학년: 해외 봉사단 1년(휴학)', '4학년: NGO 사업팀 인턴', '졸업 후: 사업 담당자로 채용, 해외 파견'] },
+  { category: 'ngo', by: 'm11', steps: ['1학년: 복지관 봉사 시작', '3학년: 사회복지사 2급 학점 이수', '4학년: 현장 실습', '졸업 후: 실습 기관에 채용'] },
+  { category: 'research', by: 'm8', steps: ['3학년: 학부 연구 보조(RA)', '4학년: 정책 공모전 수상', '졸업 후: 행정학 석사 → 정책연구원 연구원'] },
+];
