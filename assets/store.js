@@ -107,8 +107,10 @@ const Hank = (() => {
     m.careers = [...new Set(m.careerItems.filter((c) => c.open).map((c) => c.type))];
     return m;
   };
-  // 최근 것부터 (진행 중 → 끝난 날짜 → 시작 날짜)
-  const sortCareers = (list) => [...(list || [])].sort((a, b) => (b.now ? 1 : 0) - (a.now ? 1 : 0) || String(b.to || b.from || '').localeCompare(String(a.to || a.from || '')));
+  // 유형(카테고리)별로 묶고, 같은 유형 안에서는 시작한 순서대로 (시작 날짜가 없으면 뒤로)
+  const careerRank = (t) => { const i = (typeof CAREERS !== 'undefined' ? CAREERS : []).indexOf(t); return i < 0 ? 999 : i; };
+  const sortCareers = (list) => [...(list || [])].sort((a, b) => careerRank(a.type) - careerRank(b.type)
+    || (a.from ? 0 : 1) - (b.from ? 0 : 1) || String(a.from || '').localeCompare(String(b.from || '')));
   // 이 사람이 보는 경력: 본인과 관리자는 비공개까지, 다른 회원은 공개만
   const careersFor = (m) => sortCareers((m.careerItems || []).filter((c) => c.open || m.id === myId() || isStaff()));
   const fromRows = (p, pi) => {
@@ -837,8 +839,11 @@ const Hank = (() => {
     const recent = (iso) => iso && daysSince(iso) < 30;
     const out = [];
     questions().forEach((q) => {
-      if (q.owner === me) q.answers.filter((a) => !a.hidden && a.by !== me && recent(a.created)).forEach((a) =>
-        out.push({ at: a.created, kind: 'answer', text: `${nick(a.by)}님이 내 질문 ‘${q.title}’에 답했어요`, href: 'question.html?id=' + q.id }));
+      if (q.owner === me) q.answers.filter((a) => a.by !== me && recent(a.created)).forEach((a) =>
+        out.push(a.hidden
+          // 금지어·AI 검사로 잠시 가려진 답변도 알려 줘요 (메일은 이미 갔으니까요). 진로국이 '문제없음'을 누르면 내용이 보여요
+          ? { at: a.created, kind: 'answer', text: `내 ${q.kind === 'private' ? '1:1 ' : ''}질문 ‘${q.title}’에 답변이 달렸어요. 진로국이 확인하는 동안 잠시 가려져 있어요`, href: 'question.html?id=' + q.id }
+          : { at: a.created, kind: 'answer', text: `${nick(a.by)}님이 내 ${q.kind === 'private' ? '1:1 ' : ''}질문 ‘${q.title}’에 답했어요`, href: 'question.html?id=' + q.id }));
       if (q.kind === 'private' && q.to === me && recent(q.assigned || q.created)) out.push({ at: q.assigned || q.created, kind: 'ask', text: `나에게 비공개 질문이 왔어요: ‘${q.title}’`, href: 'question.html?id=' + q.id });
     });
     // 내 관심 직무·키워드와 관련된 공개 질문 (메일 대신 종 알림으로, 최근 14일)
