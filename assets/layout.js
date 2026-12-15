@@ -203,12 +203,23 @@ function careerBrief(m, n = 2) {
   if (!list.length) return '';
   return `<div class="p-career" title="${Hank.esc(list.map(careerLine).join(' / '))}"><span aria-hidden="true">💼</span> ${list.slice(0, n).map((c) => Hank.esc(careerLine(c))).join(' · ')}${list.length > n ? ` <span class="muted">외 ${list.length - n}</span>` : ''}</div>`;
 }
-// 경력 타임라인 (프로필 창, 관리자 화면)
-function careerTimeline(list) {
-  return `<ol class="c-timeline">${list.map((c) => `<li${c.open === false ? ' class="closed"' : ''}><span class="c-dot" aria-hidden="true"></span>
-    <div class="c-when">${Hank.esc(careerPeriod(c) || '기간 미기재')}</div>
-    <div><span class="c-type">${Hank.esc(c.type)}</span> <b>${Hank.esc(c.org || '')}</b>${c.open === false ? ' <span class="lock" title="나와 진로국·교수님·조교만 볼 수 있어요">🔒 비공개</span>' : ''}</div>
-    ${c.desc ? `<p class="c-desc">${Hank.esc(c.desc)}</p>` : ''}</li>`).join('')}</ol>`;
+// 경력 카드 모음 (프로필 창): 아이콘 + 기관명·활동 이름 + 기간, 누르면 자세히
+function careerGrid(list) {
+  return `<div class="c-grid">${list.map((c, i) => careerTile(c, `data-cshow="${i}"`)).join('')}</div>`;
+}
+function openCareerDetail(c) {
+  const E = Hank.esc;
+  const dlg = document.createElement('dialog');
+  dlg.className = 'modal career-detail';
+  dlg.innerHTML = `<div class="form"><button type="button" class="pd-x" data-x aria-label="닫기">×</button>
+    <div class="cd-head" style="--cc:${careerColor(c.type)}"><span class="c-ico big" aria-hidden="true">${careerIcon(c.type)}</span><div><span class="c-type">${E(c.type)}</span>${c.open === false ? ' <span class="lock">🔒 비공개</span>' : ''}<h2>${E(c.org || c.type)}</h2></div></div>
+    <p class="muted">${E(careerPeriod(c) || '기간을 적지 않았어요')}</p>
+    ${c.desc ? `<p>${E(c.desc)}</p>` : '<p class="muted small">한 줄 설명이 없어요.</p>'}
+    ${c.open === false ? '<p class="note">비공개 경력은 본인과 진로국·교수님·조교에게만 보여요.</p>' : ''}</div>`;
+  document.body.appendChild(dlg);
+  dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-x]')) dlg.close(); });
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.showModal();
 }
 function threadIcon() {
   return '<svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12"><path d="M1 8 C 5 1, 9 11, 13 5 S 19 2, 21 6" fill="none" stroke="#EE6A24" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -273,7 +284,7 @@ function openPerson(id) {
     ${row(alumni ? '거쳐 온 직무' : '관심 직무', m.jobs)}
     ${row('관심 분야', m.fields)}
     ${row('가지고 있는 자격증', m.certs, m.certText)}
-    ${(() => { const cl = Hank.careersFor(m); return cl.length ? `<div class="pd-row"><h3>경력 사항 <span class="muted small">${cl.length}개</span></h3>${careerTimeline(cl)}${cl.some((c) => !c.open) ? '<p class="note">🔒 비공개 경력은 본인과 진로국·교수님·조교에게만 보여요.</p>' : ''}</div>` : ''; })()}
+    ${(() => { const cl = Hank.careersFor(m); return cl.length ? `<div class="pd-row"><h3>경력 사항 <span class="muted small">${cl.length}개</span></h3>${careerGrid(cl)}<p class="note">카드를 누르면 자세한 내용이 보여요.</p>${cl.some((c) => !c.open) ? '<p class="note">🔒 비공개 경력은 본인과 진로국·교수님·조교에게만 보여요.</p>' : ''}</div>` : ''; })()}
     ${shared.length ? '<p class="note">주황색으로 칠해진 키워드는 나와 겹치는 실이에요.</p>' : ''}
     <div class="pd-case hidden" id="pd-case"></div>
     <div class="pd-btns">
@@ -287,6 +298,8 @@ function openPerson(id) {
   dlg.querySelector('[data-x]').onclick = close;
   dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });   // 바깥 누르면 닫기
   dlg.addEventListener('close', () => dlg.remove());
+  const cl = Hank.careersFor(m);
+  dlg.querySelectorAll('[data-cshow]').forEach((b) => { b.onclick = () => openCareerDetail(cl[+b.dataset.cshow]); });
   if (alumni) dlg.querySelector('#pd-case-btn').onclick = (e) => {
     const box = dlg.querySelector('#pd-case');
     const c = Hank.caseOf(m.id);

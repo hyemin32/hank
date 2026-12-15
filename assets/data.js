@@ -120,6 +120,16 @@ const CAREER_LEGACY = {
   '해외 경험(교환·어학연수)': '해외 경험', '창업 경험': '창업',
 };
 const careerType = (v) => CAREER_LEGACY[v] || v;
+// 경력 유형 아이콘·색 (경력 카드에 써요)
+const careerIcon = (t) => (CAREER_TYPES.find((x) => x.title === t) || { icon: '🧵' }).icon;
+const CAREER_COLORS = ['#EE6A24', '#8C2F39', '#A8691A', '#B8892B', '#4F6B3A', '#C0502A', '#6A5648', '#7A4E8C', '#2F6B6B', '#B84A15', '#3E6E8E', '#5C4636'];
+const careerColor = (t) => CAREER_COLORS[Math.max(0, CAREER_TYPES.findIndex((x) => x.title === t)) % CAREER_COLORS.length];
+// 경력 카드 한 장: 아이콘 + 기관명·활동 이름 + 기간 (누르면 자세히)
+const careerTile = (c, attrs = '') => `<button type="button" class="c-tile${c.open === false ? ' closed' : ''}" style="--cc:${careerColor(c.type)}" title="${escH(careerLine(c))} · 누르면 자세히" ${attrs}>
+  <span class="c-ico" aria-hidden="true">${careerIcon(c.type)}</span>
+  <span class="c-tbody"><span class="c-org">${escH(c.org || c.type)}</span>
+  <span class="c-per">${escH(careerPeriod(c) || c.type)}${c.open === false ? ' · 🔒 비공개' : ''}</span></span></button>`;
+const escH = (v) => String(v ?? '').replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
 // 경력 한 줄: '인턴 · OO공사 (2024.07~2024.08)'
 const careerPeriod = (c) => { const f = (x) => String(x || '').replace('-', '.'); return c.from ? `${f(c.from)} ~ ${c.now ? '진행 중' : f(c.to) || ''}` : ''; };
 const careerLine = (c) => [c.type, c.org].filter(Boolean).join(' · ');

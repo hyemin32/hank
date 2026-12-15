@@ -602,13 +602,8 @@ p,h1,h2,h3,li{text-wrap:pretty}
 
 /* ----- 경력 사항 (12-15 베타테스트 피드백) ----- */
 .career-field .cat-btns{margin-bottom:10px}
-.career-list{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:8px}
-.career-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
-.career-item.closed{background:#FAF3F3;border-style:dashed}
-.career-item .c-main{flex:1;min-width:0;display:flex;flex-direction:column}
-.career-item .lock{margin-left:0;white-space:nowrap}
-.c-btns{display:flex;gap:8px;white-space:nowrap}
-.link-btn.danger{color:var(--wine)}
+.career-list{list-style:none;margin:6px 0 10px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.career-item{display:contents}
 .c-type{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--cocoa-soft);border-radius:999px;padding:1px 9px;white-space:nowrap}
 .c-desc{display:block;font-size:13px;color:var(--cocoa-soft);margin:2px 0 0}
 .c-period{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -627,3 +622,18 @@ p,h1,h2,h3,li{text-wrap:pretty}
 .mentor-note{margin-top:14px;padding:12px 14px;border-radius:12px;background:#FFF3E6;border:1px solid #F5CDA9;font-size:13.5px}
 .mentor-note b{color:var(--wine)}
 .mentor-note p{margin:4px 0 0;color:var(--cocoa)}
+
+/* 경력 카드 (노션 갤러리처럼: 아이콘 + 기관명·활동 이름 + 기간, 누르면 자세히) */
+.c-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:8px}
+.c-tile{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:12px 12px 12px 10px;border:1px solid var(--line);border-left:4px solid var(--cc,var(--orange));border-radius:12px;background:#fff;cursor:pointer;color:var(--cocoa);min-height:74px}
+.c-tile:hover,.c-tile:focus-visible{box-shadow:0 2px 10px rgba(46,33,23,.10);transform:translateY(-1px)}
+.c-tile.closed{background:#FAF5F2;border-style:dashed;border-left-style:solid}
+.c-ico{flex:0 0 30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:17px;background:color-mix(in srgb,var(--cc,#EE6A24) 14%,#fff)}
+.c-ico.big{flex-basis:48px;width:48px;height:48px;font-size:26px;border-radius:14px}
+.c-tbody{display:flex;flex-direction:column;min-width:0;gap:3px}
+.c-org{font-weight:700;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+.c-per{font-size:12px;color:var(--cocoa-soft)}
+.career-detail .form{position:relative;max-width:440px}
+.cd-head{display:flex;gap:14px;align-items:center;margin:4px 30px 6px 0}
+.cd-head h2{margin-top:4px;font-size:20px;word-break:keep-all}
+.cd-head .c-type{background:var(--cc)}

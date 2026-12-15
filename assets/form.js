@@ -68,14 +68,14 @@ const HankForm = (() => {
     return hit ? hit[0] : val;
   }
 
-  // 경력 한 줄 (내 프로필·가입 화면)
-  function careerItemHTML(c) {
-    const per = careerPeriod(c);
-    return `<li class="career-item${c.open === false ? ' closed' : ''}" data-item="${esc(JSON.stringify(c))}">
-      <span class="c-type">${esc(c.type)}</span>
-      <span class="c-main"><b>${esc(c.org || '(기관명 없음)')}</b>${per ? ` <span class="muted small">${esc(per)}</span>` : ''}${c.desc ? `<span class="c-desc">${esc(c.desc)}</span>` : ''}</span>
-      ${c.open === false ? '<span class="lock" title="나와 진로국·교수님·조교만 볼 수 있어요">🔒 비공개</span>' : ''}
-      <span class="c-btns"><button type="button" class="link-btn small" data-cedit>고치기</button><button type="button" class="link-btn small danger" data-cdel>빼기</button></span></li>`;
+  // 경력 카드 한 장 (내 프로필·가입 화면). 누르면 고치는 창이 떠요
+  const careerItemHTML = (c) => `<li class="career-item" data-item="${esc(JSON.stringify(c))}">${careerTile(c, 'data-cedit aria-label="' + esc(careerLine(c)) + ' 자세히 보기·고치기"')}</li>`;
+  // 유형별·시작순으로 다시 늘어놓기
+  function resortCareers(f) {
+    const box = f.querySelector('.career-list');
+    const items = Hank.sortCareers([...box.querySelectorAll('.career-item')].map((li) => JSON.parse(li.dataset.item)));
+    box.innerHTML = items.map(careerItemHTML).join('');
+    f.querySelector('.career-empty').classList.toggle('hidden', items.length > 0);
   }
   // 경력 적는 작은 창 (새로 추가 / 고치기)
   function openCareer(f, type, li) {
@@ -89,12 +89,16 @@ const HankForm = (() => {
       <div class="field"><span class="field-label">기간</span><div class="c-period"><input type="month" name="from" value="${esc(old.from)}" aria-label="시작한 달"> ~ <input type="month" name="to" value="${esc(old.to)}" aria-label="끝난 달"${old.now ? ' disabled' : ''}><label class="check"><input type="checkbox" name="now"${old.now ? ' checked' : ''}> 지금도 하는 중</label></div></div>
       <label class="field"><span class="field-label">한 줄 설명</span><input name="desc" maxlength="60" value="${esc(old.desc)}" placeholder="예: 무엇을 했는지 한 줄로 (60자까지)"></label>
       <label class="check c-open"><input type="checkbox" name="closed"${old.open === false ? ' checked' : ''}> 🔒 비공개로 하기 <span class="muted small">(나와 진로국·교수님·조교만 볼 수 있어요)</span></label>
-      <div class="step-btns"><button type="button" class="btn line" data-x>취소</button><button class="btn">${li ? '고친 내용 저장' : '추가하기'}</button></div></form>`;
+      <div class="step-btns">${li ? '<button type="button" class="btn line danger" data-cdel>이 경력 빼기</button>' : ''}<button type="button" class="btn line" data-x>취소</button><button class="btn">${li ? '고친 내용 저장' : '추가하기'}</button></div></form>`;
     document.body.appendChild(dlg);
     const fm = dlg.querySelector('form');
     dlg.addEventListener('click', (e) => {
       const ch = e.target.closest('.c-types .chip');
       if (ch) { dlg.querySelectorAll('.c-types .chip').forEach((x) => x.setAttribute('aria-pressed', x === ch)); const t = CAREER_TYPES.find((x) => x.title === ch.dataset.value); if (t && !fm.org.value) fm.org.placeholder = t.ph.split(' / ')[0]; return; }
+      if (e.target.closest('[data-cdel]') && li) {
+        if (!confirm(`‘${careerLine(old)}’ 경력을 뺄까요?`)) return;
+        li.remove(); resortCareers(f); dlg.close(); changed(f); showToast('경력을 뺐어요'); return;
+      }
       if (e.target.closest('[data-x]') || e.target === dlg) dlg.close();
     });
     fm.now.addEventListener('change', () => { fm.to.disabled = fm.now.checked; if (fm.now.checked) fm.to.value = ''; });
@@ -110,7 +114,7 @@ const HankForm = (() => {
       const c = { type: t.dataset.value, org, from: fm.from.value, to: fm.now.checked ? '' : fm.to.value, now: fm.now.checked, desc, open: !fm.closed.checked };
       const html = careerItemHTML(c);
       if (li) li.outerHTML = html; else f.querySelector('.career-list').insertAdjacentHTML('beforeend', html);
-      f.querySelector('.career-empty').classList.add('hidden');
+      resortCareers(f);
       dlg.close();
       changed(f);
       showToast(li ? '경력을 고쳤어요' : c.open ? '경력을 추가했어요' : '비공개 경력을 추가했어요. 나와 관리자만 볼 수 있어요');
@@ -176,7 +180,7 @@ const HankForm = (() => {
           <ul class="career-list">${items.map(careerItemHTML).join('')}</ul>
           <p class="muted small career-empty${items.length ? ' hidden' : ''}">아직 적은 경력이 없어요. 위 유형을 누르거나 아래 ‘+ 활동 추가’를 눌러 주세요.</p>
           <button type="button" class="btn sm line career-add">+ 활동 추가</button>
-          <span class="note">🔒 비공개로 한 경력은 나와 진로국·교수님·조교만 볼 수 있어요. 공개한 경력의 유형(예: 인턴)이 같은 사람끼리 실이 이어져요.</span>${hint}</div>`;
+          <span class="note">카드를 누르면 자세히 보고 고치거나 뺄 수 있어요. 유형별로 묶어 시작한 순서대로 보여요. 🔒 비공개로 한 경력은 나와 진로국·교수님·조교만 볼 수 있어요. 공개한 경력의 유형(예: 인턴)이 같은 사람끼리 실이 이어져요.</span>${hint}</div>`;
       }
       case 'cats': {
         // 관심 분야·자격증·경력: 카테고리마다 둥근 버튼
@@ -220,15 +224,6 @@ const HankForm = (() => {
       if (e.target.closest('.career-add')) { openCareer(e.target.closest('.field'), ''); return; }
       const ce = e.target.closest('[data-cedit]');
       if (ce) { openCareer(ce.closest('.field'), '', ce.closest('li')); return; }
-      const cd = e.target.closest('[data-cdel]');
-      if (cd) {
-        const f = cd.closest('.field'); const li = cd.closest('li');
-        const c = JSON.parse(li.dataset.item);
-        if (!confirm(`‘${careerLine(c)}’ 경력을 뺄까요?`)) return;
-        li.remove();
-        f.querySelector('.career-empty').classList.toggle('hidden', !!f.querySelector('.career-item'));
-        changed(f); return;
-      }
       const cb = e.target.closest('.cat-btn');
       if (cb && root.contains(cb)) { openCat(cb.closest('.field'), cb.dataset.cat); return; }
       const c = e.target.closest('.chip');
