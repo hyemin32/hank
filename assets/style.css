@@ -637,3 +637,11 @@ p,h1,h2,h3,li{text-wrap:pretty}
 .cd-head{display:flex;gap:14px;align-items:center;margin:4px 30px 6px 0}
 .cd-head h2{margin-top:4px;font-size:20px;word-break:keep-all}
 .cd-head .c-type{background:var(--cc)}
+
+/* 복수전공·부전공·심화전공 */
+.major-field .major-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.major-field .major-row label{display:flex;flex-direction:column;gap:4px}
+.p-major{font-size:12.5px;color:var(--wine);margin:2px 0}
+.pd-major{margin:2px 0 0;color:var(--wine);font-size:14px}
+.q-own{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+@media (max-width:640px){.major-field .major-row{grid-template-columns:1fr}}

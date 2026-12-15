@@ -171,6 +171,13 @@ const HankForm = (() => {
           <div class="sel-box"><div class="cat-title">고른 ${what} <span class="muted small">(누르면 빠져요)</span></div><p class="muted small sel-empty${sel.length ? ' hidden' : ''}">아직 고른 ${what}가 없어요. 위 버튼을 눌러 골라 주세요.</p><div class="chips sel-chips">${sel.map(selChip).join('')}</div></div>
           ${f.custom ? `<div class="add-row"><input type="text" placeholder="목록에 없으면 직접 적고 추가" aria-label="직접 입력"><button type="button" class="btn sm line add-btn">추가</button></div><span class="note">목록에 있는 말과 뜻이 같으면(예: ${ex}) 목록 항목으로 골라 드려요. 같은 항목을 고른 사람끼리 실이 이어져요.</span>` : ''}${hint}</div>`;
       }
+      case 'major': {
+        // 복수전공·부전공은 직접 적고, 심화전공은 행정학과라 체크만 해요 (모두 선택)
+        return `<div class="field major-field" data-key="${f.key}" data-type="major">${label}
+          <label class="check"><input type="checkbox" name="advancedMajor"${values.advancedMajor ? ' checked' : ''}> 심화전공 (행정학과)</label>
+          <div class="major-row"><label><span class="small muted">복수전공</span><input type="text" name="doubleMajor" maxlength="30" value="${esc(values.doubleMajor || '')}" placeholder="예: 경영학과"></label>
+          <label><span class="small muted">부전공</span><input type="text" name="minor" maxlength="30" value="${esc(values.minor || '')}" placeholder="예: 심리학과"></label></div>${hint}</div>`;
+      }
       case 'careerlist': {
         // 경력 사항: 유형 버튼 → 작은 창에서 기관명·기간·한 줄 설명 → 여러 개, 항목마다 공개/비공개
         const items = Hank.sortCareers(values.careerItems || []);
@@ -302,6 +309,11 @@ const HankForm = (() => {
       switch (f.dataset.type) {
         case 'chips': case 'cats': into[k] = [...f.querySelectorAll('.chip[aria-pressed="true"]')].map((c) => c.dataset.value); break;
         case 'tree': into[k] = [...f.querySelectorAll('.sel-chips .chip')].map((c) => c.dataset.value); break;
+        case 'major':
+          into.advancedMajor = f.querySelector('[name=advancedMajor]').checked;
+          into.doubleMajor = f.querySelector('[name=doubleMajor]').value.trim();
+          into.minor = f.querySelector('[name=minor]').value.trim();
+          break;
         case 'careerlist':
           into.careerItems = [...f.querySelectorAll('.career-item')].map((li) => JSON.parse(li.dataset.item));
           into[k] = [...new Set(into.careerItems.filter((c) => c.open !== false).map((c) => c.type))];

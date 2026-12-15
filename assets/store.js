@@ -77,6 +77,7 @@ const Hank = (() => {
     type: 'type', nickname: 'nickname', grade: 'grade', gradYear: 'grad_year', job: 'job', topics: 'topics',
     jobs: 'jobs', fields: 'fields', certs: 'certs', careers: 'careers', certText: 'cert_text', careerText: 'career_text',
     keywords: 'keywords', certKeywords: 'cert_keywords', careerKeywords: 'career_keywords',
+    doubleMajor: 'double_major', minor: 'minor', advancedMajor: 'advanced_major',     // 13번째 SQL
   };
   // 동의 체크 → 동의한 시각으로 저장
   const ARRAY_KEYS = ['jobs', 'fields', 'certs', 'careers', 'keywords', 'certKeywords', 'careerKeywords'];
@@ -87,6 +88,7 @@ const Hank = (() => {
       let x = v[js];
       if (ARRAY_KEYS.includes(js)) x = Array.isArray(x) ? x : [];
       else if (js === 'gradYear') x = x ? parseInt(x, 10) || null : null;
+      else if (js === 'advancedMajor') x = !!x;
       else if (x === '' || x === undefined) x = null;
       row[db] = x;
     });
@@ -478,6 +480,7 @@ const Hank = (() => {
     const r1 = await sb.from('profiles').upsert(prof).select().single();
     if (r1.error) {
       if (r1.error.code === '23505') throw new Error('이미 쓰는 닉네임이에요. 다른 닉네임을 적어 주세요');
+      if (/double_major|advanced_major|minor/.test(r1.error.message)) throw new Error('전공 저장 칸이 아직 없어요. 운영진에게 13번째 SQL 실행을 부탁해 주세요');
       if (/career_items/.test(r1.error.message)) throw new Error('경력 저장 칸이 아직 없어요. 운영진에게 12번째 SQL 실행을 부탁해 주세요');
       fail(r1.error, '프로필 저장');
     }
@@ -639,6 +642,43 @@ const Hank = (() => {
     if (q.kind === 'private') to = r.data && r.data.to_id;
     if (!(r.data && r.data.hidden)) bumpPoints(q.kind, 'q');
     return { id: String(data), to, hidden: !!(r.data && r.data.hidden) };
+  }
+  // 내 질문 고치기·지우기: 답변이 하나도 없을 때만 (13번째 SQL)
+  const canEditQuestion = (q) => !!q && q.owner === myId() && !q.answers.length;
+  const qEditError = (error) => {
+    const m = (error && error.message) || '';
+    if (/HAS_ANSWER/.test(m)) return '답변이 달린 질문은 고치거나 지울 수 없어요';
+    if (/BANNED_WORD/.test(m)) return '부적절한 표현이나 연락처는 쓸 수 없어요';
+    if (/NEED_TITLE/.test(m)) return '제목을 적어 주세요';
+    if (/NOT_OWNER|NOT_ALLOWED/.test(m)) return '내가 쓴 질문만 고칠 수 있어요';
+    if (/function|schema cache/i.test(m)) return '질문 고치기 기능이 아직 준비되지 않았어요. 운영진에게 13번째 SQL 실행을 부탁해 주세요';
+    return m;
+  };
+  async function editQuestion(qid, v) {
+    if (D.demo) {
+      const q = W.questions.find((x) => String(x.id) === String(qid));
+      if (!q || W.owners[q.id] !== myId()) throw new Error('내가 쓴 질문만 고칠 수 있어요');
+      if (W.answers.some((a) => a.question_id === q.id)) throw new Error('답변이 달린 질문은 고치거나 지울 수 없어요');
+      if (flagWords(v.title + ' ' + (v.body || '')).length) throw new Error('부적절한 표현이나 연락처는 쓸 수 없어요');
+      Object.assign(q, { title: v.title.trim(), body: (v.body || '').trim() });
+      demoSave(); return;
+    }
+    const { error } = await sb.rpc('edit_my_question', { p_id: Number(qid), p_title: v.title, p_body: v.body || '', p_tag: null });
+    if (error) throw new Error(qEditError(error));
+    const q = D.questions.find((x) => String(x.id) === String(qid));
+    if (q) Object.assign(q, { title: v.title.trim(), body: (v.body || '').trim() });
+  }
+  async function deleteQuestion(qid) {
+    if (D.demo) {
+      const q = W.questions.find((x) => String(x.id) === String(qid));
+      if (!q || W.owners[q.id] !== myId()) throw new Error('내가 쓴 질문만 지울 수 있어요');
+      if (W.answers.some((a) => a.question_id === q.id)) throw new Error('답변이 달린 질문은 고치거나 지울 수 없어요');
+      W.questions = W.questions.filter((x) => x !== q);
+      demoSave(); return;
+    }
+    const { error } = await sb.rpc('delete_my_question', { p_id: Number(qid) });
+    if (error) throw new Error(qEditError(error));
+    D.questions = D.questions.filter((x) => String(x.id) !== String(qid));
   }
   async function addAnswer(qid, a) {
     if (D.demo) {
@@ -923,7 +963,7 @@ const Hank = (() => {
     staffSendCode, staffVerify, staffCheckin, staffRegister, approveStaff, changePassword, isDemo: isDemoMode, endDemo, switchDemo, demoPersona, demoBar,
     login, logout, signupCheck,
     me, saveMe, claimStaff, startSignup, verifyEmail, resendCode, banned, ban, unban, reassign, members, member, nick, tagsOf, sharedThreads,
-    extractKeywords, flagWords, questions, question, addQuestion, addAnswer, reports, addReport, setReportStatus,
+    extractKeywords, flagWords, questions, question, addQuestion, addAnswer, canEditQuestion, editQuestion, deleteQuestion, reports, addReport, setReportStatus,
     favs, toggleFav, avatar, yarn,
     pointsOf, pointDetail, pointsRanking, pointsHistory, semesters, careersFor, sortCareers, cases, canWriteCase, addCase, updateCase, caseOf, askerCard, deleteCase,
     notifications, needGradeCheck, confirmGrade, deleteAccount, setEmailNotify,

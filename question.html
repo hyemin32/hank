@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261215b">
+<link rel="stylesheet" href="assets/style.css?v=20261215c">
 </head>
 <body>
 <div class="wrap">
@@ -41,12 +41,12 @@
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261215b"></script>
+<script src="assets/data.js?v=20261215c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261215b"></script>
-<script src="assets/store.js?v=20261215b"></script>
-<script type="text/hank" src="assets/layout.js?v=20261215b"></script>
-<script type="text/hank" src="assets/questions.js?v=20261215b"></script>
+<script src="assets/config.js?v=20261215c"></script>
+<script src="assets/store.js?v=20261215c"></script>
+<script type="text/hank" src="assets/layout.js?v=20261215c"></script>
+<script type="text/hank" src="assets/questions.js?v=20261215c"></script>
 <script type="text/hank">
 
 const id = new URLSearchParams(location.search).get('id');
@@ -65,6 +65,43 @@ document.getElementById('q').innerHTML = (q.hidden ? `<div class="hidden-note">�
 document.getElementById('asker-anon')?.addEventListener('click', async () => {
   try { const c = await Hank.askerCard(q.id); if (c) openAskerCard(c); else showToast(Hank.isDemo() ? '예시 화면에서는 볼 수 없어요' : '질문한 사람 정보를 볼 수 없어요'); } catch (ex) { showToast(ex.message); }
 });
+// 내 질문: 답변이 하나도 없을 때만 고치기·지우기 (답변이 달리면 잠겨요)
+if (myQ && !q.stub) {
+  const box = document.createElement('div');
+  box.className = 'q-own';
+  box.innerHTML = Hank.canEditQuestion(q)
+    ? '<button type="button" class="btn line xs" id="q-edit">질문 고치기</button><button type="button" class="btn line xs danger" id="q-del">질문 지우기</button><span class="muted small">답변이 달리기 전까지만 고치거나 지울 수 있어요.</span>'
+    : '<span class="muted small">🔒 답변이 달린 질문이라 고치거나 지울 수 없어요.</span>';
+  document.getElementById('q').appendChild(box);
+  document.getElementById('q-del')?.addEventListener('click', async () => {
+    if (!confirm('이 질문을 지울까요? 되돌릴 수 없어요.')) return;
+    try { await Hank.deleteQuestion(q.id); } catch (ex) { showToast(ex.message); return; }
+    showToast('질문을 지웠어요');
+    setTimeout(() => location.href = 'my-questions.html', 900);
+  });
+  document.getElementById('q-edit')?.addEventListener('click', () => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'modal';
+    dlg.innerHTML = `<form class="form" novalidate><h2>질문 고치기</h2>
+      <label class="field"><span class="field-label">제목 <em>*</em></span><input name="title" maxlength="100" value="${Hank.esc(q.title)}"></label>
+      <label class="field"><span class="field-label">내용</span><textarea name="body" rows="5">${Hank.esc(q.body || '')}</textarea></label>
+      <p class="note">답변이 달리면 더 이상 고치거나 지울 수 없어요.</p>
+      <div class="step-btns"><button type="button" class="btn line" data-x>취소</button><button class="btn">저장</button></div></form>`;
+    document.body.appendChild(dlg);
+    const fm = dlg.querySelector('form');
+    dlg.querySelector('[data-x]').onclick = () => dlg.close();
+    dlg.addEventListener('close', () => dlg.remove());
+    fm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = fm.title.value.trim();
+      if (!title) { showToast('제목을 적어 주세요'); return; }
+      try { await Hank.editQuestion(q.id, { title, body: fm.body.value }); } catch (ex) { showToast(ex.message); return; }
+      showToast('질문을 고쳤어요');
+      setTimeout(() => location.reload(), 700);
+    });
+    dlg.showModal();
+  });
+}
 document.querySelector('[data-person-open]')?.addEventListener('click', (e) => openPerson(e.currentTarget.dataset.personOpen));
 document.getElementById('q-report')?.addEventListener('click', () => openReport({ kind: 'question', target: q.author || null, question: q.id, text: q.title + '\n' + (q.body || ''), onDone: () => location.reload() }));
 function render() {
@@ -98,6 +135,6 @@ f.addEventListener('submit', async (e) => {
 });
 
 </script>
-<script src="assets/boot.js?v=20261215b"></script>
+<script src="assets/boot.js?v=20261215c"></script>
 </body>
 </html>
