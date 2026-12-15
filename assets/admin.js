@@ -82,6 +82,11 @@
 
   const typeName = (m) => (m.type === 'alumni' ? '졸업생' : '재학생');
   const who = (id) => { const m = Hank.member(id); return `${esc(m.nickname)}${m.name ? ` <span class="muted">(${esc(m.name)})</span>` : ''}`; };
+  // 경력 타임라인 (비공개 포함, 관리자만)
+  const careerTimeline = (list) => `<ol class="c-timeline">${list.map((c) => `<li${c.open === false ? ' class="closed"' : ''}><span class="c-dot" aria-hidden="true"></span>
+    <div class="c-when">${esc(careerPeriod(c) || '기간 미기재')}</div>
+    <div><span class="c-type">${esc(c.type)}</span> <b>${esc(c.org || '')}</b>${c.open === false ? ' <span class="lock">🔒 비공개</span>' : ''}</div>
+    ${c.desc ? `<p class="c-desc">${esc(c.desc)}</p>` : ''}</li>`).join('')}</ol>`;
   const tags = (list, on = []) => (list || []).map((t) => `<span class="mini-tag${on.includes(t) ? ' on' : ''}">${esc(t)}</span>`).join('');
 
   function badge() {
@@ -175,9 +180,9 @@
   const subOf = (tree) => (t) => (tree.find((g) => g.items.includes(t)) || { title: '직접 적은 것' }).title;
   const KW_GROUPS = [
     { id: 'job', title: '직무', color: '#EE6A24', of: (m) => [...(m.jobs || []), ...(m.job ? [m.job] : [])], sub: (t) => (jobCat(t) || { title: '그 밖에' }).title, short: (t) => String(t).split(' · ').pop() },
-    { id: 'field', title: '관심 분야', color: '#8C2F39', of: (m) => m.fields || [], sub: subOf(FIELD_TREE) },
+    { id: 'field', title: '관심 분야', color: '#8C2F39', of: (m) => m.fields || [], sub: subOf(FIELD_GROUPS) },
     { id: 'cert', title: '자격증', color: '#A8691A', of: (m) => m.certs || [], sub: subOf(CERT_TREE) },
-    { id: 'career', title: '경력', color: '#5C4636', of: (m) => m.careers || [], sub: subOf(CAREER_TREE) },
+    { id: 'career', title: '경력', color: '#5C4636', of: (m) => (m.careerItems || []).map((c) => c.type) },
     { id: 'kw', title: '줄글에서 찾은 키워드', color: '#6A5648', of: (m) => [...(m.keywords || []), ...(m.certKeywords || []), ...(m.careerKeywords || [])] },
   ];
   const lectureAlumni = () => Hank.members().filter((m) => m.type === 'alumni' && live(m));
@@ -215,12 +220,12 @@
       const ts = Hank.tagsOf(m).concat(m.job || [], m.company || []);
       const hit = want.filter((w) => ts.some((t) => Hank.matches(t, w)));
       return { m, ts, hit };
-    }).filter((x) => !want.length || x.hit.length).sort((a, b) => b.hit.length - a.hit.length || (b.m.thanks || 0) - (a.m.thanks || 0));
+    }).filter((x) => !want.length || x.hit.length).sort((a, b) => b.hit.length - a.hit.length || (b.m.points || 0) - (a.m.points || 0));
     document.getElementById('l-results').innerHTML = alumni.map(({ m, hit }) => { const on = picks.includes(m.id); return `<article class="lecture-card${on ? ' picked' : ''}">
       <header>${Hank.avatar(m, 48)}<div><b>${esc(m.name)}</b> <span class="muted">· ${esc(m.nickname)}</span><div class="small">${esc(m.job)} · ${esc(m.company || '')} · ${m.gradYear}년 졸업</div></div></header>
       ${want.length ? `<div class="small strong">${hit.length}개 키워드 일치</div>` : ''}
       ${KW_GROUPS.map((g) => { const v = [...new Set(g.of(m))]; return v.length ? `<div class="kw-line" style="--kc:${g.color}"><span class="kw-line-title">${g.title}</span>${v.map((t) => `<span class="mini-tag${want.some((w) => Hank.matches(t, w)) ? ' on' : ''}">${esc(t)}</span>`).join('')}</div>` : ''; }).join('')}
-      <div class="small muted">답변 ${m.threads} · 받은 실타래 ${m.thanks || 0} · 답해 줄 수 있는 주제: ${esc(m.topics || '-')}</div>
+      <div class="small muted">답변 ${m.threads} · 이번 학기 실타래 ${m.points || 0} · 답해 줄 수 있는 주제: ${esc(m.topics || '-')}</div>
       <div class="row-btns"><button class="btn sm line" data-profile="${m.id}">프로필 자세히</button><button class="btn sm${on ? ' done' : ''}" data-pick="${m.id}" aria-pressed="${on}">${on ? '✓ 담기 완료 (누르면 취소)' : '특강 후보로 담기'}</button></div>
     </article>`; }).join('') || '<p class="muted">맞는 졸업생이 없어요. 키워드를 줄여 보세요.</p>';
     pickBar();
@@ -228,8 +233,8 @@
   // 엑셀에서 바로 열리는 파일(CSV)로 저장
   function exportPicks() {
     const ms = picks.map((id) => Hank.member(id)).filter((m) => !m.gone);
-    const head = ['이름', '닉네임', '전화번호', '졸업 연도', '지금 직무', '회사·기관', '답해 줄 수 있는 주제', '직무', '관심 분야', '자격증', '경력', '받은 실타래'];
-    const rows = ms.map((m) => [m.name, m.nickname, m.phone, m.gradYear, m.job, m.company, m.topics, (m.jobs || []).join(', '), (m.fields || []).join(', '), (m.certs || []).join(', '), (m.careers || []).join(', '), m.thanks || 0]);
+    const head = ['이름', '닉네임', '전화번호', '졸업 연도', '지금 직무', '회사·기관', '답해 줄 수 있는 주제', '직무', '관심 분야', '자격증', '경력', '이번 학기 실타래'];
+    const rows = ms.map((m) => [m.name, m.nickname, m.phone, m.gradYear, m.job, m.company, m.topics, (m.jobs || []).join(', '), (m.fields || []).join(', '), (m.certs || []).join(', '), Hank.sortCareers(m.careerItems).map((c) => [careerLine(c), careerPeriod(c), c.desc, c.open === false ? '비공개' : ''].filter(Boolean).join(' ')).join(' / '), m.points || 0]);
     const cell = (v) => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     const csv = '\uFEFF' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n');
     const a = document.createElement('a');
@@ -261,7 +266,9 @@
     dlg.innerHTML = `<div class="form">
       <header class="dlg-head">${Hank.avatar(m, 64)}<div><h2>${esc(m.name || '-')} <span class="muted">· ${esc(m.nickname)}</span></h2><div class="small">${typeName(m)}${m.banned ? ' · <span class="pill move">방출</span>' : ''}</div></div></header>
       <table class="kv">${row('학번', esc(m.studentId))}${row('전화번호', esc(m.phone))}${row('학년', esc(m.grade))}${row('졸업 연도', m.gradYear)}${row('지금 직무', esc(m.job))}${row('회사·기관', esc(m.company))}${row('답할 수 있는 주제', esc(m.topics))}${row('가입일', esc(m.joined))}</table>
-      ${[['관심 직무', m.jobs], ['관심 분야', m.fields], ['자격증', m.certs], ['경력', m.careers], ['줄글에서 찾은 키워드', [...new Set([...(m.keywords || []), ...(m.certKeywords || []), ...(m.careerKeywords || [])])]]].map(([k, v]) => (v && v.length ? `<div><div class="field-label">${k}</div><div class="chips">${tags(v)}</div></div>` : '')).join('')}
+      ${[['관심 직무', m.jobs], ['관심 분야', m.fields], ['자격증', m.certs], ['줄글에서 찾은 키워드', [...new Set([...(m.keywords || []), ...(m.certKeywords || []), ...(m.careerKeywords || [])])]]].map(([k, v]) => (v && v.length ? `<div><div class="field-label">${k}</div><div class="chips">${tags(v)}</div></div>` : '')).join('')}
+      ${(m.careerItems || []).length ? `<div><div class="field-label">경력 사항 (🔒 비공개 포함)</div>${careerTimeline(Hank.sortCareers(m.careerItems))}</div>` : ''}
+      <div><div class="field-label">이번 학기 실타래 ${Hank.pointsOf(m.id)}개</div><p class="small muted">${(() => { const d = Hank.pointDetail(m.id); return `공개 질문 ${d.pub_q || 0} · 공개 답변 ${d.pub_a || 0} · 1:1 질문 ${d.prv_q || 0} · 1:1 답변 ${d.prv_a || 0}`; })()}</p></div>
       ${m.certText ? `<div><div class="field-label">자격증 (줄글)</div><p class="small">${esc(m.certText)}</p></div>` : ''}
       ${m.careerText ? `<div><div class="field-label">경력 (줄글)</div><p class="small">${esc(m.careerText)}</p></div>` : ''}
       <div><div class="field-label">쓴 질문 ${asked.length} · 쓴 답변 ${answered.length}</div>
@@ -314,10 +321,33 @@
       </tbody></table></div></section>${pw}`;
   }
 
+  // ---------- 실타래 기록 (학기별 참여도, 명예 멘토 시상 근거) ----------
+  function points() {
+    return `<h1>학기별 실타래 기록</h1>
+      <p class="muted">실타래는 질문·답변 참여도예요. <b>공개 질문·공개 답변 2개, 1:1 질문·1:1 답변 1개</b>씩 쌓이고, 회원 화면에서는 학기마다 0부터 다시 시작해요. 지난 학기 기록은 지워지지 않고 여기에 남아서, 학기말 <b>‘명예 멘토’</b>(실타래를 가장 많이 모은 졸업생) 시상 근거로 쓸 수 있어요. 숨겨진 글과 자기 질문에 단 답변은 세지 않아요.</p>
+      <div id="pt-box"><p class="muted">불러오는 중…</p></div>`;
+  }
+  async function pointsFill() {
+    const box = document.getElementById('pt-box');
+    let hist;
+    try { hist = await Hank.pointsHistory(4); } catch (ex) { box.innerHTML = `<p class="muted">${esc(ex.message)}</p>`; return; }
+    if (!document.body.contains(box)) return;
+    box.innerHTML = hist.map((h) => {
+      const alumni = h.rows.filter((r) => r.m.type === 'alumni' && live(r.m));
+      const mentor = alumni[0];
+      return `<section class="card"><div class="sec-head"><h2>${esc(h.label)}${h.current ? ' <span class="pill wait">이번 학기</span>' : ''}</h2>
+        <span class="muted small">${h.from.toLocaleDateString('ko-KR')} ~ ${new Date(h.to - 86400000).toLocaleDateString('ko-KR')}${mentor ? ` · 명예 멘토 후보: <b>${esc(mentor.m.name || mentor.m.nickname)}</b> (${esc(mentor.m.nickname)}, 실타래 ${mentor.points})` : ''}</span></div>
+        <div class="table-box"><table><thead><tr><th>순위</th><th>이름</th><th>닉네임</th><th>구분</th><th>실타래</th><th>공개 질문</th><th>공개 답변</th><th>1:1 질문</th><th>1:1 답변</th></tr></thead><tbody>
+        ${h.rows.slice(0, 15).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.m.name || '-')}</td><td>${esc(r.m.nickname)}</td><td>${typeName(r.m)}${live(r.m) ? '' : ' (탈퇴·방출)'}</td><td><b>${r.points}</b></td><td>${r.pub_q ?? '-'}</td><td>${r.pub_a ?? '-'}</td><td>${r.prv_q ?? '-'}</td><td>${r.prv_a ?? '-'}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">이 학기에는 기록이 없어요</td></tr>'}
+        </tbody></table></div></section>`;
+    }).join('');
+  }
+
   function render() {
-    main.innerHTML = { overview, members, qna, reports, lecture, suggest, staff: staffTab }[tab]();
+    main.innerHTML = { overview, members, qna, reports, lecture, points, suggest, staff: staffTab }[tab]();
     if (tab === 'members') memberRows();
     if (tab === 'lecture') lectureResults();
+    if (tab === 'points') pointsFill();
     badge();
   }
 

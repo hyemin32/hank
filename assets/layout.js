@@ -4,8 +4,8 @@
 const MENU = [
   { id: 'home',      label: '홈',         href: 'home.html',         icon: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
   { id: 'seniors',   label: '실 잇기', sub: '선배·동문 찾기',   href: 'seniors.html',      icon: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 11l2 2 4-4"/>' },
-  { id: 'board',     label: '질문 게시판', href: 'board.html',        icon: '<path d="M4 5h16v11H8l-4 4z"/>' },
   { id: 'threads',   label: '진로 타래',   href: 'threads.html',      icon: '<circle cx="12" cy="12" r="8"/><path d="M5 10c4-3 10-2 14 2"/><path d="M5 15c4-3 10-2 14 2"/>' },
+  { id: 'board',     label: '질문 게시판', href: 'board.html',        icon: '<path d="M4 5h16v11H8l-4 4z"/>' },
   { id: 'mine',      label: '내 질문',     href: 'my-questions.html', icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>' },
   { id: 'favorites', label: '관심 목록',   href: 'favorites.html',    icon: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>' },
   { id: 'profile',   label: '내 프로필',   href: 'profile.html',      icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' },
@@ -53,7 +53,7 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
         <button type="button" class="icon-btn bell" id="bell" aria-label="알림 모아보기" aria-expanded="false" aria-controls="bell-panel">${svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>')}${hasNewNotice() ? '<span class="dot" aria-label="새 알림"></span>' : ''}</button>
         <div class="bell-panel hidden" id="bell-panel" role="region" aria-label="알림">
           <div class="bell-head"><b>알림</b><span class="muted small">최근 30일</span></div>
-          <ul>${NOTICES.length ? NOTICES.slice(0, 30).map((n) => `<li class="n-${n.kind}"><a href="${n.href}"><span class="n-ico" aria-hidden="true">${n.kind === 'thanks' ? '🧶' : n.kind === 'ask' ? '✉' : n.kind === 'match' ? '🔔' : '💬'}</span><span><span class="n-text">${Hank.esc(n.text)}</span><span class="muted small">${Hank.esc(n.when)}</span></span></a></li>`).join('') : '<li class="empty">아직 알림이 없어요. 질문에 답이 달리거나, 실타래를 받거나, 내 관심사와 관련된 공개 질문이 올라오면 여기에 모여요.</li>'}</ul>
+          <ul>${NOTICES.length ? NOTICES.slice(0, 30).map((n) => `<li class="n-${n.kind}"><a href="${n.href}"><span class="n-ico" aria-hidden="true">${n.kind === 'thanks' ? '🧶' : n.kind === 'ask' ? '✉' : n.kind === 'match' ? '🔔' : '💬'}</span><span><span class="n-text">${Hank.esc(n.text)}</span><span class="muted small">${Hank.esc(n.when)}</span></span></a></li>`).join('') : '<li class="empty">아직 알림이 없어요. 질문에 답이 달리거나, 1:1 질문이 오거나, 내 관심사와 관련된 공개 질문이 올라오면 여기에 모여요.</li>'}</ul>
         </div>
       </div>
       <a class="me-link" href="profile.html" aria-label="내 프로필">${Hank.avatar(ME, 46)}</a>`;
@@ -189,12 +189,26 @@ function seniorRow(m, opts = {}) {
     ${Hank.avatar(m)}
     <div class="info"><div><span class="name">${Hank.esc(m.nickname)}</span> <span class="who-badge">${Hank.esc(Hank.badgeOf(m))}</span> <span class="meta">${m.type === 'alumni' ? Hank.esc(m.job || '') + (m.gradYear ? ' · ' + m.gradYear + '년 졸업' : '') : Hank.esc(m.grade || '') + ((m.jobs || []).length ? ' · 관심: ' + Hank.esc(m.jobs.slice(0, 2).join(', ')) : '')}</span></div>
       <div class="meta">${Hank.esc(m.type === 'alumni' ? m.topics || '' : '')}</div>
+      ${careerBrief(m)}
       ${shared.length ? `<div class="shared">${threadIcon()}<span>나와 이어진 실 ${shared.length}가닥</span>${shared.slice(0, 4).map((s) => `<span class="mini-tag">${Hank.esc(s)}</span>`).join('')}</div>` : ''}
     </div>
-    <div class="count" title="답변 ${m.threads || 0}개">받은 실타래<b>${m.thanks || 0}</b></div>
+    <div class="count" title="이번 학기 질문·답변 참여도 (답변 ${m.threads || 0}개)">이번 학기 실타래<b>${m.points || 0}</b></div>
     ${opts.heart === false ? '' : `<button type="button" class="heart" data-id="${m.id}" aria-pressed="${fav}" aria-label="관심 선배에 담기"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></button>`}
     <a class="btn line sm" href="board.html?to=${m.id}#ask">질문하기</a>
   </div></li>`;
+}
+// 대표 경력 1~2개 한 줄 (카드·목록). 자세한 경력은 카드를 누르면 열리는 프로필 창에서 봐요.
+function careerBrief(m, n = 2) {
+  const list = Hank.careersFor(m).filter((c) => c.open);
+  if (!list.length) return '';
+  return `<div class="p-career" title="${Hank.esc(list.map(careerLine).join(' / '))}"><span aria-hidden="true">💼</span> ${list.slice(0, n).map((c) => Hank.esc(careerLine(c))).join(' · ')}${list.length > n ? ` <span class="muted">외 ${list.length - n}</span>` : ''}</div>`;
+}
+// 경력 타임라인 (프로필 창, 관리자 화면)
+function careerTimeline(list) {
+  return `<ol class="c-timeline">${list.map((c) => `<li${c.open === false ? ' class="closed"' : ''}><span class="c-dot" aria-hidden="true"></span>
+    <div class="c-when">${Hank.esc(careerPeriod(c) || '기간 미기재')}</div>
+    <div><span class="c-type">${Hank.esc(c.type)}</span> <b>${Hank.esc(c.org || '')}</b>${c.open === false ? ' <span class="lock" title="나와 진로국·교수님·조교만 볼 수 있어요">🔒 비공개</span>' : ''}</div>
+    ${c.desc ? `<p class="c-desc">${Hank.esc(c.desc)}</p>` : ''}</li>`).join('')}</ol>`;
 }
 function threadIcon() {
   return '<svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12"><path d="M1 8 C 5 1, 9 11, 13 5 S 19 2, 21 6" fill="none" stroke="#EE6A24" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -220,9 +234,10 @@ function personCard(m) {
     <div class="who-badge">${Hank.esc(Hank.badgeOf(m))}</div>
     <div class="p-meta">${Hank.esc(personMeta(m)) || '&nbsp;'}</div>
     ${m.type === 'alumni' && m.topics ? `<div class="p-topics"><span>답해 줄 수 있는 주제</span>${Hank.esc(m.topics)}</div>` : ''}
+    ${careerBrief(m)}
     <div class="p-chips">${shared.length ? `<span class="p-shared">${threadIcon()}나와 이어진 실 ${shared.length}</span>` : ''}${chips.map((c) => `<span class="mini-tag" title="${Hank.esc(c)}">${Hank.esc(String(c).split(' · ').pop())}</span>`).join('')}</div>
     <div class="p-foot">
-      <span class="p-thanks" title="받은 실타래">🧶 <b>${m.thanks || 0}</b></span>
+      <span class="p-thanks" title="이번 학기 실타래 (질문·답변 참여도)">🧶 <b>${m.points || 0}</b></span>
       ${heartBtn(m, true)}
       <a class="btn line xs" href="board.html?to=${m.id}#ask">질문하기</a>
     </div>
@@ -252,13 +267,13 @@ function openPerson(id) {
     <header class="pd-head">${Hank.avatar(m, 84)}<div>
       <h2>${E(m.nickname)} <span class="who-badge">${E(Hank.badgeOf(m))}</span></h2>
       <p class="muted">${E(personMeta(m))}</p>
-      <p class="pd-stats">🧶 받은 실타래 <b>${m.thanks || 0}</b> · 답변 <b>${m.threads || 0}</b>${shared.length ? ` · ${threadIcon()} 나와 이어진 실 <b>${shared.length}</b>` : ''}</p>
+      <p class="pd-stats">🧶 이번 학기 실타래 <b>${m.points || 0}</b> · 답변 <b>${m.threads || 0}</b>${shared.length ? ` · ${threadIcon()} 나와 이어진 실 <b>${shared.length}</b>` : ''}</p>
     </div></header>
     ${alumni && m.topics ? `<div class="pd-row"><h3>후배에게 답해 줄 수 있는 주제</h3><p>${E(m.topics)}</p></div>` : ''}
     ${row(alumni ? '거쳐 온 직무' : '관심 직무', m.jobs)}
     ${row('관심 분야', m.fields)}
     ${row('가지고 있는 자격증', m.certs, m.certText)}
-    ${row('경력 사항', m.careers, m.careerText)}
+    ${(() => { const cl = Hank.careersFor(m); return cl.length ? `<div class="pd-row"><h3>경력 사항 <span class="muted small">${cl.length}개</span></h3>${careerTimeline(cl)}${cl.some((c) => !c.open) ? '<p class="note">🔒 비공개 경력은 본인과 진로국·교수님·조교에게만 보여요.</p>' : ''}</div>` : ''; })()}
     ${shared.length ? '<p class="note">주황색으로 칠해진 키워드는 나와 겹치는 실이에요.</p>' : ''}
     <div class="pd-case hidden" id="pd-case"></div>
     <div class="pd-btns">
