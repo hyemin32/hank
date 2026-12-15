@@ -43,33 +43,91 @@ const JOBS = JOB_ITEMS.map((x) => x.value);
 // '공무원 · 일반행정' → 공무원 (1차 분류 찾기)
 const jobCat = (v) => JOB_TREE.find((c) => String(v || '').startsWith(c.title + ' · ')) || null;
 
-// 관심 분야 (일하고 싶은 주제) · 자격증 · 경력: 카테고리마다 묶어서 보여 줘요
+// 관심 분야: 관심 직무처럼 큰 분류(버튼) → 누르면 작은 창에서 세부 분야를 골라요.
+//   워크넷·잡코리아의 산업 분류를 참고해 행정학과에 맞게 추렸어요. 정책 주제(복지·환경 등)도 함께 넣었어요.
+//   저장되는 값은 세부 분야 이름 그대로예요. (예: '복지') 같은 분야를 고른 사람끼리 실이 이어져요.
 const FIELD_TREE = [
-  { title: '행정·정책', items: ['행정', '도시·지역', '법·제도', '안전·재난', '국방·외교'] },
-  { title: '사회·복지', items: ['복지', '노동', '인권', '청년', '여성·가족', '아동·노인'] },
-  { title: '경제·산업', items: ['경제·금융', 'IT·디지털', '창업·벤처', '국토·부동산'] },
-  { title: '환경·보건', items: ['환경·기후', '보건·의료', '농업·식품'] },
-  { title: '교육·문화', items: ['교육', '문화·예술', '관광·스포츠', '언론·미디어'] },
-  { title: '국제', items: ['국제', '국제개발협력'] },
+  { id: 'public', title: '공공·행정', icon: '🏛️', groups: [
+    { title: '세부 분야', items: ['행정', '법·제도', '도시·지역', '안전·재난', '국방·외교', '조세·재정', '전자정부·공공데이터'] },
+  ] },
+  { id: 'welfare', title: '사회·복지', icon: '🤝', groups: [
+    { title: '세부 분야', items: ['복지', '노동', '인권', '청년', '여성·가족', '아동·노인', '장애인', '다문화'] },
+  ] },
+  { id: 'finance', title: '금융·보험', icon: '💰', groups: [
+    { title: '세부 분야', items: ['경제·금융', '은행', '증권·자산운용', '보험', '핀테크', '회계·세무'] },
+  ] },
+  { id: 'it', title: 'IT·플랫폼', icon: '💻', groups: [
+    { title: '세부 분야', items: ['IT·디지털', '플랫폼·이커머스', '데이터·AI', '게임', '통신', '창업·벤처'] },
+  ] },
+  { id: 'media', title: '미디어·콘텐츠', icon: '🎬', groups: [
+    { title: '세부 분야', items: ['언론·미디어', '방송·영상', '출판', '광고·홍보', '문화·예술', '관광·스포츠', '엔터테인먼트'] },
+  ] },
+  { id: 'edu', title: '교육', icon: '🎓', groups: [
+    { title: '세부 분야', items: ['교육', '평생교육', '에듀테크', '대학 행정'] },
+  ] },
+  { id: 'make', title: '제조·에너지·건설', icon: '🏭', groups: [
+    { title: '세부 분야', items: ['제조', '반도체·전자', '자동차·조선', '화학·바이오', '에너지·전력', '건설', '국토·부동산'] },
+  ] },
+  { id: 'retail', title: '유통·소비재', icon: '🛒', groups: [
+    { title: '세부 분야', items: ['유통·물류', '식품·외식', '패션·뷰티', '농업·식품'] },
+  ] },
+  { id: 'health', title: '보건·환경', icon: '🌿', groups: [
+    { title: '세부 분야', items: ['보건·의료', '제약·바이오헬스', '환경·기후'] },
+  ] },
+  { id: 'consult', title: '컨설팅·법률', icon: '📊', groups: [
+    { title: '세부 분야', items: ['경영 컨설팅', '공공 컨설팅', '법률·노무', '회계법인'] },
+  ] },
+  { id: 'global', title: '국제·NGO', icon: '🌏', groups: [
+    { title: '세부 분야', items: ['국제', '국제개발협력', 'NGO·시민사회', '사회적경제'] },
+  ] },
+  { id: 'research', title: '연구·학계', icon: '📚', groups: [
+    { title: '세부 분야', items: ['정책연구', '사회과학 연구', '대학원·학계'] },
+  ] },
 ];
+// 자격증: 지금처럼 둥근 버튼으로 골라요. 큐넷(Q-Net)·사람인 자격증 분류를 참고해 묶었어요.
 const CERT_TREE = [
-  { title: '컴퓨터·사무', items: ['컴퓨터활용능력', 'MOS', 'ITQ', '워드프로세서', '정보처리기사', '경영정보시각화'] },
-  { title: '어학', items: ['TOEIC', 'TOEIC Speaking', 'OPIc', 'TEPS', 'JLPT', 'HSK'] },
-  { title: '한국사·국어', items: ['한국사능력검정', 'KBS한국어'] },
-  { title: '회계·경영·경제', items: ['전산회계', '전산세무', 'ERP정보관리사', '매경TEST·TESAT'] },
-  { title: '행정·복지·조사', items: ['사회조사분석사', '사회복지사', '행정사', '병원행정사', '청소년지도사', '직업상담사'] },
-  { title: '기타', items: ['운전면허'] },
+  { title: '어학', items: ['TOEIC', 'TOEIC Speaking', 'OPIc', 'TEPS', 'TOEFL', 'IELTS', 'JLPT', 'JPT', 'HSK', 'DELE·DELF'] },
+  { title: 'IT·컴퓨터', items: ['컴퓨터활용능력', 'MOS', 'ITQ', '워드프로세서', '정보처리기사', '경영정보시각화', 'ADsP', 'SQLD', '빅데이터분석기사'] },
+  { title: '금융·회계', items: ['전산회계', '전산세무', 'FAT·TAT', '재경관리사', '회계관리', 'ERP정보관리사', '매경TEST·TESAT', '투자자산운용사', '펀드투자권유자문인력', 'AFPK', '신용분석사'] },
+  { title: '사무·행정', items: ['한국사능력검정', 'KBS한국어', '사회조사분석사', '행정사', '비서', '직업상담사', '공인노무사'] },
+  { title: '기타', items: ['사회복지사', '병원행정사', '보건교육사', '청소년지도사', '평생교육사', '운전면허'] },
 ];
-const CAREER_TREE = [
-  { title: '인턴·실무', items: ['공기업·공공기관 인턴', '사기업 인턴', '행정기관 근로·아르바이트', '연구 보조(RA)'] },
-  { title: '공모전·대외활동', items: ['공모전 참가', '공모전 수상', '서포터즈·기자단'] },
-  { title: '봉사·멘토링', items: ['봉사활동', '교육 봉사·멘토링'] },
-  { title: '교내 활동', items: ['학생회·과대', '동아리 임원'] },
-  { title: '해외·도전', items: ['해외 경험(교환·어학연수)', '창업 경험'] },
+// 경력 사항: 유형을 고르면 작은 창에서 기관명·기간·한 줄 설명을 적어요. 여러 개 적을 수 있고, 항목마다 비공개로 할 수 있어요.
+//   (사람인·잡코리아 이력서의 경력·대외활동 구분을 참고했어요)
+const CAREER_TYPES = [
+  { title: '인턴', icon: '🪪', ph: '예: OO공사 / 2024.07~08 / 체험형 인턴, 민원 응대 보조' },
+  { title: '정규직', icon: '💼', ph: '예: OO기업 / 인사팀 사원' },
+  { title: '계약직', icon: '📄', ph: '예: OO구청 / 기간제 행정 보조' },
+  { title: '아르바이트', icon: '⏱️', ph: '예: OO행정복지센터 / 근로 장학생' },
+  { title: '대외활동', icon: '📣', ph: '예: OO부 청년 서포터즈 3기' },
+  { title: '공모전', icon: '🏆', ph: '예: OO시 정책 아이디어 공모전 우수상' },
+  { title: '동아리·학생회', icon: '🎪', ph: '예: 행정학과 학생회 / 학술부장' },
+  { title: '봉사', icon: '🤲', ph: '예: OO복지관 / 아동 학습 멘토링' },
+  { title: '연구실', icon: '🔬', ph: '예: OO연구소 / 학부 연구생(RA)' },
+  { title: '창업', icon: '🚀', ph: '예: 교내 창업 동아리 / 공동 창업' },
+  { title: '해외 경험', icon: '✈️', ph: '예: OO대학교 교환학생' },
+  { title: '기타', icon: '🧵', ph: '예: 직접 적어 주세요' },
 ];
-const FIELDS = FIELD_TREE.flatMap((g) => g.items);
+const CAREER_TREE = [{ title: '경력 유형', items: CAREER_TYPES.map((t) => t.title) }];
+// 예전 경력 버튼 값 → 새 유형 (이미 가입한 회원은 12번째 SQL과 화면이 함께 바꿔요)
+const CAREER_LEGACY = {
+  '공기업·공공기관 인턴': '인턴', '사기업 인턴': '인턴', '공기업 인턴': '인턴',
+  '행정기관 근로·아르바이트': '아르바이트', '행정기관 아르바이트': '아르바이트', '행정 실무': '아르바이트',
+  '연구 보조(RA)': '연구실', '연구': '연구실',
+  '공모전 참가': '공모전', '공모전 수상': '공모전', '교외 공모전': '공모전', '수상': '공모전',
+  '서포터즈·기자단': '대외활동', '봉사활동': '봉사', '교육 봉사·멘토링': '봉사',
+  '학생회·과대': '동아리·학생회', '동아리 임원': '동아리·학생회', '리더십': '동아리·학생회',
+  '해외 경험(교환·어학연수)': '해외 경험', '창업 경험': '창업',
+};
+const careerType = (v) => CAREER_LEGACY[v] || v;
+// 경력 한 줄: '인턴 · OO공사 (2024.07~2024.08)'
+const careerPeriod = (c) => { const f = (x) => String(x || '').replace('-', '.'); return c.from ? `${f(c.from)} ~ ${c.now ? '진행 중' : f(c.to) || ''}` : ''; };
+const careerLine = (c) => [c.type, c.org].filter(Boolean).join(' · ');
+const FIELDS = FIELD_TREE.flatMap((c) => c.groups.flatMap((g) => g.items));
+// 관리자 화면처럼 '큰 분류 → 항목' 목록이 필요할 때
+const FIELD_GROUPS = FIELD_TREE.map((c) => ({ title: c.title, items: c.groups.flatMap((g) => g.items) }));
 const CERTS = CERT_TREE.flatMap((g) => g.items);
-const CAREERS = CAREER_TREE.flatMap((g) => g.items);
+const CAREERS = CAREER_TYPES.map((t) => t.title);
 
 // 예전 항목 이름 → 새 이름 (이미 가입한 회원의 값을 자동으로 바꿔요. 데이터베이스는 10번째 SQL이 바꿔요)
 const LEGACY_VALUES = {
@@ -149,8 +207,8 @@ const PROFILE_SECTIONS = [
   },
   {
     id: 'fields', title: '관심 분야', thread: '마음이 가는 곳',
-    desc: '직무와 별개로 관심 있는 주제예요. 같은 분야를 고른 선후배끼리 실이 이어져요.',
-    fields: [{ key: 'fields', type: 'cats', tree: 'FIELD_TREE', custom: true }],
+    desc: '직무와 별개로 관심 있는 산업·주제예요. 먼저 큰 분류를 누르고, 작은 창에서 세부 분야를 골라 주세요. 같은 분야를 고른 선후배끼리 실이 이어져요.',
+    fields: [{ key: 'fields', type: 'tree', tree: 'FIELD_TREE', custom: true }],
   },
   {
     id: 'certs', title: '가지고 있는 자격증', thread: '실 한 가닥 더', optional: true,
@@ -161,9 +219,9 @@ const PROFILE_SECTIONS = [
   },
   {
     id: 'careers', title: '경력 사항', thread: '걸어온 길', optional: true,
-    desc: '선택이에요. 인턴, 공모전, 봉사처럼 작은 경험도 좋아요. 적어 줄수록 더 많은 실이 이어질 수 있어요.',
+    desc: '선택이에요. 유형을 누르고 기관명·기간·한 줄 설명을 적어 주세요. 여러 개 적을 수 있고, 항목마다 비공개로 할 수 있어요. 인턴, 공모전, 봉사처럼 작은 경험도 좋아요.',
     fields: [
-      { key: 'careers', type: 'cats', tree: 'CAREER_TREE', custom: true },
+      { key: 'careers', type: 'careerlist' },
     ],
   },
 ];
@@ -242,14 +300,17 @@ const SYNONYMS = {
   '사회조사분석사': ['사조사'],
   '사회복지사': ['사복', '사회복지사2급', '사회복지사1급'],
   '정보처리기사': ['정처기'],
-  '공기업·공공기관 인턴': ['공기업인턴', '공공기관인턴', '체험형인턴', '채용형인턴', '청년인턴'],
-  '사기업 인턴': ['기업인턴', '회사인턴'],
-  '공모전 참가': ['공모전', '교외공모전'],
-  '학생회·과대': ['학생회', '과대', '과대표'],
-  '해외 경험(교환·어학연수)': ['교환학생', '어학연수', '워킹홀리데이'],
-  '연구 보조(RA)': ['ra', '연구보조', '연구조교'],
-  '교육 봉사·멘토링': ['멘토링', '교육봉사', '멘토'],
-  '서포터즈·기자단': ['서포터즈', '기자단'],
+  'ADsP': ['adsp', '데이터분석준전문가'],
+  'SQLD': ['sqld', 'sql개발자'],
+  '빅데이터분석기사': ['빅분기'],
+  '행정': ['공공행정'],
+  '법률·노무': ['노무', '법률'],
+  '국제개발협력': ['oda', '국제개발'],
+  'NGO·시민사회': ['ngo', '시민단체', 'npo'],
+  '데이터·AI': ['데이터', 'ai', '인공지능'],
+  '광고·홍보': ['광고', '홍보'],
+  '유통·물류': ['유통', '물류'],
+  '은행': ['은행권'],
 };
 
 /* =====================================================================
@@ -358,7 +419,8 @@ const DEMO_ACCESS_LOG = [
   { staff: 'staff-prof', operator: '김행정', when: '2일 전', ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X) Safari' },
   { staff: 'staff-career', operator: '최진로', when: '5일 전', ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Mobile Safari' },
 ];
-// 실타래 (도움이 된 답변에 보낸 고마움). a = 답변 순서. 그 밖에 MEMBERS 의 threads 숫자만큼 이번 학기 실타래가 더 있어요.
+// (예전 기능) 도움이 된 답변에 보낸 고마움. 지금은 쓰지 않아요.
+// 실타래(참여도)는 예시 질문·답변으로 계산하고, MEMBERS 의 threads 숫자만큼 이번 학기 앞부분에 쌓인 실타래가 더 있어요.
 const DEMO_THANKS = [
   { q: 'q1', a: 0, by: 's1', when: '50분 전' },
   { q: 'q7', a: 0, by: 's1', when: '20시간 전' },
@@ -366,6 +428,37 @@ const DEMO_THANKS = [
   { q: 'q4', a: 0, by: 's1', when: '3일 전' },
   { q: 'q5', a: 0, by: 's2', when: '4일 전' },
 ];
+// 예시 회원의 경력 사항 (open: false 는 비공개 → 본인과 진로국·교수님·조교만 봐요). 없는 회원은 MEMBERS 의 careers 로 만들어요.
+const DEMO_CAREER_ITEMS = {
+  m1: [
+    { type: '인턴', org: 'OO공사', from: '2018-07', to: '2018-12', desc: '체험형 인턴, 경영지원팀 문서 관리', open: true },
+    { type: '공모전', org: 'OO시 정책 아이디어 공모전', from: '2018-03', to: '2018-05', desc: '청년 주거 정책 제안으로 우수상', open: true },
+    { type: '아르바이트', org: 'OO행정복지센터', from: '2017-01', to: '2017-02', desc: '방학 행정 보조', open: false },
+  ],
+  m5: [
+    { type: '정규직', org: 'OO전자', from: '2018-01', now: true, desc: '인사팀, 채용·교육 담당', open: true },
+    { type: '인턴', org: 'OO기업', from: '2017-07', to: '2017-08', desc: 'HR 인턴, 채용 박람회 운영', open: true },
+    { type: '동아리·학생회', org: '행정학과 학생회', from: '2015-03', to: '2016-02', desc: '부회장', open: true },
+  ],
+  m7: [
+    { type: '인턴', org: 'OO공단', from: '2021-07', to: '2021-12', desc: '청년 인턴, 환경 사업 홍보 지원', open: true },
+    { type: '대외활동', org: 'OO부 청년 서포터즈', from: '2020-04', to: '2020-10', desc: '정책 카드뉴스 제작', open: true },
+  ],
+  m8: [
+    { type: '연구실', org: 'OO대학교 행정연구소', from: '2014-03', to: '2015-02', desc: '학부 연구생(RA), 설문 분석', open: true },
+    { type: '공모전', org: 'OO연구원 정책 논문 공모전', from: '2014-09', to: '2014-11', desc: '장려상', open: true },
+  ],
+  m14: [
+    { type: '대외활동', org: 'OO기업 대학생 기자단', from: '2017-03', to: '2017-12', desc: '브랜드 콘텐츠 취재', open: true },
+    { type: '인턴', org: 'OO기업', from: '2018-07', to: '2018-08', desc: '마케팅팀 인턴', open: true },
+    { type: '공모전', org: 'OO광고 공모전', from: '2018-04', to: '2018-06', desc: '공공 캠페인 부문 수상', open: true },
+  ],
+  s1: [
+    { type: '봉사', org: 'OO종합사회복지관', from: '2024-03', now: true, desc: '초등학생 학습 멘토링', open: true },
+    { type: '공모전', org: 'OO시 탄소중립 아이디어 공모전', from: '2025-05', to: '2025-07', desc: '팀 참가', open: true },
+    { type: '아르바이트', org: '교내 근로', from: '2025-09', now: true, desc: '학과 사무실 근로 장학생', open: false },
+  ],
+};
 // 관심 선배 (보는 사람마다)
 const DEMO_FAVS = { s1: ['m1', 'm7', 'm5'], m1: ['m8'] };
 

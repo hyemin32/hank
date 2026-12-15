@@ -599,3 +599,31 @@ p,h1,h2,h3,li{text-wrap:pretty}
 .land-sec.video-sec{min-height:auto;padding-top:40px}
 .video-box{width:min(960px,100%);aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:var(--cocoa);box-shadow:0 12px 40px rgba(46,33,23,.18)}
 .video-box iframe{width:100%;height:100%;border:0;display:block}
+
+/* ----- 경력 사항 (12-15 베타테스트 피드백) ----- */
+.career-field .cat-btns{margin-bottom:10px}
+.career-list{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:8px}
+.career-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.career-item.closed{background:#FAF3F3;border-style:dashed}
+.career-item .c-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.career-item .lock{margin-left:0;white-space:nowrap}
+.c-btns{display:flex;gap:8px;white-space:nowrap}
+.link-btn.danger{color:var(--wine)}
+.c-type{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--cocoa-soft);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.c-desc{display:block;font-size:13px;color:var(--cocoa-soft);margin:2px 0 0}
+.c-period{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.c-period input[type=month]{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+.c-types .chip{font-size:13px}
+.c-open{margin-top:4px}
+.p-career{font-size:12.5px;color:var(--cocoa);margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.c-timeline{list-style:none;margin:8px 0 0;padding:0 0 0 18px;border-left:2px solid #F2C9AE;display:grid;gap:12px}
+.c-timeline li{position:relative}
+.c-timeline .c-dot{position:absolute;left:-25px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--orange);border:2px solid var(--cream)}
+.c-timeline li.closed .c-dot{background:#CFC3B6}
+.c-timeline li.closed{opacity:.85}
+.c-when{font-size:12px;color:var(--cocoa-soft)}
+.c-timeline .lock{margin-left:4px}
+/* 명예 멘토 시상 안내 (홈 실타래 Top 5 아래) */
+.mentor-note{margin-top:14px;padding:12px 14px;border-radius:12px;background:#FFF3E6;border:1px solid #F5CDA9;font-size:13.5px}
+.mentor-note b{color:var(--wine)}
+.mentor-note p{margin:4px 0 0;color:var(--cocoa)}

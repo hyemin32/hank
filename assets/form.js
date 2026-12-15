@@ -14,11 +14,17 @@ const HankForm = (() => {
   // 바뀐 걸 알려요 (내 프로필 자동 저장에 써요)
   const changed = (el) => el.dispatchEvent(new CustomEvent('hank:change', { bubbles: true }));
   const selChip = (v) => `<button type="button" class="chip sel" data-value="${esc(v)}" aria-pressed="true" title="누르면 빼요">${esc(v)} <span aria-hidden="true">×</span></button>`;
+  // 큰 분류 → 작은 창 방식: 관심 직무(JOB_TREE, 값 '1차 · 항목')와 관심 분야(FIELD_TREE, 값 '항목')
+  const treeName = (f) => f.dataset.tree || 'JOB_TREE';
+  const prefixed = (f) => treeName(f) === 'JOB_TREE';
+  const valOf = (f, c, i) => (prefixed(f) ? `${c.title} · ${i}` : i);
+  const inCat = (f, c, v) => (prefixed(f) ? v.startsWith(c.title + ' · ') : c.groups.some((g) => g.items.includes(v)));
   function catCounts(f) {
     const vals = [...f.querySelectorAll('.sel-chips .chip')].map((c) => c.dataset.value);
+    const tree = treeOf(treeName(f));
     f.querySelectorAll('.cat-btn').forEach((b) => {
-      const c = JOB_TREE.find((x) => x.id === b.dataset.cat);
-      const n = vals.filter((v) => v.startsWith(c.title + ' · ')).length;
+      const c = tree.find((x) => x.id === b.dataset.cat);
+      const n = vals.filter((v) => inCat(f, c, v)).length;
       b.querySelector('.cnt').textContent = n ? n : '';
       b.classList.toggle('has', n > 0);
     });
@@ -26,13 +32,13 @@ const HankForm = (() => {
   }
   // 1차 분류를 누르면 뜨는 작은 창
   function openCat(f, catId) {
-    const c = JOB_TREE.find((x) => x.id === catId);
+    const c = treeOf(treeName(f)).find((x) => x.id === catId);
     const box = f.querySelector('.sel-chips');
     const has = (v) => !!box.querySelector(`.chip[data-value="${CSS.escape(v)}"]`);
     const dlg = document.createElement('dialog');
     dlg.className = 'modal wide cat-modal';
     dlg.innerHTML = `<div class="form"><h2>${c.icon} ${esc(c.title)}</h2><p class="muted small">해당하는 걸 모두 눌러 주세요. 다시 누르면 빠져요.</p>
-      ${c.groups.map((g) => `<div class="cat-group"><div class="cat-title">${esc(g.title)}</div><div class="chips pick">${g.items.map((i) => chip(`${c.title} · ${i}`, has(`${c.title} · ${i}`), i)).join('')}</div></div>`).join('')}
+      ${c.groups.map((g) => `<div class="cat-group"><div class="cat-title">${esc(g.title)}</div><div class="chips pick">${g.items.map((i) => chip(valOf(f, c, i), has(valOf(f, c, i)), i)).join('')}</div></div>`).join('')}
       <div class="step-btns"><button type="button" class="btn" data-done>다 골랐어요</button></div></div>`;
     document.body.appendChild(dlg);
     dlg.addEventListener('click', (e) => {
@@ -60,6 +66,58 @@ const HankForm = (() => {
     if (exact) return exact;
     const hit = Object.entries(typeof SYNONYMS === 'undefined' ? {} : SYNONYMS).find(([o, words]) => options.includes(o) && words.some((w) => squash(w) === k));
     return hit ? hit[0] : val;
+  }
+
+  // 경력 한 줄 (내 프로필·가입 화면)
+  function careerItemHTML(c) {
+    const per = careerPeriod(c);
+    return `<li class="career-item${c.open === false ? ' closed' : ''}" data-item="${esc(JSON.stringify(c))}">
+      <span class="c-type">${esc(c.type)}</span>
+      <span class="c-main"><b>${esc(c.org || '(기관명 없음)')}</b>${per ? ` <span class="muted small">${esc(per)}</span>` : ''}${c.desc ? `<span class="c-desc">${esc(c.desc)}</span>` : ''}</span>
+      ${c.open === false ? '<span class="lock" title="나와 진로국·교수님·조교만 볼 수 있어요">🔒 비공개</span>' : ''}
+      <span class="c-btns"><button type="button" class="link-btn small" data-cedit>고치기</button><button type="button" class="link-btn small danger" data-cdel>빼기</button></span></li>`;
+  }
+  // 경력 적는 작은 창 (새로 추가 / 고치기)
+  function openCareer(f, type, li) {
+    const old = li ? JSON.parse(li.dataset.item) : { type: type || '', org: '', from: '', to: '', now: false, desc: '', open: true };
+    const ph = (CAREER_TYPES.find((t) => t.title === old.type) || {}).ph || '';
+    const dlg = document.createElement('dialog');
+    dlg.className = 'modal career-modal';
+    dlg.innerHTML = `<form class="form" novalidate><h2>${li ? '경력 고치기' : '경력 추가'}</h2>
+      <div class="field"><span class="field-label">유형 <em>*</em></span><div class="chips pick c-types">${CAREER_TYPES.map((t) => chip(t.title, t.title === old.type, `${t.icon} ${t.title}`)).join('')}</div></div>
+      <label class="field"><span class="field-label">기관명·활동 이름 <em>*</em></span><input name="org" maxlength="40" value="${esc(old.org)}" placeholder="${esc(ph.split(' / ')[0] || '예: OO공사')}"></label>
+      <div class="field"><span class="field-label">기간</span><div class="c-period"><input type="month" name="from" value="${esc(old.from)}" aria-label="시작한 달"> ~ <input type="month" name="to" value="${esc(old.to)}" aria-label="끝난 달"${old.now ? ' disabled' : ''}><label class="check"><input type="checkbox" name="now"${old.now ? ' checked' : ''}> 지금도 하는 중</label></div></div>
+      <label class="field"><span class="field-label">한 줄 설명</span><input name="desc" maxlength="60" value="${esc(old.desc)}" placeholder="예: 무엇을 했는지 한 줄로 (60자까지)"></label>
+      <label class="check c-open"><input type="checkbox" name="closed"${old.open === false ? ' checked' : ''}> 🔒 비공개로 하기 <span class="muted small">(나와 진로국·교수님·조교만 볼 수 있어요)</span></label>
+      <div class="step-btns"><button type="button" class="btn line" data-x>취소</button><button class="btn">${li ? '고친 내용 저장' : '추가하기'}</button></div></form>`;
+    document.body.appendChild(dlg);
+    const fm = dlg.querySelector('form');
+    dlg.addEventListener('click', (e) => {
+      const ch = e.target.closest('.c-types .chip');
+      if (ch) { dlg.querySelectorAll('.c-types .chip').forEach((x) => x.setAttribute('aria-pressed', x === ch)); const t = CAREER_TYPES.find((x) => x.title === ch.dataset.value); if (t && !fm.org.value) fm.org.placeholder = t.ph.split(' / ')[0]; return; }
+      if (e.target.closest('[data-x]') || e.target === dlg) dlg.close();
+    });
+    fm.now.addEventListener('change', () => { fm.to.disabled = fm.now.checked; if (fm.now.checked) fm.to.value = ''; });
+    fm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const t = dlg.querySelector('.c-types .chip[aria-pressed="true"]');
+      if (!t) { showToast('유형을 골라 주세요'); return; }
+      const org = fm.org.value.trim();
+      if (!org) { showToast('기관명이나 활동 이름을 적어 주세요'); fm.org.focus(); return; }
+      if (fm.from.value && fm.to.value && fm.to.value < fm.from.value) { showToast('끝난 달이 시작한 달보다 빨라요'); return; }
+      const desc = fm.desc.value.trim();
+      if (Hank.flagWords(org + ' ' + desc).length) { showToast('부적절한 표현이나 연락처는 쓸 수 없어요'); return; }
+      const c = { type: t.dataset.value, org, from: fm.from.value, to: fm.now.checked ? '' : fm.to.value, now: fm.now.checked, desc, open: !fm.closed.checked };
+      const html = careerItemHTML(c);
+      if (li) li.outerHTML = html; else f.querySelector('.career-list').insertAdjacentHTML('beforeend', html);
+      f.querySelector('.career-empty').classList.add('hidden');
+      dlg.close();
+      changed(f);
+      showToast(li ? '경력을 고쳤어요' : c.open ? '경력을 추가했어요' : '비공개 경력을 추가했어요. 나와 관리자만 볼 수 있어요');
+    });
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.showModal();
+    (old.type ? fm.org : dlg.querySelector('.c-types .chip')).focus();
   }
 
   function field(f, values) {
@@ -99,12 +157,26 @@ const HankForm = (() => {
           <optgroup label="그 밖에">${['구직 중', '기타'].map((o) => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('')}${v && !known ? `<option selected>${esc(v)}</option>` : ''}</optgroup></select>${hint}</label>`;
       }
       case 'tree': {
-        // 관심 직무: 1차 분류 버튼 → 작은 창에서 고르기
+        // 관심 직무·관심 분야: 큰 분류 버튼 → 작은 창에서 고르기
         const sel = v || [];
-        return `<div class="field" data-key="${f.key}" data-type="tree"${f.required ? ' data-required="1"' : ''}>${label}
-          <div class="cat-btns">${JOB_TREE.map((c) => `<button type="button" class="cat-btn" data-cat="${c.id}"><span aria-hidden="true">${c.icon}</span> ${esc(c.title)} <b class="cnt"></b></button>`).join('')}</div>
-          <div class="sel-box"><div class="cat-title">고른 직무 <span class="muted small">(누르면 빠져요)</span></div><p class="muted small sel-empty">아직 고른 직무가 없어요. 위 버튼을 눌러 골라 주세요.</p><div class="chips sel-chips">${sel.map(selChip).join('')}</div></div>
-          ${f.custom ? `<div class="add-row"><input type="text" placeholder="목록에 없으면 직접 적고 추가" aria-label="직접 입력"><button type="button" class="btn sm line add-btn">추가</button></div><span class="note">목록에 있는 말과 뜻이 같으면(예: ‘7급’ → 공무원 · 국가직) 목록 항목으로 골라 드려요. 같은 항목을 고른 사람끼리 실이 이어져요.</span>` : ''}${hint}</div>`;
+        const tn = f.tree || 'JOB_TREE';
+        const what = tn === 'JOB_TREE' ? '직무' : '분야';
+        const ex = tn === 'JOB_TREE' ? '‘7급’ → 공무원 · 국가직' : '‘노무’ → 법률·노무';
+        return `<div class="field" data-key="${f.key}" data-type="tree" data-tree="${tn}"${f.required ? ' data-required="1"' : ''}>${label}
+          <div class="cat-btns">${treeOf(tn).map((c) => `<button type="button" class="cat-btn" data-cat="${c.id}"><span aria-hidden="true">${c.icon}</span> ${esc(c.title)} <b class="cnt"></b></button>`).join('')}</div>
+          <div class="sel-box"><div class="cat-title">고른 ${what} <span class="muted small">(누르면 빠져요)</span></div><p class="muted small sel-empty${sel.length ? ' hidden' : ''}">아직 고른 ${what}가 없어요. 위 버튼을 눌러 골라 주세요.</p><div class="chips sel-chips">${sel.map(selChip).join('')}</div></div>
+          ${f.custom ? `<div class="add-row"><input type="text" placeholder="목록에 없으면 직접 적고 추가" aria-label="직접 입력"><button type="button" class="btn sm line add-btn">추가</button></div><span class="note">목록에 있는 말과 뜻이 같으면(예: ${ex}) 목록 항목으로 골라 드려요. 같은 항목을 고른 사람끼리 실이 이어져요.</span>` : ''}${hint}</div>`;
+      }
+      case 'careerlist': {
+        // 경력 사항: 유형 버튼 → 작은 창에서 기관명·기간·한 줄 설명 → 여러 개, 항목마다 공개/비공개
+        const items = Hank.sortCareers(values.careerItems || []);
+        return `<div class="field career-field" data-key="${f.key}" data-type="careerlist">${label}
+          <div class="cat-title">어떤 활동인가요? <span class="muted small">누르면 자세히 적는 창이 떠요</span></div>
+          <div class="cat-btns">${CAREER_TYPES.map((t) => `<button type="button" class="cat-btn" data-ctype="${esc(t.title)}"><span aria-hidden="true">${t.icon}</span> ${esc(t.title)}</button>`).join('')}</div>
+          <ul class="career-list">${items.map(careerItemHTML).join('')}</ul>
+          <p class="muted small career-empty${items.length ? ' hidden' : ''}">아직 적은 경력이 없어요. 위 유형을 누르거나 아래 ‘+ 활동 추가’를 눌러 주세요.</p>
+          <button type="button" class="btn sm line career-add">+ 활동 추가</button>
+          <span class="note">🔒 비공개로 한 경력은 나와 진로국·교수님·조교만 볼 수 있어요. 공개한 경력의 유형(예: 인턴)이 같은 사람끼리 실이 이어져요.</span>${hint}</div>`;
       }
       case 'cats': {
         // 관심 분야·자격증·경력: 카테고리마다 둥근 버튼
@@ -143,6 +215,20 @@ const HankForm = (() => {
   function wire(root) {
     root.querySelectorAll('.field[data-type="tree"]').forEach(catCounts);
     root.addEventListener('click', (e) => {
+      const ct = e.target.closest('[data-ctype]');
+      if (ct && root.contains(ct)) { openCareer(ct.closest('.field'), ct.dataset.ctype); return; }
+      if (e.target.closest('.career-add')) { openCareer(e.target.closest('.field'), ''); return; }
+      const ce = e.target.closest('[data-cedit]');
+      if (ce) { openCareer(ce.closest('.field'), '', ce.closest('li')); return; }
+      const cd = e.target.closest('[data-cdel]');
+      if (cd) {
+        const f = cd.closest('.field'); const li = cd.closest('li');
+        const c = JSON.parse(li.dataset.item);
+        if (!confirm(`‘${careerLine(c)}’ 경력을 뺄까요?`)) return;
+        li.remove();
+        f.querySelector('.career-empty').classList.toggle('hidden', !!f.querySelector('.career-item'));
+        changed(f); return;
+      }
       const cb = e.target.closest('.cat-btn');
       if (cb && root.contains(cb)) { openCat(cb.closest('.field'), cb.dataset.cat); return; }
       const c = e.target.closest('.chip');
@@ -155,9 +241,10 @@ const HankForm = (() => {
         const raw = inp.value.trim();
         if (!raw) return;
         const t = f.dataset.type;
-        const opts = t === 'tree' ? JOBS : (t === 'chips' || t === 'cats') ? [...f.querySelectorAll('.chip')].map((c) => c.dataset.value) : [...f.querySelectorAll('input[type=checkbox]')].map((c) => c.value);
+        const tn = f.dataset.tree || 'JOB_TREE';
+        const opts = t === 'tree' ? (tn === 'JOB_TREE' ? JOBS : FIELDS) : (t === 'chips' || t === 'cats') ? [...f.querySelectorAll('.chip')].map((c) => c.dataset.value) : [...f.querySelectorAll('input[type=checkbox]')].map((c) => c.value);
         let val = canonical(raw, opts);
-        if (t === 'tree' && val === raw) { const hits = JOB_ITEMS.filter((x) => squash(x.label) === squash(raw)); if (hits.length === 1) val = hits[0].value; }
+        if (t === 'tree' && tn === 'JOB_TREE' && val === raw) { const hits = JOB_ITEMS.filter((x) => squash(x.label) === squash(raw)); if (hits.length === 1) val = hits[0].value; }
         if (val !== raw) showToast(`‘${raw}’은(는) 목록의 ‘${val}’(으)로 골랐어요. 같은 항목끼리 실이 이어져요`);
         else if (!opts.includes(val)) showToast(`‘${val}’을(를) 추가했어요. 같은 말을 쓴 사람과 이어지고, 실 잇기 검색에도 나와요`);
         if (t === 'tree') {
@@ -220,6 +307,10 @@ const HankForm = (() => {
       switch (f.dataset.type) {
         case 'chips': case 'cats': into[k] = [...f.querySelectorAll('.chip[aria-pressed="true"]')].map((c) => c.dataset.value); break;
         case 'tree': into[k] = [...f.querySelectorAll('.sel-chips .chip')].map((c) => c.dataset.value); break;
+        case 'careerlist':
+          into.careerItems = [...f.querySelectorAll('.career-item')].map((li) => JSON.parse(li.dataset.item));
+          into[k] = [...new Set(into.careerItems.filter((c) => c.open !== false).map((c) => c.type))];
+          break;
         case 'checks': into[k] = [...f.querySelectorAll('input:checked')].map((c) => c.value); break;
         case 'story':
           into[k] = f.querySelector('textarea').value.trim();

@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261212b">
+<link rel="stylesheet" href="assets/style.css?v=20261215">
 </head>
 <body>
 <div class="wrap">
@@ -41,12 +41,12 @@
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261212b"></script>
+<script src="assets/data.js?v=20261215"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261212b"></script>
-<script src="assets/store.js?v=20261212b"></script>
-<script type="text/hank" src="assets/layout.js?v=20261212b"></script>
-<script type="text/hank" src="assets/questions.js?v=20261212b"></script>
+<script src="assets/config.js?v=20261215"></script>
+<script src="assets/store.js?v=20261215"></script>
+<script type="text/hank" src="assets/layout.js?v=20261215"></script>
+<script type="text/hank" src="assets/questions.js?v=20261215"></script>
 <script type="text/hank">
 
 const id = new URLSearchParams(location.search).get('id');
@@ -67,13 +67,6 @@ document.getElementById('asker-anon')?.addEventListener('click', async () => {
 });
 document.querySelector('[data-person-open]')?.addEventListener('click', (e) => openPerson(e.currentTarget.dataset.personOpen));
 document.getElementById('q-report')?.addEventListener('click', () => openReport({ kind: 'question', target: q.author || null, question: q.id, text: q.title + '\n' + (q.body || ''), onDone: () => location.reload() }));
-// 실타래 버튼: 답변이 도움이 됐을 때 한 번 보낼 수 있어요 (내 답변에는 못 보내요)
-function thanksBtn(a) {
-  const n = Hank.thanksFor(a.id).length;
-  const mine = a.by === ME.id, gave = Hank.gaveThanks(a.id);
-  const label = mine ? '받은 실타래' : gave ? '실타래 보냄' : '도움이 됐어요 · 실타래 보내기';
-  return `<button type="button" class="link-btn thanks${gave ? ' on' : ''}" data-thanks="${a.id}" aria-pressed="${gave}"${mine || gave ? ' disabled' : ''}>🧶 ${label} <b>${n}</b></button>`;
-}
 function render() {
   const qq = Hank.question(q.id) || q;
   const shown = qq.answers.filter(a => !a.hidden);
@@ -84,15 +77,9 @@ function render() {
     if (a.hidden) return `<li class="reveal"><div class="answer hidden-post"><span class="avatar" style="width:44px;height:44px;flex-basis:44px;background:#CFC3B6">🚫</span><div class="body"><p class="hidden-note">${Hank.esc(Hank.hiddenText(a.reason))}</p>${a.by === ME.id && a.text ? `<p class="muted small">내가 쓴 글: ${Hank.esc(a.text)}</p>` : ''}</div></div></li>`;
     const i = shown.indexOf(a); const m = Hank.member(a.by); return `<li class="reveal"><div class="answer">
     ${Hank.avatar(m, 44)}<div class="body"><div><b>${Hank.esc(m.nickname)}</b> ${Hank.badgeOf(m) ? `<span class="who-badge">${Hank.esc(Hank.badgeOf(m))}</span>` : ''} <span class="muted small">${Hank.esc(m.type === 'alumni' ? m.job || '' : m.grade || '')} · ${Hank.esc(a.when)}</span></div><p>${Hank.esc(a.text)}</p>
-    <div class="answer-actions">${thanksBtn(a)}${a.by === ME.id ? "" : `<button type="button" class="link-btn report" data-i="${i}">${flag} 신고</button>`}</div></div></div></li>`; }).join('')
+    <div class="answer-actions">${a.by === ME.id ? "" : `<button type="button" class="link-btn report" data-i="${i}">${flag} 신고</button>`}</div></div></div></li>`; }).join('')
     : '<li class="empty">아직 답변이 없어요. 첫 실을 이어 주세요.</li>';
   document.querySelectorAll('.report').forEach(b => b.onclick = () => { const a = shown[+b.dataset.i]; openReport({ target: a.by, targetNick: Hank.nick(a.by), question: q.id, answer: a.id, text: a.text, onDone: render }); });
-  document.querySelectorAll('[data-thanks]').forEach(b => b.onclick = async () => {
-    b.disabled = true;
-    try { await Hank.giveThanks(b.dataset.thanks); } catch (ex) { showToast(ex.message); b.disabled = false; return; }
-    showToast('도움이 된 답변에 실타래를 보냈어요. 답한 사람에게 알림이 가요');
-    render();
-  });
   watchReveal();
 }
 render();
@@ -104,13 +91,13 @@ f.addEventListener('submit', async (e) => {
   // 금지어 검사는 데이터베이스가, AI 검사는 올린 뒤 몇 초 안에 Gemini가 해요
   try {
     const a = await Hank.addAnswer(q.id, { text });
-    showToast(a.hidden ? '부적절한 언행·금지어가 있어 숨겨졌어요. 진로국이 확인한 뒤 문제가 없으면 다시 게시돼요' : '답변을 올렸어요');
+    showToast(a.hidden ? '부적절한 언행·금지어가 있어 숨겨졌어요. 진로국이 확인한 뒤 문제가 없으면 다시 게시돼요' : (q.owner === ME.id ? '답변을 올렸어요' : `답변을 올렸어요 · 실타래 +${q.kind === 'public' ? 2 : 1}`));
   } catch (ex) { showToast(ex.message); return; }
   f.reset();
   render();
 });
 
 </script>
-<script src="assets/boot.js?v=20261212b"></script>
+<script src="assets/boot.js?v=20261215"></script>
 </body>
 </html>

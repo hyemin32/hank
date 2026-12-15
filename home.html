@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261212b">
+<link rel="stylesheet" href="assets/style.css?v=20261215">
 </head>
 <body>
 <div class="wrap">
@@ -61,12 +61,12 @@
 </div>
 </main>
 </div>
-<script src="assets/data.js?v=20261212b"></script>
+<script src="assets/data.js?v=20261215"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261212b"></script>
-<script src="assets/store.js?v=20261212b"></script>
-<script type="text/hank" src="assets/layout.js?v=20261212b"></script>
-<script type="text/hank" src="assets/questions.js?v=20261212b"></script>
+<script src="assets/config.js?v=20261215"></script>
+<script src="assets/store.js?v=20261215"></script>
+<script type="text/hank" src="assets/layout.js?v=20261215"></script>
+<script type="text/hank" src="assets/questions.js?v=20261215"></script>
 <script type="text/hank">
 
 const isAlumni = ME.type === 'alumni';
@@ -95,11 +95,12 @@ document.getElementById('q-list').innerHTML = Hank.questions().filter(q => q.kin
 const cs = Hank.cases();
 document.getElementById('yarn-list').innerHTML = CASE_CATEGORIES.map(t => `<li class="yarn-row">${Hank.yarn(t.color)}<a href="threads.html#${t.id}">${Hank.esc(t.title)}</a><span class="muted small">사례 ${cs.filter(c => c.category === t.id).length}</span></li>`).join('');
 
-// 이번 학기 실타래 Top 5 (학기마다 시상)
-const rank = Hank.thanksRanking(5);
-document.getElementById('rank-card').innerHTML = `<h2>실타래 Top 5</h2><p class="muted small">${rank.label} · 도움 된 답변에 받은 실타래 수. 학기마다 Top 5에게 시상해요.</p>
-  ${rank.list.length ? `<ol class="rank">${rank.list.map(({ m, n }, i) => `<li><span class="rank-no r${i + 1}">${i + 1}</span>${Hank.avatar(m, 34)}<span class="rank-name"><b>${Hank.esc(m.nickname)}</b><span class="muted small">${Hank.esc(m.job || '')}</span></span><span class="rank-n">🧶 ${n}</span></li>`).join('')}</ol>`
-  : '<p class="muted small">이번 학기에는 아직 실타래를 받은 사람이 없어요. 도움 된 답변에 실타래를 보내 주세요.</p>'}`;
+// 이번 학기 실타래 Top 5 (참여도, 학기마다 0부터) + 명예 멘토 시상 안내
+const rank = Hank.pointsRanking(5);
+document.getElementById('rank-card').innerHTML = `<h2>실타래 Top 5</h2><p class="muted small">${rank.label} · 질문하고 답할수록 실타래가 쌓여요.<br>공개 질문·공개 답변 <b>2개</b>, 1:1 질문·1:1 답변 <b>1개</b> · 학기마다 0부터 새로 시작해요.</p>
+  ${rank.list.length ? `<ol class="rank">${rank.list.map(({ m, n }, i) => `<li><span class="rank-no r${i + 1}">${i + 1}</span>${Hank.avatar(m, 34)}<span class="rank-name"><b>${Hank.esc(m.nickname)}</b><span class="muted small">${Hank.esc(m.type === 'alumni' ? String(m.job || '졸업생').split(' · ').pop() : m.grade || '재학생')}</span></span><span class="rank-n">🧶 ${n}</span></li>`).join('')}</ol>`
+  : '<p class="muted small">이번 학기에는 아직 실타래를 모은 사람이 없어요. 공개 질문이나 답변으로 첫 실타래를 모아 보세요.</p>'}
+  <div class="mentor-note"><b>🏅 학기말 ‘명예 멘토’ 시상</b><p>학기가 끝나면 실타래를 가장 많이 모은 졸업생 선배를 <b>행정학과·진로국 이름으로 ‘명예 멘토’</b>로 모시고 시상해요. 후배에게 남긴 답변 하나하나가 실타래가 돼요.</p></div>`;
 document.getElementById('tag-cloud').innerHTML = JOB_TREE.map(c => `<a href="seniors.html?q=${encodeURIComponent(c.title)}">#${Hank.esc(c.title)}</a>`).join('');
 document.getElementById('side-box').innerHTML = isAlumni
   ? '<h3>내 길을 타래에 엮어 주세요</h3><p>내가 걸어온 길을 단계별로 남기면 진로 타래에 바로 올라가요.</p><a href="threads.html" class="strong">사례 남기기 →</a>'
@@ -107,6 +108,6 @@ document.getElementById('side-box').innerHTML = isAlumni
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261212b"></script>
+<script src="assets/boot.js?v=20261215"></script>
 </body>
 </html>
