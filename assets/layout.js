@@ -185,10 +185,11 @@ const catsOf = (m) => [...new Set([...(m.jobs || []), m.job].map((j) => jobCat(j
 function seniorRow(m, opts = {}) {
   const shared = Hank.sharedThreads(ME, m);
   const fav = Hank.favs().includes(m.id);
-  return `<li data-person="${m.id}" tabindex="0" data-tags="${Hank.esc(Hank.tagsOf(m).concat(m.job || [], catsOf(m), m.type === 'alumni' ? '졸업생' : '재학생').join('|'))}" data-search="${Hank.esc(Hank.norm([m.nickname, m.job, m.topics, m.grade, Hank.badgeOf(m), ...Hank.tagsOf(m)].join(' ')))}" class="reveal"><div class="senior">
+  return `<li data-person="${m.id}" tabindex="0" data-tags="${Hank.esc(Hank.tagsOf(m).concat(m.job || [], catsOf(m), m.type === 'alumni' ? '졸업생' : '재학생').join('|'))}" data-search="${Hank.esc(Hank.norm([m.nickname, m.job, m.topics, m.grade, Hank.badgeOf(m), majorText(m), ...Hank.tagsOf(m)].join(' ')))}" class="reveal"><div class="senior">
     ${Hank.avatar(m)}
     <div class="info"><div><span class="name">${Hank.esc(m.nickname)}</span> <span class="who-badge">${Hank.esc(Hank.badgeOf(m))}</span> <span class="meta">${m.type === 'alumni' ? Hank.esc(m.job || '') + (m.gradYear ? ' · ' + m.gradYear + '년 졸업' : '') : Hank.esc(m.grade || '') + ((m.jobs || []).length ? ' · 관심: ' + Hank.esc(m.jobs.slice(0, 2).join(', ')) : '')}</span></div>
       <div class="meta">${Hank.esc(m.type === 'alumni' ? m.topics || '' : '')}</div>
+      ${majorText(m) ? `<div class="meta">🎓 ${Hank.esc(majorText(m))}</div>` : ''}
       ${careerBrief(m)}
       ${shared.length ? `<div class="shared">${threadIcon()}<span>나와 이어진 실 ${shared.length}가닥</span>${shared.slice(0, 4).map((s) => `<span class="mini-tag">${Hank.esc(s)}</span>`).join('')}</div>` : ''}
     </div>
@@ -239,11 +240,12 @@ function personCard(m) {
   const chips = (shared.length ? shared : tags).slice(0, 3);
   return `<li class="p-card reveal" data-person="${m.id}" tabindex="0" aria-label="${Hank.esc(m.nickname)} 프로필 자세히 보기"
     data-tags="${Hank.esc(tags.concat(m.job || [], catsOf(m), m.type === 'alumni' ? '졸업생' : '재학생').join('|'))}"
-    data-search="${Hank.esc(Hank.norm([m.nickname, m.job, m.topics, m.grade, Hank.badgeOf(m), ...tags].join(' ')))}">
+    data-search="${Hank.esc(Hank.norm([m.nickname, m.job, m.topics, m.grade, Hank.badgeOf(m), majorText(m), ...tags].join(' ')))}">
     <div class="p-top">${Hank.avatar(m, 72)}</div>
     <div class="p-name">${Hank.esc(m.nickname)}</div>
     <div class="who-badge">${Hank.esc(Hank.badgeOf(m))}</div>
     <div class="p-meta">${Hank.esc(personMeta(m)) || '&nbsp;'}</div>
+    ${majorText(m) ? `<div class="p-major">🎓 ${Hank.esc(majorText(m))}</div>` : ''}
     ${m.type === 'alumni' && m.topics ? `<div class="p-topics"><span>답해 줄 수 있는 주제</span>${Hank.esc(m.topics)}</div>` : ''}
     ${careerBrief(m)}
     <div class="p-chips">${shared.length ? `<span class="p-shared">${threadIcon()}나와 이어진 실 ${shared.length}</span>` : ''}${chips.map((c) => `<span class="mini-tag" title="${Hank.esc(c)}">${Hank.esc(String(c).split(' · ').pop())}</span>`).join('')}</div>
@@ -278,6 +280,7 @@ function openPerson(id) {
     <header class="pd-head">${Hank.avatar(m, 84)}<div>
       <h2>${E(m.nickname)} <span class="who-badge">${E(Hank.badgeOf(m))}</span></h2>
       <p class="muted">${E(personMeta(m))}</p>
+      ${majorText(m) ? `<p class="pd-major">🎓 ${E(majorText(m))}</p>` : ''}
       <p class="pd-stats">🧶 이번 학기 실타래 <b>${m.points || 0}</b> · 답변 <b>${m.threads || 0}</b>${shared.length ? ` · ${threadIcon()} 나와 이어진 실 <b>${shared.length}</b>` : ''}</p>
     </div></header>
     ${alumni && m.topics ? `<div class="pd-row"><h3>후배에게 답해 줄 수 있는 주제</h3><p>${E(m.topics)}</p></div>` : ''}

@@ -265,7 +265,7 @@
     const row = (k, v) => (v ? `<tr><th>${k}</th><td>${v}</td></tr>` : '');
     dlg.innerHTML = `<div class="form">
       <header class="dlg-head">${Hank.avatar(m, 64)}<div><h2>${esc(m.name || '-')} <span class="muted">· ${esc(m.nickname)}</span></h2><div class="small">${typeName(m)}${m.banned ? ' · <span class="pill move">방출</span>' : ''}</div></div></header>
-      <table class="kv">${row('학번', esc(m.studentId))}${row('전화번호', esc(m.phone))}${row('학년', esc(m.grade))}${row('졸업 연도', m.gradYear)}${row('지금 직무', esc(m.job))}${row('회사·기관', esc(m.company))}${row('답할 수 있는 주제', esc(m.topics))}${row('가입일', esc(m.joined))}</table>
+      <table class="kv">${row('학번', esc(m.studentId))}${row('전화번호', esc(m.phone))}${row('학년', esc(m.grade))}${row('졸업 연도', m.gradYear)}${row('지금 직무', esc(m.job))}${row('회사·기관', esc(m.company))}${row('답할 수 있는 주제', esc(m.topics))}${row('전공', esc(majorText(m)))}${row('가입일', esc(m.joined))}</table>
       ${[['관심 직무', m.jobs], ['관심 분야', m.fields], ['자격증', m.certs], ['줄글에서 찾은 키워드', [...new Set([...(m.keywords || []), ...(m.certKeywords || []), ...(m.careerKeywords || [])])]]].map(([k, v]) => (v && v.length ? `<div><div class="field-label">${k}</div><div class="chips">${tags(v)}</div></div>` : '')).join('')}
       ${(m.careerItems || []).length ? `<div><div class="field-label">경력 사항 (🔒 비공개 포함)</div>${careerTimeline(Hank.sortCareers(m.careerItems))}</div>` : ''}
       <div><div class="field-label">이번 학기 실타래 ${Hank.pointsOf(m.id)}개</div><p class="small muted">${(() => { const d = Hank.pointDetail(m.id); return `공개 질문 ${d.pub_q || 0} · 공개 답변 ${d.pub_a || 0} · 1:1 질문 ${d.prv_q || 0} · 1:1 답변 ${d.prv_a || 0}`; })()}</p></div>
