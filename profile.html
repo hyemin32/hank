@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261215d">
+<link rel="stylesheet" href="assets/style.css?v=20261216a">
 </head>
 <body>
 <div class="wrap">
@@ -28,7 +28,7 @@
 <section class="page-head">
 <div class="eyebrow">내 프로필</div>
 <h1 id="p-title">내 프로필</h1>
-<p>가입할 때 적은 내용을 여기서 고칠 수 있어요. 고치면 바로 저장돼요. 이름과 학번은 바꿀 수 없어요. <span class="lock">비공개</span> 표시가 있는 항목은 진로국과 교수님만 볼 수 있어요.</p>
+<p class="wide">가입할 때 적은 내용을 여기서 고칠 수 있어요. 고치면 바로 저장돼요. 이름과 학번은 바꿀 수 없어요.<br><span class="lock">비공개</span> 표시가 있는 항목은 진로국과 교수님만 볼 수 있어요.</p>
 </section>
 <div class="my-threads" id="my-threads"></div>
 <form id="profile-form" class="profile-sections" novalidate></form>
@@ -53,12 +53,12 @@
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261215d"></script>
+<script src="assets/data.js?v=20261216a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261215d"></script>
-<script src="assets/store.js?v=20261215d"></script>
-<script type="text/hank" src="assets/layout.js?v=20261215d"></script>
-<script type="text/hank" src="assets/form.js?v=20261215d"></script>
+<script src="assets/config.js?v=20261216a"></script>
+<script src="assets/store.js?v=20261216a"></script>
+<script type="text/hank" src="assets/layout.js?v=20261216a"></script>
+<script type="text/hank" src="assets/form.js?v=20261216a"></script>
 <script type="text/hank">
 
 const me = { ...Hank.me() };
@@ -72,12 +72,10 @@ function drawThreads() {
   document.getElementById('my-threads').innerHTML = `<span class="label">${threadIcon()} 내 실 ${t.length}가닥</span>${t.map(x => `<span class="mini-tag">${Hank.esc(x)}</span>`).join('')}`;
 }
 drawThreads();
-// 이번 학기 실타래 (참여도): 공개 질문·답변 2개, 1:1 질문·답변 1개, 학기마다 0부터
+// 이번 학기 실타래 (참여도): 학기마다 0부터
 {
   const d = Hank.pointDetail(me.id);
-  const part = [['공개 질문', d.pub_q, 2], ['공개 답변', d.pub_a, 2], ['1:1 질문', d.prv_q, 1], ['1:1 답변', d.prv_a, 1]].filter(([, n]) => n).map(([k, n, p]) => `${k} ${n}개 × ${p}`).join(' · ');
-  document.getElementById('my-threads').insertAdjacentHTML('beforebegin', `<div class="thanks-sum reveal">🧶 ${Hank.esc(Hank.semesterRange().label)} 실타래 <b>${d.points || 0}</b>개
-    <span class="muted small">${part ? part + ' · ' : ''}공개 질문·답변은 2개, 1:1 질문·답변은 1개씩 쌓이고 학기마다 0부터 다시 시작해요.${type === 'alumni' ? ' 학기말에 가장 많이 모은 졸업생은 ‘명예 멘토’로 시상해요.' : ''}</span></div>`);
+  document.getElementById('my-threads').insertAdjacentHTML('beforebegin', `<div class="thanks-sum reveal">🧶 ${Hank.esc(Hank.semesterRange().label)} 실타래 <b>${d.points || 0}</b>개</div>`);
 }
 
 form.innerHTML = HankForm.sectionsFor(type).map(s => `
@@ -218,6 +216,6 @@ if (Hank.canWriteCase()) {
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261215d"></script>
+<script src="assets/boot.js?v=20261216a"></script>
 </body>
 </html>

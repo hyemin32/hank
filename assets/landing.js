@@ -7,18 +7,25 @@
   document.querySelector('.join-yarn').innerHTML = Hank.yarn('#EE6A24', 96);
 
   // 이미 가입했으면 버튼 문구 바꾸기
-  const me = Hank.me();
+  const me = Hank.isDemo() ? null : Hank.me();   // 예시 둘러보기 중이던 사람은 로그인 아님
   if (Hank.isDemo()) Hank.endDemo();
+  const loggedIn = Hank.staffStatus() !== 'none' || !!me;
   if (Hank.staffStatus() !== 'none') {
     document.getElementById('go-home').textContent = '관리자 화면으로';
     document.getElementById('go-home').href = 'admin.html';
     document.getElementById('already').textContent = '관리자 화면으로';
     document.getElementById('already').href = 'admin.html';
-  } else if (me && !Hank.isDemo()) {
+  } else if (me) {
     document.getElementById('go-home').textContent = me.nickname + '님 홈으로';
     document.getElementById('already').textContent = me.nickname + '님, 이미 가입했어요 · 홈으로';
     document.getElementById('already').href = 'home.html';
     document.getElementById('go-home').href = 'home.html';
+  }
+  // 로그인한 상태면 '가입하기' 대신 '로그아웃'
+  if (loggedIn) {
+    const j = document.getElementById('go-join');
+    j.textContent = '로그아웃'; j.href = '#';
+    j.addEventListener('click', (e) => { e.preventDefault(); Hank.logout().then(() => location.reload()); });
   } else {
     document.getElementById('go-home').textContent = '로그인';
     document.getElementById('go-home').href = 'login.html';

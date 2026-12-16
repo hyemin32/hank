@@ -163,7 +163,7 @@
       </article>`;
     };
     const words = Hank.bannedWords();
-    return `<h1>신고 처리</h1><p class="muted">금지어나 Gemini AI가 부적절하다고 본 글, 회원이 신고한 글은 <b>바로 숨겨지고</b> 여기에 떠요. 다른 회원에게는 "부적절한 언행·금지어 사용으로 숨겼어요"라고만 보여요.<br>확인해서 괜찮으면 <b>문제없음 · 다시 게시</b>, 부적절하면 <b>삭제하기</b>를 눌러 주세요. 방출된 회원은 같은 학번으로 다시 가입할 수 없어요.</p>
+    return `<h1>신고 처리</h1><p class="muted">금지어나 Gemini AI가 부적절하다고 본 글, 회원이 신고한 글은 <b>바로 숨겨지고</b> 여기에 떠요.<br>다른 회원에게는 "부적절한 언행·금지어 사용으로 숨겼어요"라고만 보여요.<br>확인해서 괜찮으면 <b>문제없음 · 다시 게시</b>, 부적절하면 <b>삭제하기</b>를 눌러 주세요. 방출된 회원은 같은 학번으로 다시 가입할 수 없어요.</p>
       <div class="report-list">${rs.map(card).join('') || '<p class="muted">들어온 신고가 없어요</p>'}</div>
       <section class="card"><div class="sec-head"><h2>금지어 설정</h2><span class="muted small">질문·답변에 이 말이 들어가면 올리는 순간 숨겨져요 (띄어쓰기·대소문자 무시). Gemini AI는 목록에 없는 표현도 걸러요.</span></div>
         <div class="chips banned-words">${words.map((w) => `<span class="chip word-chip">${esc(w)} <button type="button" class="x" data-unword="${esc(w)}" aria-label="${esc(w)} 빼기">×</button></span>`).join('') || '<span class="muted">금지어가 없어요</span>'}</div>
@@ -321,22 +321,23 @@
       </tbody></table></div></section>${pw}`;
   }
 
-  // ---------- 실타래 기록 (학기별 참여도, 명예 멘토 시상 근거) ----------
+  // ---------- 실타래 기록 (학기별 참여도, 명예 멘토·멘티 Top 3 시상 근거) ----------
   function points() {
     return `<h1>학기별 실타래 기록</h1>
-      <p class="muted">실타래는 질문·답변 참여도예요. <b>공개 질문·공개 답변 2개, 1:1 질문·1:1 답변 1개</b>씩 쌓이고, 회원 화면에서는 학기마다 0부터 다시 시작해요. 지난 학기 기록은 지워지지 않고 여기에 남아서, 학기말 <b>‘명예 멘토’</b>(실타래를 가장 많이 모은 졸업생) 시상 근거로 쓸 수 있어요. 숨겨진 글과 자기 질문에 단 답변은 세지 않아요.</p>
+      <p class="muted">실타래는 질문·답변 참여도예요. <b>공개 질문·공개 답변 2개, 1:1 질문·1:1 답변 1개</b>씩 쌓이고, 회원 화면에서는 학기마다 0부터 다시 시작해요. 지난 학기 기록은 지워지지 않고 여기에 남아서, 학기마다 한 번 <b>졸업생 Top 3는 ‘명예 멘토’</b>, <b>재학생 Top 3는 ‘명예 멘티’</b>로 시상할 때 근거로 쓸 수 있어요. 숨겨진 글과 자기 질문에 단 답변은 세지 않아요.</p>
       <div id="pt-box"><p class="muted">불러오는 중…</p></div>`;
   }
   async function pointsFill() {
     const box = document.getElementById('pt-box');
     let hist;
-    try { hist = await Hank.pointsHistory(4); } catch (ex) { box.innerHTML = `<p class="muted">${esc(ex.message)}</p>`; return; }
+    try { hist = await Hank.pointsHistory(); } catch (ex) { box.innerHTML = `<p class="muted">${esc(ex.message)}</p>`; return; }
     if (!document.body.contains(box)) return;
     box.innerHTML = hist.map((h) => {
-      const alumni = h.rows.filter((r) => r.m.type === 'alumni' && live(r.m));
-      const mentor = alumni[0];
+      const top3 = (alumni) => h.rows.filter((r) => (r.m.type === 'alumni') === alumni && live(r.m)).slice(0, 3)
+        .map((r) => `<b>${esc(r.m.name || r.m.nickname)}</b> (${esc(r.m.nickname)}, ${r.points})`).join(', ') || '없음';
       return `<section class="card"><div class="sec-head"><h2>${esc(h.label)}${h.current ? ' <span class="pill wait">이번 학기</span>' : ''}</h2>
-        <span class="muted small">${h.from.toLocaleDateString('ko-KR')} ~ ${new Date(h.to - 86400000).toLocaleDateString('ko-KR')}${mentor ? ` · 명예 멘토 후보: <b>${esc(mentor.m.name || mentor.m.nickname)}</b> (${esc(mentor.m.nickname)}, 실타래 ${mentor.points})` : ''}</span></div>
+        <span class="muted small">${h.from.toLocaleDateString('ko-KR')} ~ ${new Date(h.to - 86400000).toLocaleDateString('ko-KR')}</span></div>
+        <p class="small award-cand">🎓 명예 멘토 후보 (졸업생 Top 3): ${top3(true)}<br>🌱 명예 멘티 후보 (재학생 Top 3): ${top3(false)}</p>
         <div class="table-box"><table><thead><tr><th>순위</th><th>이름</th><th>닉네임</th><th>구분</th><th>실타래</th><th>공개 질문</th><th>공개 답변</th><th>1:1 질문</th><th>1:1 답변</th></tr></thead><tbody>
         ${h.rows.slice(0, 15).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.m.name || '-')}</td><td>${esc(r.m.nickname)}</td><td>${typeName(r.m)}${live(r.m) ? '' : ' (탈퇴·방출)'}</td><td><b>${r.points}</b></td><td>${r.pub_q ?? '-'}</td><td>${r.pub_a ?? '-'}</td><td>${r.prv_q ?? '-'}</td><td>${r.prv_a ?? '-'}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">이 학기에는 기록이 없어요</td></tr>'}
         </tbody></table></div></section>`;
