@@ -9,7 +9,7 @@
 |---|---|
 | 서비스 주소 | **https://hank-theta.vercel.app** (카톡으로 보낼 때는 `https://`까지 붙여야 아이폰에서도 링크로 눌려요) |
 | 가입 없이 둘러보기 | https://hank-theta.vercel.app/home.html?demo=1 (가상 회원·질문으로 모든 화면 보기, [자세히](#9-3-예시로-둘러보기-시연-영상용)) |
-| 시연 영상 | https://youtu.be/rECDY7sriiE (시작 화면 맨 아래에도 들어 있어요) |
+| 시연 영상 | https://youtu.be/Wa_86M08ayU (시작 화면 맨 아래에도 들어 있어요) |
 | 사용자 매뉴얼 | [docs/Hank_user_manual.pdf](docs/Hank_user_manual.pdf) (재학생·졸업생·교수님·직원용, 8쪽) |
 | 관리자·운영 매뉴얼 | [docs/Hank_admin_manual.pdf](docs/Hank_admin_manual.pdf) (진로국·교수님·조교·후속 개발자용, 8쪽) |
 | GitHub | https://github.com/hyemin32/hank |
@@ -425,7 +425,7 @@ Supabase Edge Function은 메일 포트 25·587번을 막아서 465번(SSL)을 �
 | GitHub 저장소 | https://github.com/hyemin32/hank |
 | 사용자 매뉴얼 (PDF, 35쪽) | [docs/Hank_user_manual.pdf](docs/Hank_user_manual.pdf) · 사이트에서는 https://hank-theta.vercel.app/docs/Hank_user_manual.pdf |
 | 관리자·운영 매뉴얼 (PDF, 30쪽) | [docs/Hank_admin_manual.pdf](docs/Hank_admin_manual.pdf) · 사이트에서는 https://hank-theta.vercel.app/docs/Hank_admin_manual.pdf |
-| 시연 영상 (유튜브, 약 4분) | https://youtu.be/rECDY7sriiE |
+| 시연 영상 (유튜브) | https://youtu.be/Wa_86M08ayU |
 | 데이터베이스 SQL | [`supabase/`](supabase/) (실행 순서는 [9-1](#9-1-데이터베이스supabase-설치업데이트)) |
 
 매뉴얼은 실제 화면을 찍어 만들었어요. 화면이 바뀌면 매뉴얼 PDF도 같이 바꿔 주세요.
@@ -457,6 +457,7 @@ Supabase Edge Function은 메일 포트 25·587번을 막아서 465번(SSL)을 �
 | #21 | 홈: 데이터가 적어도 칸 유지(선배 3칸·질문 줄·멘토/멘티 각 3자리, 빈 자리는 연하게 표시). 휴대폰 화면 정리: 제목·문단 줄바꿈 다듬기(text-wrap), 게시판 질문 줄(#직무 위·제목 넓게), 실 잇기 카드 한 줄 1장, 개발자 표기·이름 줄 안 끊기게, 짧은 검색 안내 문구 |
 | #22 | 홈 외 모든 화면도 모서리 덜 둥글게·여백 넓게(베타 피드백), 관리자 화면에 **성과 지표(KPI)** 탭 추가: 가입자(재학생/졸업생), MAU, 재방문율, 질문 대비 답변율, 평균 첫 답변 시간, 질문 수, 월별 추이, 공개/1:1 비교. MAU·재방문율은 `14_kpi.sql` 실행한 날부터 집계 (`14_kpi.sql`) |
 | #23 | 질문 게시판·내 질문·관심 목록·관리자 Q&A는 한 쪽에 10개씩, 아래 페이지 번호(‹ 1 2 3 … ›)로 넘김(`assets/pager.js`). 관리자 화면의 쌓이는 기록(월별 추이·접속 기록·실타래 학기 기록·처리한 신고·방출 회원·개선 건의)은 최근 5개만 보이고 '전체 보기' 창에서 전부. 월별 추이는 실제 운영을 시작한 2026년 12월부터 기록이 있는 달만. 내 프로필 위쪽 빈 공간 줄임. 예시 재학생 이름·학번·부전공 변경(김행크 · 202432000 · 부전공 경영학과) |
+| #24 | 시작 화면 하단·README의 시연 영상을 새로 고친 영상(https://youtu.be/Wa_86M08ayU)으로 교체 | - |
 | #24 | README 다듬기: 홈·페이지 나누기·관리자 탭·성과 지표 목표·학기말 시상·운영 규칙·AI 검사 기준을 최신 화면에 맞춤, 설치 SQL 13개 |
 | #25 | 매뉴얼 v3.0: 교수님이 제시한 목차(사용자 9개·관리자 12개)로 두 매뉴얼을 다시 구성하고 최신 화면으로 다시 캡처. 실제 구현 기능만, 캡처 못 한 화면은 [실제 화면 삽입], 코드로 확인 못 한 내용은 [담당자 확인 필요]로 표시. 운영 비용·사용량 점검, 미구현 기능·알려진 문제 추가 (코드 변경 없음) |
 | #26 | 매뉴얼 v3.1: 교수님 기준(각 5~10쪽)에 맞춰 두 매뉴얼을 8쪽으로 줄임. 탈퇴·신고 창, 인증 메일 화면을 실제 화면으로 채움. 명부 대조·학기말 시상은 진로국 담당, 운영비 0원(무료 범위), 학기말 백업은 Supabase에서 CSV로 내려받아 진로국 공용 드라이브에 보관 (코드 변경 없음) |
