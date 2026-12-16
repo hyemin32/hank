@@ -394,3 +394,4 @@ async function saveCaseForm(f) {
   dlg.addEventListener('close', () => dlg.remove());
   setTimeout(() => { if (!document.querySelector('dialog[open]')) dlg.showModal(); }, 600);
 })();
+

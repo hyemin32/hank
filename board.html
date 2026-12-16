@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261216c">
+<link rel="stylesheet" href="assets/style.css?v=20261216d">
 </head>
 <body>
 <div class="wrap">
@@ -62,17 +62,19 @@
 </section>
 </main>
 </div>
-<script src="assets/data.js?v=20261216c"></script>
+<script src="assets/data.js?v=20261216d"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261216c"></script>
-<script src="assets/store.js?v=20261216c"></script>
-<script type="text/hank" src="assets/layout.js?v=20261216c"></script>
-<script type="text/hank" src="assets/questions.js?v=20261216c"></script>
+<script src="assets/config.js?v=20261216d"></script>
+<script src="assets/store.js?v=20261216d"></script>
+<script type="text/hank" src="assets/layout.js?v=20261216d"></script>
+<script type="text/hank" src="assets/pager.js?v=20261216d"></script>
+<script type="text/hank" src="assets/questions.js?v=20261216d"></script>
 <script type="text/hank">
 
 const pub = Hank.questions().filter(q => q.kind === 'public');
 const list = document.getElementById('q-list');
-list.innerHTML = pub.map(qRow).join('') || '<li class="empty">아직 공개 질문이 없어요. 첫 질문을 남겨 주세요.</li>';
+const EMPTY = '<li class="empty">아직 공개 질문이 없어요. 첫 질문을 남겨 주세요.</li>';
+paginate(list, pub.map(qRow), EMPTY);
 
 // 키워드 찾기: 제목, 내용, 직무 태그, 공개된 답변까지 살펴봐요
 const norm = (t) => String(t || '').toLowerCase().replace(/\s+/g, '');
@@ -81,8 +83,9 @@ const search = document.getElementById('q-search');
 const sNote = document.getElementById('q-search-note');
 function runSearch() {
   const k = norm(search.value);
-  let n = 0;
-  list.querySelectorAll('li[data-qid]').forEach(li => { const hit = !k || haystack[li.dataset.qid].includes(k); li.classList.toggle('nomatch', !hit); n += hit; });
+  const hits = pub.filter(q => !k || haystack[q.id].includes(k));
+  const n = hits.length;
+  paginate(list, hits.map(qRow), k ? '<li class="empty">찾는 질문이 없어요.</li>' : EMPTY);
   sNote.textContent = k ? `‘${search.value.trim()}’ 들어간 질문 ${n}개 (답변 내용 포함)` : '';
 }
 search.addEventListener('input', runSearch);
@@ -121,6 +124,6 @@ f.addEventListener('submit', async (e) => {
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261216c"></script>
+<script src="assets/boot.js?v=20261216d"></script>
 </body>
 </html>
