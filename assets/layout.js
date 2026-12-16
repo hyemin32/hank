@@ -37,18 +37,19 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
         ${Hank.isDemo() ? '' : '<a class="admin" href="index.html">처음 화면 보기</a>'}
         ${Hank.isStaff() ? '<a class="admin" href="admin.html">관리자 (진로국·교수님)</a>' : ''}
         <a class="admin" href="#" id="logout">${Hank.isDemo() ? '예시 둘러보기 끝내기' : '로그아웃'}</a>
-        <p class="credit"><span class="beta">베타 테스트</span> 개발: 2026 P-프로젝트 2조<br>(김채원 서혜민 오유민 이경진 이현명)</p>
+        <p class="credit"><span class="beta">베타 테스트</span><span class="nowrap">개발: 2026 P-프로젝트 2조</span><br>(김채원 서혜민 오유민 이경진 이현명)</p>
       </div>`;
   }
 
   const top = document.getElementById('top');
   if (top) {
     top.className = 'top';
-    top.innerHTML = `
+    // 홈은 검색창 없이 알림·프로필만 (data-search="off")
+    top.innerHTML = (top.dataset.search === 'off' ? '' : `
       <form class="search" role="search" action="seniors.html">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6A5648" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
         <input type="search" name="q" placeholder="닉네임, 직무, 키워드로 실 이을 사람을 찾아보세요" aria-label="검색">
-      </form>
+      </form>`) + `
       <div class="bell-wrap">
         <button type="button" class="icon-btn bell" id="bell" aria-label="알림 모아보기" aria-expanded="false" aria-controls="bell-panel">${svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>')}${hasNewNotice() ? '<span class="dot" aria-label="새 알림"></span>' : ''}</button>
         <div class="bell-panel hidden" id="bell-panel" role="region" aria-label="알림">

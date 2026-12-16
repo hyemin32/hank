@@ -57,11 +57,13 @@ const Hank = (() => {
     const sy = m >= 8 ? y : y - 1;
     return { from: new Date(sy, 8, 1), label: sy + '년 2학기' };
   };
-  // 학기 목록 (이번 학기부터 거꾸로 n개): [{ from, to, label }]  to 는 다음 학기 시작
-  const semesters = (n = 4, now = new Date()) => {
+  // Hank를 연 학기 (2026년 2학기). 그 전 학기는 기록이 없어서 보여 주지 않아요.
+  const HANK_START = new Date(2026, 8, 1);
+  // 학기 목록 (이번 학기부터 거꾸로 최대 n개, Hank를 연 학기까지): [{ from, to, label }]  to 는 다음 학기 시작
+  const semesters = (n = 8, now = new Date()) => {
     const out = [];
     let cur = semesterRange(now);
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n && cur.from >= HANK_START; i++) {
       const next = new Date(cur.from); next.setMonth(next.getMonth() + 6);
       out.push({ from: cur.from, to: next, label: cur.label });
       const prev = new Date(cur.from); prev.setDate(prev.getDate() - 1);
@@ -813,7 +815,7 @@ const Hank = (() => {
     return { label, list };
   }
   // 관리자: 학기별 실타래 기록 (이번 학기 + 지난 학기들). 기록은 지워지지 않아요.
-  async function pointsHistory(n = 4) {
+  async function pointsHistory(n = 8) {
     const sems = semesters(n);
     const out = [];
     for (let i = 0; i < sems.length; i++) {

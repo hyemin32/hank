@@ -17,97 +17,104 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261215d">
+<link rel="stylesheet" href="assets/style.css?v=20261216a">
 </head>
 <body>
 <div class="wrap">
 <nav class="side" id="side" data-page="home"></nav>
-<main>
-<div id="top"></div>
+<main class="home">
+<div id="top" data-search="off"></div>
 
-<section class="cols hero-row">
-<div class="page-head">
+<!-- 인사 + 실 한 가닥이 물결치다 실타래로 감겨요 -->
+<section class="home-hero">
 <div class="eyebrow">행정학과 선후배를 잇는 한 타래</div>
-<h1 class="big" id="greet">오늘은<br>어떤 선배와 이어질까요?</h1>
+<h1 id="greet">오늘은<br>어떤 선배와 이어질까요?</h1>
 <p id="greet-sub">관심 직무를 고르면 그 길을 먼저 걸어간 선배를 찾아 드려요. 연락처 없이 질문하고, 답이 오면 실이 이어집니다.</p>
-</div>
-<div class="row-btns"><a class="btn" href="seniors.html">실 잇기</a><a class="btn line" href="board.html#ask">질문 남기기</a></div>
+<svg class="home-yarn" viewBox="0 0 768 130" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+  <path class="yarn-thread" d="M0 52 C 60 30, 110 22, 170 34 S 260 90, 340 92 S 470 62, 540 60 S 630 74, 664 78" fill="none" stroke="#EE6A24" stroke-width="2.6" stroke-linecap="round"/>
+  <g transform="translate(708 62)">
+    <circle r="46" fill="#EE6A24"/>
+    <clipPath id="yarn-clip"><circle r="44.5"/></clipPath>
+    <g clip-path="url(#yarn-clip)" fill="none" stroke="#FBF6EE" stroke-width="2.4" stroke-linecap="round" opacity=".92">
+      <path d="M-52 -26 C -20 -46, 26 -42, 52 -12"/><path d="M-52 -6 C -20 -26, 26 -22, 52 8"/><path d="M-52 14 C -20 -6, 26 -2, 52 28"/><path d="M-52 34 C -20 14, 26 18, 52 48"/>
+      <path d="M-14 -52 C -34 -20, -30 20, -4 52"/><path d="M10 -52 C -10 -20, -6 20, 20 52"/>
+    </g>
+  </g>
+</svg>
 </section>
-<div class="thread-line" aria-hidden="true"><svg viewBox="0 0 1000 90" preserveAspectRatio="none"><path d="M0 60 C 160 60, 220 10, 380 24 S 560 86, 700 52 S 900 8, 1000 40" fill="none" stroke="#EE6A24" stroke-width="2.2" stroke-linecap="round"/></svg></div>
-<div class="my-threads reveal" id="my-threads"></div>
-<div class="cols">
-<div class="main-col">
-<section>
-<div class="sec-head"><h2 id="match-title">나와 이어질 선배</h2><span class="muted small" id="match-sub"></span><a class="more" href="seniors.html">전체 보기</a></div>
-<ul class="list" id="match-list"></ul>
+
+<!-- 왼쪽 큰 카드(나와 이어질 선배 3명 + 질문 게시판), 오른쪽 실타래 Top 3 -->
+<div class="home-grid">
+<section class="home-card" id="home-card">
+  <div class="sec-head"><h2 id="match-title">나와 이어질 선배</h2><a class="more" href="seniors.html">전체 보기</a></div>
+  <div class="match-cards" id="match-list"></div>
+  <div class="sec-head"><h2>질문 게시판</h2><a class="more" href="board.html">전체 보기</a></div>
+  <table class="q-table"><tbody id="q-list"></tbody></table>
 </section>
-<section>
-<div class="sec-head"><h2>질문 게시판</h2><a class="more" href="board.html">전체 보기</a></div>
-<ul class="list" id="q-list"></ul>
-</section>
-</div>
-<aside>
 <section class="rank-card" id="rank-card"></section>
-<section>
-<h2>진로 타래</h2>
-<ul class="list" id="yarn-list"></ul>
-</section>
-<section>
-<h2 style="margin-bottom:12px">많이 찾는 직무</h2>
-<div class="tag-cloud" id="tag-cloud"></div>
-</section>
-<section class="box" id="side-box"></section>
-</aside>
 </div>
 </main>
 </div>
-<script src="assets/data.js?v=20261215d"></script>
+<script src="assets/data.js?v=20261216a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261215d"></script>
-<script src="assets/store.js?v=20261215d"></script>
-<script type="text/hank" src="assets/layout.js?v=20261215d"></script>
-<script type="text/hank" src="assets/questions.js?v=20261215d"></script>
+<script src="assets/config.js?v=20261216a"></script>
+<script src="assets/store.js?v=20261216a"></script>
+<script type="text/hank" src="assets/layout.js?v=20261216a"></script>
+<script type="text/hank" src="assets/questions.js?v=20261216a"></script>
 <script type="text/hank">
 
 const isAlumni = ME.type === 'alumni';
 document.getElementById('greet').innerHTML = `${Hank.esc(ME.nickname)}님, 오늘은<br>${isAlumni ? '어떤 후배에게 실을 이어 줄까요?' : '어떤 선배와 이어질까요?'}`;
 if (isAlumni) document.getElementById('greet-sub').textContent = '선배님의 한 줄 답이 후배에게는 길이 돼요. 답을 기다리는 질문을 확인해 보세요.';
 
-// 내 실 (내가 고른 키워드)
-const mine = Hank.tagsOf(ME);
-document.getElementById('my-threads').innerHTML = `<span class="label">${threadIcon()} 내 실</span>${mine.slice(0, 10).map(t => `<span class="mini-tag">${Hank.esc(t)}</span>`).join('')}<a href="profile.html" class="small">고치기</a>`;
-
-// 나와 실이 많이 이어진 사람
+// 나와 실이 많이 이어진 사람 3명 (재학생에게는 졸업생, 졸업생에게는 재학생)
 const others = Hank.members().filter(m => m.id !== ME.id && !m.banned && m.type !== ME.type)
-  .map(m => ({ m, n: Hank.sharedThreads(ME, m).length })).sort((a, b) => b.n - a.n).slice(0, 3);
-if (isAlumni) {
-  document.getElementById('match-title').textContent = '나와 이어질 후배';
-  document.getElementById('match-list').innerHTML = others.map(({ m }) => `<li class="reveal"><div class="senior">${Hank.avatar(m)}<div class="info"><div><span class="name">${Hank.esc(m.nickname)}</span> <span class="meta">${Hank.esc(m.grade || '재학생')}</span></div><div class="meta">관심: ${Hank.esc((m.jobs || []).join(', '))}</div><div class="shared">${threadIcon()}<span>이어진 실 ${Hank.sharedThreads(ME, m).length}가닥</span></div></div><a class="btn line sm" href="board.html">질문 보러 가기</a></div></li>`).join('');
-} else {
-  document.getElementById('match-sub').textContent = '겹치는 실이 많은 순서';
-  document.getElementById('match-list').innerHTML = others.map(({ m }) => seniorRow(m)).join('');
+  .map(m => ({ m, shared: Hank.sharedThreads(ME, m) })).sort((a, b) => b.shared.length - a.shared.length).slice(0, 3);
+if (isAlumni) document.getElementById('match-title').textContent = '나와 이어질 후배';
+const lastTwo = (s) => String(s || '').split(' · ').slice(-2).join(' · ');
+// 태그: 졸업생은 '답해 줄 수 있는 주제', 재학생은 겹치는 실. 카드 한 줄에 들어갈 만큼만
+const chipsOf = (m, shared) => (m.type === 'alumni' && m.topics ? String(m.topics).split(/\s*[·,]\s*/) : shared.map(t => String(t).split(' · ').pop()))
+  .filter(Boolean).reduce((acc, t) => (acc.join('').length + t.length <= 13 ? acc.concat(t) : acc), []);
+document.getElementById('match-list').innerHTML = others.map(({ m, shared }) => `<div class="match-card reveal" data-person="${m.id}" tabindex="0" aria-label="${Hank.esc(m.nickname)} 프로필 자세히 보기">
+  <div class="mc-head">${Hank.avatar(m, 40)}<div><div class="mc-name">${Hank.esc(m.nickname)}</div><span class="who-badge">${Hank.esc(Hank.badgeOf(m))}</span></div></div>
+  <div class="mc-job">${Hank.esc(m.type === 'alumni' ? lastTwo(m.job) : [m.grade, ...(m.jobs || []).slice(0, 1).map(lastTwo)].filter(Boolean).join(' · '))}</div>
+  <div class="mc-tags">${chipsOf(m, shared).map(t => `<span class="mini-tag">${Hank.esc(t)}</span>`).join('')}</div>
+  <div class="mc-foot"><span class="shared">${threadIcon()}<span>실 ${shared.length}가닥</span></span>${isAlumni ? '<a class="btn line xs" href="board.html">질문 보러 가기</a>' : `<a class="btn line xs" href="board.html?to=${m.id}#ask">질문하기</a>`}</div>
+</div>`).join('') || `<p class="muted small">아직 이어질 ${isAlumni ? '후배' : '선배'}가 없어요. 프로필에 관심 직무와 분야를 채우면 실이 이어져요.</p>`;
+
+// 질문 게시판: 한 줄에 질문 하나. 표시는 게시판 화면과 같아요 (#직무 · 답변 수)
+const QS = Hank.questions().filter(q => q.kind === 'public' && !q.hidden).slice(0, 10);
+const qLine = (q) => { const n = q.answers.filter(a => !a.hidden).length;
+  return `<tr><td class="qt-title"><a href="question.html?id=${q.id}">${Hank.esc(q.title)}</a></td><td class="qt-tag">#${Hank.esc(String(q.tag || '').split(' · ').pop())}</td><td class="qt-when">${Hank.esc(String(q.when).replace(/ \d{1,2}:\d{2}$/, ''))}</td><td class="qt-stat${n >= 2 ? ' hot' : ''}">${n ? '답변 ' + n : '답변 기다리는 중'}</td></tr>`; };
+
+// 이번 학기 실타래 Top 3: 멘토(졸업생)·멘티(재학생) + 학기말 시상 안내
+const rank = Hank.pointsRanking(999);
+const rankList = (arr, who) => arr.length ? `<ol class="rank">${arr.map(({ m, n }, i) => `<li><span class="rank-no r${i + 1}">${i + 1}</span>${Hank.avatar(m, 32)}<span class="rank-name"><b>${Hank.esc(m.nickname)}</b><span class="muted small">${Hank.esc(m.type === 'alumni' ? String(m.job || '졸업생').split(' · ').pop() : m.grade || '재학생')}</span></span><span class="rank-n">🧶 ${n}</span></li>`).join('')}</ol>`
+  : `<p class="muted small rank-empty">이번 학기에는 아직 실타래를 모은 ${who}이 없어요.</p>`;
+document.getElementById('rank-card').innerHTML = `<h2>실타래 Top 3</h2><p class="muted small">${rank.label} · 질문하고 답할수록 실타래가 쌓여요.<br>공개 질문·답변 <b>2개</b>, 1:1 질문·답변 <b>1개</b> · 학기마다 새로 시작</p>
+  <div class="rank-group"><h3>🎓 멘토 <small>졸업생 · 답변으로 실을 이어 준 선배</small></h3>${rankList(rank.list.filter(x => x.m.type === 'alumni').slice(0, 3), '졸업생')}</div>
+  <div class="rank-group"><h3>🌱 멘티 <small>재학생 · 질문으로 실을 이은 후배</small></h3>${rankList(rank.list.filter(x => x.m.type !== 'alumni').slice(0, 3), '재학생')}</div>
+  <div class="mentor-note"><b>🏅 학기말 ‘명예 멘토·명예 멘티’ 시상</b><p>학기마다 한 번, <b>졸업생 Top 3는 명예 멘토</b>, <b>재학생 Top 3는 명예 멘티</b>로 행정학과·진로국 이름으로 시상해요.</p></div>`;
+
+// 넓은 화면에서는 스크롤 없이 한 화면에: 왼쪽 카드 높이를 오른쪽 Top 3 카드에 맞추고, 들어가는 만큼만 질문을 보여 줘요
+const card = document.getElementById('home-card'), qList = document.getElementById('q-list');
+function fitHome() {
+  const wide = matchMedia('(min-width:1100px)').matches;
+  qList.innerHTML = QS.slice(0, wide ? 10 : 5).map(qLine).join('') || '<tr><td class="muted">아직 올라온 질문이 없어요.</td></tr>';
+  card.style.height = '';
+  if (!wide) return;
+  const h = document.getElementById('rank-card').offsetHeight;
+  card.style.height = h + 'px';
+  // 선배 카드 위아래·질문 아래에 여백이 조금씩 남을 만큼만 (여백은 CSS margin:auto 로 고르게 나눠요)
+  const used = () => [...card.children].reduce((a, e) => a + e.offsetHeight, 0) + 24;
+  while (qList.children.length > 3 && used() > h - 36) qList.lastElementChild.remove();
 }
-
-// 질문
-document.getElementById('q-list').innerHTML = Hank.questions().filter(q => q.kind === 'public').slice(0, 3).map(qRow).join('');
-
-// 진로 타래
-const cs = Hank.cases();
-document.getElementById('yarn-list').innerHTML = CASE_CATEGORIES.map(t => `<li class="yarn-row">${Hank.yarn(t.color)}<a href="threads.html#${t.id}">${Hank.esc(t.title)}</a><span class="muted small">사례 ${cs.filter(c => c.category === t.id).length}</span></li>`).join('');
-
-// 이번 학기 실타래 Top 5 (참여도, 학기마다 0부터) + 명예 멘토 시상 안내
-const rank = Hank.pointsRanking(5);
-document.getElementById('rank-card').innerHTML = `<h2>실타래 Top 5</h2><p class="muted small">${rank.label} · 질문하고 답할수록 실타래가 쌓여요.<br>공개 질문·공개 답변 <b>2개</b>, 1:1 질문·1:1 답변 <b>1개</b> · 학기마다 0부터 새로 시작해요.</p>
-  ${rank.list.length ? `<ol class="rank">${rank.list.map(({ m, n }, i) => `<li><span class="rank-no r${i + 1}">${i + 1}</span>${Hank.avatar(m, 34)}<span class="rank-name"><b>${Hank.esc(m.nickname)}</b><span class="muted small">${Hank.esc(m.type === 'alumni' ? String(m.job || '졸업생').split(' · ').pop() : m.grade || '재학생')}</span></span><span class="rank-n">🧶 ${n}</span></li>`).join('')}</ol>`
-  : '<p class="muted small">이번 학기에는 아직 실타래를 모은 사람이 없어요. 공개 질문이나 답변으로 첫 실타래를 모아 보세요.</p>'}
-  <div class="mentor-note"><b>🏅 학기말 ‘명예 멘토’ 시상</b><p>학기가 끝나면 실타래를 가장 많이 모은 졸업생 선배를 <b>행정학과·진로국 이름으로 ‘명예 멘토’</b>로 모시고 시상해요. 후배에게 남긴 답변 하나하나가 실타래가 돼요.</p></div>`;
-document.getElementById('tag-cloud').innerHTML = JOB_TREE.map(c => `<a href="seniors.html?q=${encodeURIComponent(c.title)}">#${Hank.esc(c.title)}</a>`).join('');
-document.getElementById('side-box').innerHTML = isAlumni
-  ? '<h3>내 길을 타래에 엮어 주세요</h3><p>내가 걸어온 길을 단계별로 남기면 진로 타래에 바로 올라가요.</p><a href="threads.html" class="strong">사례 남기기 →</a>'
-  : '<h3>실을 더 늘려 보세요</h3><p>자격증과 경력을 적을수록 더 많은 선배와 실이 이어져요.</p><a href="profile.html" class="strong">프로필 채우기 →</a>';
+fitHome();
+let fitTimer; addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitHome, 150); });
+document.fonts && document.fonts.ready.then(fitHome);
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261215d"></script>
+<script src="assets/boot.js?v=20261216a"></script>
 </body>
 </html>
