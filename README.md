@@ -9,7 +9,7 @@
 |---|---|
 | 서비스 주소 | **https://hank-theta.vercel.app** (카톡으로 보낼 때는 `https://`까지 붙여야 아이폰에서도 링크로 눌려요) |
 | 가입 없이 둘러보기 | https://hank-theta.vercel.app/home.html?demo=1 (가상 회원·질문으로 모든 화면 보기, [자세히](#9-3-예시로-둘러보기-시연-영상용)) |
-| 시연 영상 | https://youtu.be/rECDY7sriiE (시작 화면 맨 아래에도 들어 있어요) |
+| 시연 영상 | https://youtu.be/Wa_86M08ayU (시작 화면 맨 아래에도 들어 있어요) |
 | 사용자 매뉴얼 | [docs/Hank_user_manual.pdf](docs/Hank_user_manual.pdf) (재학생·졸업생·교수님·직원용, 8쪽) |
 | 관리자·운영 매뉴얼 | [docs/Hank_admin_manual.pdf](docs/Hank_admin_manual.pdf) (진로국·교수님·조교·후속 개발자용, 8쪽) |
 | GitHub | https://github.com/hyemin32/hank |
@@ -425,7 +425,7 @@ Supabase Edge Function은 메일 포트 25·587번을 막아서 465번(SSL)을 �
 | GitHub 저장소 | https://github.com/hyemin32/hank |
 | 사용자 매뉴얼 (PDF, 35쪽) | [docs/Hank_user_manual.pdf](docs/Hank_user_manual.pdf) · 사이트에서는 https://hank-theta.vercel.app/docs/Hank_user_manual.pdf |
 | 관리자·운영 매뉴얼 (PDF, 30쪽) | [docs/Hank_admin_manual.pdf](docs/Hank_admin_manual.pdf) · 사이트에서는 https://hank-theta.vercel.app/docs/Hank_admin_manual.pdf |
-| 시연 영상 (유튜브, 약 4분) | https://youtu.be/rECDY7sriiE |
+| 시연 영상 (유튜브) | https://youtu.be/Wa_86M08ayU |
 | 데이터베이스 SQL | [`supabase/`](supabase/) (실행 순서는 [9-1](#9-1-데이터베이스supabase-설치업데이트)) |
 
 매뉴얼은 실제 화면을 찍어 만들었어요. 화면이 바뀌면 매뉴얼 PDF도 같이 바꿔 주세요.
@@ -461,6 +461,7 @@ Supabase Edge Function은 메일 포트 25·587번을 막아서 465번(SSL)을 �
 | #25 | 매뉴얼 v3.0: 교수님이 제시한 목차(사용자 9개·관리자 12개)로 두 매뉴얼을 다시 구성하고 최신 화면으로 다시 캡처. 실제 구현 기능만, 캡처 못 한 화면은 [실제 화면 삽입], 코드로 확인 못 한 내용은 [담당자 확인 필요]로 표시. 운영 비용·사용량 점검, 미구현 기능·알려진 문제 추가 (코드 변경 없음) |
 | #26 | 매뉴얼 v3.1: 교수님 기준(각 5~10쪽)에 맞춰 두 매뉴얼을 8쪽으로 줄임. 탈퇴·신고 창, 인증 메일 화면을 실제 화면으로 채움. 명부 대조·학기말 시상은 진로국 담당, 운영비 0원(무료 범위), 학기말 백업은 Supabase에서 CSV로 내려받아 진로국 공용 드라이브에 보관 (코드 변경 없음) |
 | #27 | 매뉴얼 배치 정리: 장이 쪽 중간에서 끊기지 않게 다시 배치(목차는 표지 아래로), 표지의 문서 버전과 관리자 매뉴얼의 변경 이력 삭제 (코드 변경 없음) |
+| #28 | 시작 화면 하단·README의 시연 영상을 새로 고친 영상(https://youtu.be/Wa_86M08ayU)으로 교체 | - |
 
 ## 16. 만든 사람
 
