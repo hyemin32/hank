@@ -48,7 +48,7 @@ const hasNewNotice = () => NOTICES.some((n) => new Date(n.at) > new Date(Hank.re
     top.innerHTML = (top.dataset.search === 'off' ? '' : `
       <form class="search" role="search" action="seniors.html">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6A5648" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-        <input type="search" name="q" placeholder="닉네임, 직무, 키워드로 실 이을 사람을 찾아보세요" aria-label="검색">
+        <input type="search" name="q" placeholder="닉네임·직무·키워드 검색" aria-label="검색">
       </form>`) + `
       <div class="bell-wrap">
         <button type="button" class="icon-btn bell" id="bell" aria-label="알림 모아보기" aria-expanded="false" aria-controls="bell-panel">${svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>')}${hasNewNotice() ? '<span class="dot" aria-label="새 알림"></span>' : ''}</button>

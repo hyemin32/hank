@@ -17,7 +17,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Batang:wght@400;700&family=Fredoka:wght@700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=20261216a">
+<link rel="stylesheet" href="assets/style.css?v=20261216b">
 </head>
 <body>
 <div class="wrap">
@@ -55,12 +55,12 @@
 </div>
 </main>
 </div>
-<script src="assets/data.js?v=20261216a"></script>
+<script src="assets/data.js?v=20261216b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/config.js?v=20261216a"></script>
-<script src="assets/store.js?v=20261216a"></script>
-<script type="text/hank" src="assets/layout.js?v=20261216a"></script>
-<script type="text/hank" src="assets/questions.js?v=20261216a"></script>
+<script src="assets/config.js?v=20261216b"></script>
+<script src="assets/store.js?v=20261216b"></script>
+<script type="text/hank" src="assets/layout.js?v=20261216b"></script>
+<script type="text/hank" src="assets/questions.js?v=20261216b"></script>
 <script type="text/hank">
 
 const isAlumni = ME.type === 'alumni';
@@ -80,7 +80,11 @@ document.getElementById('match-list').innerHTML = others.map(({ m, shared }) => 
   <div class="mc-job">${Hank.esc(m.type === 'alumni' ? lastTwo(m.job) : [m.grade, ...(m.jobs || []).slice(0, 1).map(lastTwo)].filter(Boolean).join(' · '))}</div>
   <div class="mc-tags">${chipsOf(m, shared).map(t => `<span class="mini-tag">${Hank.esc(t)}</span>`).join('')}</div>
   <div class="mc-foot"><span class="shared">${threadIcon()}<span>실 ${shared.length}가닥</span></span>${isAlumni ? '<a class="btn line xs" href="board.html">질문 보러 가기</a>' : `<a class="btn line xs" href="board.html?to=${m.id}#ask">질문하기</a>`}</div>
-</div>`).join('') || `<p class="muted small">아직 이어질 ${isAlumni ? '후배' : '선배'}가 없어요. 프로필에 관심 직무와 분야를 채우면 실이 이어져요.</p>`;
+</div>`).join('') + Array.from({ length: 3 - others.length }, (_, i) => `<a class="match-card empty" href="${i === 0 && !others.length ? 'profile.html' : 'seniors.html'}">
+  <span class="mc-empty-ico" aria-hidden="true">${threadIcon()}</span>
+  <b>아직 비어 있는 자리예요</b>
+  <span class="muted small">${others.length ? `실 잇기에서 더 많은 ${isAlumni ? '후배' : '선배'}를 찾아보세요` : '프로필에 관심 직무와 분야를 채우면 실이 이어져요'}</span>
+</a>`).join('');
 
 // 질문 게시판: 한 줄에 질문 하나. 표시는 게시판 화면과 같아요 (#직무 · 답변 수)
 const QS = Hank.questions().filter(q => q.kind === 'public' && !q.hidden).slice(0, 10);
@@ -89,8 +93,10 @@ const qLine = (q) => { const n = q.answers.filter(a => !a.hidden).length;
 
 // 이번 학기 실타래 Top 3: 멘토(졸업생)·멘티(재학생) + 학기말 시상 안내
 const rank = Hank.pointsRanking(999);
-const rankList = (arr, who) => arr.length ? `<ol class="rank">${arr.map(({ m, n }, i) => `<li><span class="rank-no r${i + 1}">${i + 1}</span>${Hank.avatar(m, 32)}<span class="rank-name"><b>${Hank.esc(m.nickname)}</b><span class="muted small">${Hank.esc(m.type === 'alumni' ? String(m.job || '졸업생').split(' · ').pop() : m.grade || '재학생')}</span></span><span class="rank-n">🧶 ${n}</span></li>`).join('')}</ol>`
-  : `<p class="muted small rank-empty">이번 학기에는 아직 실타래를 모은 ${who}이 없어요.</p>`;
+// 사람이 없어도 1~3등 자리는 항상 보여요
+const rankList = (arr, who) => `<ol class="rank">${[0, 1, 2].map((i) => { const x = arr[i];
+  return x ? `<li><span class="rank-no r${i + 1}">${i + 1}</span>${Hank.avatar(x.m, 32)}<span class="rank-name"><b>${Hank.esc(x.m.nickname)}</b><span class="muted small">${Hank.esc(x.m.type === 'alumni' ? String(x.m.job || '졸업생').split(' · ').pop() : x.m.grade || '재학생')}</span></span><span class="rank-n">🧶 ${x.n}</span></li>`
+    : `<li class="rank-empty"><span class="rank-no">${i + 1}</span><span class="rank-ghost" aria-hidden="true"></span><span class="rank-name"><b>아직 비어 있어요</b><span class="muted small">${i === 0 && !arr.length ? `이번 학기 ${who} 자리` : '실타래를 모으면 올라가요'}</span></span><span class="rank-n">🧶 0</span></li>`; }).join('')}</ol>`;
 document.getElementById('rank-card').innerHTML = `<h2>실타래 Top 3</h2><p class="muted small">${rank.label} · 질문하고 답할수록 실타래가 쌓여요.<br>공개 질문·답변 <b>2개</b>, 1:1 질문·답변 <b>1개</b> · 학기마다 새로 시작</p>
   <div class="rank-group"><h3>🎓 멘토 <small>졸업생 · 답변으로 실을 이어 준 선배</small></h3>${rankList(rank.list.filter(x => x.m.type === 'alumni').slice(0, 3), '졸업생')}</div>
   <div class="rank-group"><h3>🌱 멘티 <small>재학생 · 질문으로 실을 이은 후배</small></h3>${rankList(rank.list.filter(x => x.m.type !== 'alumni').slice(0, 3), '재학생')}</div>
@@ -100,7 +106,11 @@ document.getElementById('rank-card').innerHTML = `<h2>실타래 Top 3</h2><p cla
 const card = document.getElementById('home-card'), qList = document.getElementById('q-list');
 function fitHome() {
   const wide = matchMedia('(min-width:1100px)').matches;
-  qList.innerHTML = QS.slice(0, wide ? 10 : 5).map(qLine).join('') || '<tr><td class="muted">아직 올라온 질문이 없어요.</td></tr>';
+  // 질문이 적어도 칸은 그대로: 빈 줄은 연하게 자리만 보여 줘요
+  const n = wide ? 10 : 5;
+  qList.innerHTML = QS.slice(0, n).map(qLine).join('') + Array.from({ length: Math.max(0, n - QS.length) }, (_, i) => i === 0
+    ? `<tr class="q-empty"><td class="qt-title" colspan="4"><a href="board.html#ask">${QS.length ? '새 질문이 올라오면 여기에 보여요 · 질문 남기기' : '아직 올라온 질문이 없어요 · 첫 질문 남기기'}</a></td></tr>`
+    : '<tr class="q-empty"><td colspan="4">&nbsp;</td></tr>').join('');
   card.style.height = '';
   if (!wide) return;
   const h = document.getElementById('rank-card').offsetHeight;
@@ -115,6 +125,6 @@ document.fonts && document.fonts.ready.then(fitHome);
 watchReveal();
 
 </script>
-<script src="assets/boot.js?v=20261216a"></script>
+<script src="assets/boot.js?v=20261216b"></script>
 </body>
 </html>
