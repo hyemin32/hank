@@ -289,6 +289,11 @@ const Hank = (() => {
     const privById = Object.fromEntries(pi.data.map((x) => [x.id, x]));
     D.profiles = pr.data.map((p) => fromRows(p, privById[p.id]));
     D.me = D.profiles.find((p) => p.id === uid) || null;
+    // 성과 지표(MAU·재방문율)용 접속 기록: 회원이면 하루 한 번 (14번째 SQL 실행 전이면 조용히 넘어가요)
+    if (D.me) {
+      const vk = 'hank.visit.' + uid + '.' + new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+      if (!localStorage.getItem(vk)) sb.rpc('log_visit').then(({ error }) => { if (!error) localStorage.setItem(vk, '1'); });
+    }
     D.questions = qs.data;
     D.answers = an.data;
     D.favs = fv.data.map((x) => x.senior_id);
@@ -834,6 +839,51 @@ const Hank = (() => {
     return out;
   }
 
+  /* ---------- 관리자: 성과 지표 (KPI) ----------
+     가입자·질문·답변은 이미 불러온 기록으로 계산하고, 접속(MAU·재방문율)은 14번째 SQL의 visit_stats 로 받아요.
+     숨긴 질문은 빼고, 내 질문에 내가 단 답변은 '답변'으로 세지 않아요. */
+  async function kpi() {
+    const live = D.profiles.filter((p) => !p.banned && !p.withdrawnAt);
+    const monthOf = (d) => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+    const months = [];
+    for (let d = new Date(HANK_START); d <= new Date(); d.setMonth(d.getMonth() + 1)) months.push(monthOf(d));
+    const qs = D.questions.filter((q) => !q.hidden && !q.stub).map((q) => {
+      const owner = q.author_id || D.owners[q.id] || null;
+      const first = D.answers.filter((a) => String(a.question_id) === String(q.id) && !a.hidden && !a.stub && a.author_id !== owner)[0];
+      return { kind: q.kind, at: q.created_at, firstAt: first ? first.created_at : null };
+    });
+    const hours = (q) => (new Date(q.firstAt) - new Date(q.at)) / 3600000;
+    const qa = (list) => {
+      const done = list.filter((q) => q.firstAt);
+      return { questions: list.length, answered: done.length, rate: list.length ? done.length / list.length : null,
+        avgHours: done.length ? done.reduce((a, q) => a + hours(q), 0) / done.length : null,
+        within2d: done.length ? done.filter((q) => hours(q) <= 48).length / done.length : null };
+    };
+    let visits = null;
+    if (D.demo) {
+      // 예시 화면: 접속 기록은 가상 숫자예요
+      const n = live.length;
+      visits = { since: new Date(HANK_START).toISOString().slice(0, 10), mau: Math.round(n * 0.62), revisit: Math.round(n * 0.62 * 0.55),
+        months: months.map((m, i) => ({ month: m, active: Math.round(n * (0.4 + 0.07 * i)) })) };
+    } else {
+      const { data, error } = await sb.rpc('visit_stats');
+      if (!error) visits = data;
+    }
+    const nowMonth = monthOf(new Date());
+    return {
+      members: { total: live.length, student: live.filter((p) => p.type !== 'alumni').length, alumni: live.filter((p) => p.type === 'alumni').length,
+        thisMonth: live.filter((p) => p.createdAt && monthOf(p.createdAt) === nowMonth).length },
+      qa: { all: qa(qs), pub: qa(qs.filter((q) => q.kind === 'public')), prv: qa(qs.filter((q) => q.kind === 'private')) },
+      visits,
+      months: months.map((m) => {
+        const mq = qa(qs.filter((q) => monthOf(q.at) === m));
+        const v = visits && (visits.months || []).find((x) => x.month === m);
+        return { month: m, joined: live.filter((p) => p.createdAt && monthOf(p.createdAt) === m).length,
+          answers: D.answers.filter((a) => !a.hidden && !a.stub && monthOf(a.created_at) === m).length, ...mq, active: v ? v.active : null };
+      }),
+    };
+  }
+
   /* ---------- 진로 타래 사례 ---------- */
   const cases = () => D.cases.map((c) => ({ id: c.id, by: c.author_id, category: c.category, job: up(c.job), steps: c.steps || [], when: stamp(c.created_at) }));
   // 사례를 쓸 수 있는 사람: 실 잇기에 나오는 졸업생
@@ -967,7 +1017,7 @@ const Hank = (() => {
     me, saveMe, claimStaff, startSignup, verifyEmail, resendCode, banned, ban, unban, reassign, members, member, nick, tagsOf, sharedThreads,
     extractKeywords, flagWords, questions, question, addQuestion, addAnswer, canEditQuestion, editQuestion, deleteQuestion, reports, addReport, setReportStatus,
     favs, toggleFav, avatar, yarn,
-    pointsOf, pointDetail, pointsRanking, pointsHistory, semesters, careersFor, sortCareers, cases, canWriteCase, addCase, updateCase, caseOf, askerCard, deleteCase,
+    pointsOf, pointDetail, pointsRanking, pointsHistory, kpi, semesters, careersFor, sortCareers, cases, canWriteCase, addCase, updateCase, caseOf, askerCard, deleteCase,
     notifications, needGradeCheck, confirmGrade, deleteAccount, setEmailNotify,
     norm, matches, badgeOf, hiddenText, bannedWords, addBannedWord, removeBannedWord, addSuggestion, suggestions, setSuggestionDone, housekeeping,
   };
