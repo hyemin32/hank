@@ -143,10 +143,13 @@
   // ---------- Q&A ----------
   function qna() {
     return `<h1>Q&amp;A 전체</h1><p class="muted">공개·비공개 질문과 모든 답변을 확인할 수 있어요. 자동 감지로 숨겨진 답변도 보여요.</p>
-      <ul class="list">${Hank.questions().map((q) => `<li><details class="case admin-q"><summary><span><span class="tag">#${esc(q.tag)}</span> ${esc(q.title)}</span><span class="muted small">${q.kind === 'private' ? '비공개 · ' : ''}${who(q.author)} · 답변 ${q.answers.length}</span></summary>
+      <ul class="list" id="qna-list"></ul>`;
+  }
+  function qnaRows() {
+    paginate(document.getElementById('qna-list'), Hank.questions().map((q) => `<li><details class="case admin-q"><summary><span><span class="tag">#${esc(q.tag)}</span> ${esc(q.title)}</span><span class="muted small">${q.kind === 'private' ? '비공개 · ' : ''}${who(q.author)} · 답변 ${q.answers.length}</span></summary>
         ${q.body ? `<p class="q-body">${esc(q.body)}</p>` : ''}
         ${q.answers.map((a) => `<div class="admin-answer${a.hidden ? ' flagged' : ''}"><b>${who(a.by)}</b> <span class="muted small">${esc(a.when)}${a.hidden ? ' · 숨김 (학생에게 안 보임)' : ''}</span><p>${esc(a.text)}</p></div>`).join('') || '<p class="muted small">아직 답변 없음</p>'}
-      </details></li>`).join('')}</ul>`;
+      </details></li>`), '<li class="empty">아직 질문이 없어요</li>');
   }
 
   // ---------- 신고 ----------
@@ -164,14 +167,15 @@
     };
     const words = Hank.bannedWords();
     return `<h1>신고 처리</h1><p class="muted">금지어나 Gemini AI가 부적절하다고 본 글, 회원이 신고한 글은 <b>바로 숨겨지고</b> 여기에 떠요.<br>다른 회원에게는 "부적절한 언행·금지어 사용으로 숨겼어요"라고만 보여요.<br>확인해서 괜찮으면 <b>문제없음 · 다시 게시</b>, 부적절하면 <b>삭제하기</b>를 눌러 주세요. 방출된 회원은 같은 학번으로 다시 가입할 수 없어요.</p>
-      <div class="report-list">${rs.map(card).join('') || '<p class="muted">들어온 신고가 없어요</p>'}</div>
+      <div class="report-list">${rs.filter((r) => r.status === 'new').map(card).join('') || '<p class="muted">처리할 신고가 없어요</p>'}</div>
+      ${rs.some((r) => r.status !== 'new') ? `<section><div class="sec-head"><h2>처리한 신고</h2><span class="muted small">최근 5건</span></div>
+      ${recent('done-reports', '처리한 신고 전체', rs.filter((r) => r.status !== 'new').map(card), (x) => `<div class="report-list">${x}</div>`, '')}</section>` : ''}
       <section class="card"><div class="sec-head"><h2>금지어 설정</h2><span class="muted small">질문·답변에 이 말이 들어가면 올리는 순간 숨겨져요 (띄어쓰기·대소문자 무시). Gemini AI는 목록에 없는 표현도 걸러요.</span></div>
         <div class="chips banned-words">${words.map((w) => `<span class="chip word-chip">${esc(w)} <button type="button" class="x" data-unword="${esc(w)}" aria-label="${esc(w)} 빼기">×</button></span>`).join('') || '<span class="muted">금지어가 없어요</span>'}</div>
         <div class="add-row"><input type="text" id="word-in" placeholder="추가할 금지어 (예: 꺼지세요)" aria-label="추가할 금지어"><button type="button" class="btn sm" id="word-add">추가</button></div></section>
       <section><div class="sec-head"><h2>방출된 회원 (재가입 금지)</h2></div>
-      <div class="table-box"><table><thead><tr><th>닉네임</th><th>이름</th><th>학번</th><th>방출일</th><th></th></tr></thead><tbody>
-      ${banned.map((b) => `<tr><td>${esc(b.nickname)}</td><td>${esc(b.name || '-')}</td><td>${esc(b.studentId || '-')}</td><td>${esc(b.when)}</td><td>${role === 'career' && b.id ? `<button class="btn sm line" data-unban="${b.id}">방출 취소</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">아직 없어요</td></tr>'}
-      </tbody></table></div></section>`;
+      ${recent('banned', '방출된 회원 전체', banned.map((b) => `<tr><td>${esc(b.nickname)}</td><td>${esc(b.name || '-')}</td><td>${esc(b.studentId || '-')}</td><td>${esc(b.when)}</td><td>${role === 'career' && b.id ? `<button class="btn sm line" data-unban="${b.id}">방출 취소</button>` : ''}</td></tr>`), tbl(['닉네임', '이름', '학번', '방출일', '']), '<tr><td colspan="5" class="muted">아직 없어요</td></tr>')}
+      </section>`;
   }
 
   // ---------- 특강 섭외 ----------
@@ -250,8 +254,8 @@
     const list = Hank.suggestions();
     const dt = (iso) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     return `<h1>개선 건의</h1><p class="muted">회원이 왼쪽 아래 ‘개선 제안하기’로 보낸 의견이에요. 누가 보냈는지는 닉네임만 보여요. 반영했으면 ‘반영함’을 눌러 주세요.</p>
-      <div class="report-list">${list.map((x) => `<article class="report-card${x.done ? ' done' : ''}"><div class="report-top"><span class="pill wait">${esc(x.page || '전체')}</span><span class="muted small">${dt(x.created_at)} · ${x.author_id ? esc(Hank.nick(x.author_id)) : '알 수 없음'}</span>${x.done ? '<span class="pill done">반영함</span>' : ''}</div>
-        <p>${esc(x.body)}</p><div class="row-btns"><button class="btn sm line" data-sg="${x.id}" data-done="${!x.done}">${x.done ? '반영 취소' : '반영함'}</button></div></article>`).join('') || '<p class="muted">아직 들어온 건의가 없어요</p>'}</div>`;
+      ${recent('suggest', '개선 건의 전체', list.map((x) => `<article class="report-card${x.done ? ' done' : ''}"><div class="report-top"><span class="pill wait">${esc(x.page || '전체')}</span><span class="muted small">${dt(x.created_at)} · ${x.author_id ? esc(Hank.nick(x.author_id)) : '알 수 없음'}</span>${x.done ? '<span class="pill done">반영함</span>' : ''}</div>
+        <p>${esc(x.body)}</p><div class="row-btns"><button class="btn sm line" data-sg="${x.id}" data-done="${!x.done}">${x.done ? '반영 취소' : '반영함'}</button></div></article>`), (x) => `<div class="report-list">${x}</div>`, '<p class="muted">아직 들어온 건의가 없어요</p>')}`;
   }
 
   // ---------- 프로필 자세히 ----------
@@ -294,6 +298,26 @@
     dlg.showModal();
   }
 
+  // ---------- 쌓이는 기록: 최근 5개만 보이고, '전체 보기'를 누르면 창에서 전부 ----------
+  const ALL = {};
+  function recent(key, title, rows, wrap, empty, n = 5) {
+    ALL[key] = { title, html: wrap(rows.join('') || empty) };
+    return wrap(rows.slice(0, n).join('') || empty)
+      + (rows.length > n ? `<div class="more-row"><button type="button" class="btn sm line" data-all="${key}">전체 보기 (${rows.length}개)</button></div>` : '');
+  }
+  function openAll(key) {
+    const x = ALL[key]; if (!x) return;
+    document.querySelectorAll('dialog.all-dlg').forEach((d) => d.remove());
+    const dlg = document.createElement('dialog');
+    dlg.className = 'modal wide all-dlg';
+    dlg.innerHTML = `<div class="form"><h2>${esc(x.title)}</h2><div class="all-body">${x.html}</div><div class="step-btns"><button class="btn line" data-close>닫기</button></div></div>`;
+    document.body.appendChild(dlg);
+    dlg.querySelector('[data-close]').onclick = () => { dlg.close(); dlg.remove(); };
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.showModal();
+  }
+  const tbl = (head) => (body) => `<div class="table-box"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+
   // ---------- 관리자 계정 (승인, 접속 기록, 비밀번호) ----------
   function staffTab() {
     const career = Hank.isCareer();
@@ -315,10 +339,9 @@
       <div class="table-box"><table><thead><tr><th>이름</th><th>역할</th><th>이메일</th><th>승인일</th><th></th></tr></thead><tbody>
       ${ok.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td>${ROLE_NAME[x.role]}</td><td>${esc(x.email)}</td><td>${x.approved_at ? dt(x.approved_at) : '-'}</td><td>${x.id !== st.id && x.role !== 'career' ? `<button class="btn sm line" data-reject="${x.id}">권한 없애기</button>` : ''}</td></tr>`).join('')}
       </tbody></table></div></section>
-      <section><div class="sec-head"><h2>관리자 접속 기록</h2><span class="muted small">최근 300건 · 개인정보 유출 사고 대비</span></div>
-      <div class="table-box"><table><thead><tr><th>시각</th><th>접속한 사람</th><th>계정</th><th>역할</th><th>기기</th></tr></thead><tbody>
-      ${Hank.accessLog().map((l) => `<tr><td>${dt(l.created_at)}</td><td><b>${esc(l.operator_name)}</b></td><td>${esc(l.email)}</td><td>${ROLE_NAME[l.role] || ''}</td><td class="small muted">${esc((l.user_agent || '').slice(0, 60))}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">기록이 없어요</td></tr>'}
-      </tbody></table></div></section>${pw}`;
+      <section><div class="sec-head"><h2>관리자 접속 기록</h2><span class="muted small">최근 5건 · 전체 보기는 최근 300건 · 개인정보 유출 사고 대비</span></div>
+      ${recent('access', '관리자 접속 기록 (최근 300건)', Hank.accessLog().map((l) => `<tr><td>${dt(l.created_at)}</td><td><b>${esc(l.operator_name)}</b></td><td>${esc(l.email)}</td><td>${ROLE_NAME[l.role] || ''}</td><td class="small muted">${esc((l.user_agent || '').slice(0, 60))}</td></tr>`), tbl(['시각', '접속한 사람', '계정', '역할', '기기']), '<tr><td colspan="5" class="muted">기록이 없어요</td></tr>')}
+      </section>${pw}`;
   }
 
   // ---------- 실타래 기록 (학기별 참여도, 명예 멘토·멘티 Top 3 시상 근거) ----------
@@ -332,7 +355,7 @@
     let hist;
     try { hist = await Hank.pointsHistory(); } catch (ex) { box.innerHTML = `<p class="muted">${esc(ex.message)}</p>`; return; }
     if (!document.body.contains(box)) return;
-    box.innerHTML = hist.map((h) => {
+    const cards = hist.map((h) => {
       const top3 = (alumni) => h.rows.filter((r) => (r.m.type === 'alumni') === alumni && live(r.m)).slice(0, 3)
         .map((r) => `<b>${esc(r.m.name || r.m.nickname)}</b> (${esc(r.m.nickname)}, ${r.points})`).join(', ') || '없음';
       return `<section class="card"><div class="sec-head"><h2>${esc(h.label)}${h.current ? ' <span class="pill wait">이번 학기</span>' : ''}</h2>
@@ -341,7 +364,8 @@
         <div class="table-box"><table><thead><tr><th>순위</th><th>이름</th><th>닉네임</th><th>구분</th><th>실타래</th><th>공개 질문</th><th>공개 답변</th><th>1:1 질문</th><th>1:1 답변</th></tr></thead><tbody>
         ${h.rows.slice(0, 15).map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.m.name || '-')}</td><td>${esc(r.m.nickname)}</td><td>${typeName(r.m)}${live(r.m) ? '' : ' (탈퇴·방출)'}</td><td><b>${r.points}</b></td><td>${r.pub_q ?? '-'}</td><td>${r.pub_a ?? '-'}</td><td>${r.prv_q ?? '-'}</td><td>${r.prv_a ?? '-'}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">이 학기에는 기록이 없어요</td></tr>'}
         </tbody></table></div></section>`;
-    }).join('');
+    });
+    box.innerHTML = recent('points', '학기별 실타래 기록 전체', cards, (x) => `<div class="pt-list">${x}</div>`, '<p class="muted">아직 기록이 없어요</p>');
   }
 
   // ---------- 성과 지표 (KPI): 서비스가 실제로 쓰이는지 숫자로 확인 ----------
@@ -363,6 +387,8 @@
     const mauRate = v && m.total ? v.mau / m.total : null;
     const revisit = v && v.mau ? v.revisit / v.mau : null;
     const goal = (ok, text) => `<span class="kpi-goal${ok == null ? '' : ok ? ' ok' : ' low'}">목표 ${text}${ok == null ? '' : ok ? ' · 달성' : ' · 아직'}</span>`;
+    // 기록이 있는 달만 (실제 운영을 시작한 2026년 12월부터, 가입·질문·답변·방문 중 하나라도), 최근 달이 위로
+    const months = k.months.filter((r) => r.month >= '2026-12' && (r.joined || r.questions || r.answers || r.active)).reverse();
     const since = v ? (v.since ? `${esc(String(v.since).slice(0, 10))}부터 집계` : '오늘부터 집계') : '14번째 SQL 실행 후 집계 시작';
     const card = (title, big, sub, foot) => `<div class="kpi-card"><span class="kpi-title">${title}</span><b>${big}</b><span class="kpi-sub">${sub}</span>${foot || ''}</div>`;
     box.innerHTML = `<div class="kpi-grid">
@@ -373,10 +399,9 @@
       ${card('평균 첫 답변 시간', dur(a.avgHours), `질문이 올라온 뒤 첫 답까지 · 이틀 안 답변 ${pct(a.within2d)}`, goal(a.avgHours == null ? null : a.avgHours <= KPI_GOALS.avgHours, dur(KPI_GOALS.avgHours) + ' 이내'))}
       ${card('질문', a.questions + '개', `공개 ${k.qa.pub.questions} · 1:1 ${k.qa.prv.questions}`, `<span class="kpi-goal">숨긴 질문 제외</span>`)}
     </div>
-    <section class="card kpi-sec"><div class="sec-head"><h2>월별 추이</h2><span class="muted small">Hank를 연 2026년 9월부터</span></div>
-      <div class="table-box"><table><thead><tr><th>월</th><th>새 가입</th><th>방문한 회원</th><th>질문</th><th>답변</th><th>답변율</th><th>평균 첫 답변</th></tr></thead><tbody>
-      ${k.months.slice().reverse().map((r) => `<tr><td><b>${esc(r.month.slice(0, 4) + '년 ' + Number(r.month.slice(5)) + '월')}</b></td><td>${r.joined}</td><td>${r.active == null ? '<span class="muted">–</span>' : r.active}</td><td>${r.questions}</td><td>${r.answers}</td><td>${pct(r.rate)}</td><td>${dur(r.avgHours)}</td></tr>`).join('')}
-      </tbody></table></div></section>
+    <section class="card kpi-sec"><div class="sec-head"><h2>월별 추이</h2><span class="muted small">기록이 있는 달만 · 최근 5개월</span></div>
+      ${recent('months', '월별 추이 전체', months.map((r) => `<tr><td><b>${esc(r.month.slice(0, 4) + '년 ' + Number(r.month.slice(5)) + '월')}</b></td><td>${r.joined}</td><td>${r.active == null ? '<span class="muted">–</span>' : r.active}</td><td>${r.questions}</td><td>${r.answers}</td><td>${pct(r.rate)}</td><td>${dur(r.avgHours)}</td></tr>`), tbl(['월', '새 가입', '방문한 회원', '질문', '답변', '답변율', '평균 첫 답변']), '<tr><td colspan="7" class="muted">아직 기록이 없어요</td></tr>')}
+      </section>
     <section class="card kpi-sec"><div class="sec-head"><h2>공개 질문과 1:1 질문 나눠 보기</h2></div>
       <div class="table-box"><table><thead><tr><th>구분</th><th>질문</th><th>답이 달린 질문</th><th>답변율</th><th>평균 첫 답변</th><th>이틀 안 답변</th></tr></thead><tbody>
       ${[['공개 질문', k.qa.pub], ['1:1 질문', k.qa.prv]].map(([t, x]) => `<tr><td><b>${t}</b></td><td>${x.questions}</td><td>${x.answered}</td><td>${pct(x.rate)}</td><td>${dur(x.avgHours)}</td><td>${pct(x.within2d)}</td></tr>`).join('')}
@@ -391,11 +416,15 @@
     if (tab === 'lecture') lectureResults();
     if (tab === 'points') pointsFill();
     if (tab === 'kpi') kpiFill();
+    if (tab === 'qna') qnaRows();
+    document.querySelectorAll('dialog.all-dlg').forEach((d) => { d.close(); d.remove(); });
     badge();
   }
 
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tab]');
+    const all = e.target.closest('[data-all]');
+    if (all) { openAll(all.dataset.all); return; }
     if (t) { tab = t.dataset.tab; document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', x === t)); render(); return; }
     const go = e.target.closest('[data-go]');
     if (go) { document.querySelector(`[data-tab="${go.dataset.go}"]`).click(); return; }
