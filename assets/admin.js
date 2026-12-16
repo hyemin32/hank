@@ -344,11 +344,53 @@
     }).join('');
   }
 
+  // ---------- 성과 지표 (KPI): 서비스가 실제로 쓰이는지 숫자로 확인 ----------
+  // 목표는 우리가 정한 첫 학기 목표예요. 바꾸려면 아래 숫자만 고치면 돼요.
+  const KPI_GOALS = { mauRate: 0.5, revisit: 0.4, answerRate: 0.8, avgHours: 48 };
+  const pct = (v) => (v == null ? '–' : Math.round(v * 100) + '%');
+  const dur = (h) => (h == null ? '–' : h < 1 ? Math.max(1, Math.round(h * 60)) + '분' : h <= 48 ? Math.round(h) + '시간' : (h / 24).toFixed(1) + '일');
+  function kpi() {
+    return `<h1>성과 지표 (KPI)</h1>
+      <p class="muted">Hank가 실제로 쓰이고 있는지 숫자로 확인하는 화면이에요. 가입자·질문·답변은 지금까지의 기록으로 계산하고, 방문(월간 활성 이용자·재방문율)은 접속 기록을 남기기 시작한 날부터 세요.<br>숨긴 글은 빼고, 내 질문에 내가 단 답변은 답변으로 세지 않아요.</p>
+      <div id="kpi-box"><p class="muted">불러오는 중…</p></div>`;
+  }
+  async function kpiFill() {
+    const box = document.getElementById('kpi-box');
+    let k;
+    try { k = await Hank.kpi(); } catch (ex) { box.innerHTML = `<p class="muted">${esc(ex.message)}</p>`; return; }
+    if (!document.body.contains(box)) return;
+    const v = k.visits, a = k.qa.all, m = k.members;
+    const mauRate = v && m.total ? v.mau / m.total : null;
+    const revisit = v && v.mau ? v.revisit / v.mau : null;
+    const goal = (ok, text) => `<span class="kpi-goal${ok == null ? '' : ok ? ' ok' : ' low'}">목표 ${text}${ok == null ? '' : ok ? ' · 달성' : ' · 아직'}</span>`;
+    const since = v ? (v.since ? `${esc(String(v.since).slice(0, 10))}부터 집계` : '오늘부터 집계') : '14번째 SQL 실행 후 집계 시작';
+    const card = (title, big, sub, foot) => `<div class="kpi-card"><span class="kpi-title">${title}</span><b>${big}</b><span class="kpi-sub">${sub}</span>${foot || ''}</div>`;
+    box.innerHTML = `<div class="kpi-grid">
+      ${card('가입자', m.total + '명', `재학생 ${m.student} · 졸업생 ${m.alumni} · 이번 달 +${m.thisMonth}`, `<span class="kpi-goal">탈퇴·방출 회원 제외</span>`)}
+      ${card('월간 활성 이용자 (MAU)', v ? v.mau + '명' : '–', v ? `최근 30일에 한 번 이상 들어온 회원 · 회원의 ${pct(mauRate)}` : '최근 30일에 한 번 이상 들어온 회원', goal(mauRate == null ? null : mauRate >= KPI_GOALS.mauRate, '회원의 ' + pct(KPI_GOALS.mauRate)) + `<span class="kpi-since">${since}</span>`)}
+      ${card('재방문율', pct(revisit), v ? `최근 30일 이용자 ${v.mau}명 중 이틀 이상 들어온 ${v.revisit}명` : '최근 30일 이용자 중 이틀 이상 들어온 비율', goal(revisit == null ? null : revisit >= KPI_GOALS.revisit, pct(KPI_GOALS.revisit)) + `<span class="kpi-since">${since}</span>`)}
+      ${card('질문 대비 답변율', pct(a.rate), `질문 ${a.questions}개 중 ${a.answered}개에 답이 달렸어요`, goal(a.rate == null ? null : a.rate >= KPI_GOALS.answerRate, pct(KPI_GOALS.answerRate)))}
+      ${card('평균 첫 답변 시간', dur(a.avgHours), `질문이 올라온 뒤 첫 답까지 · 이틀 안 답변 ${pct(a.within2d)}`, goal(a.avgHours == null ? null : a.avgHours <= KPI_GOALS.avgHours, dur(KPI_GOALS.avgHours) + ' 이내'))}
+      ${card('질문', a.questions + '개', `공개 ${k.qa.pub.questions} · 1:1 ${k.qa.prv.questions}`, `<span class="kpi-goal">숨긴 질문 제외</span>`)}
+    </div>
+    <section class="card kpi-sec"><div class="sec-head"><h2>월별 추이</h2><span class="muted small">Hank를 연 2026년 9월부터</span></div>
+      <div class="table-box"><table><thead><tr><th>월</th><th>새 가입</th><th>방문한 회원</th><th>질문</th><th>답변</th><th>답변율</th><th>평균 첫 답변</th></tr></thead><tbody>
+      ${k.months.slice().reverse().map((r) => `<tr><td><b>${esc(r.month.slice(0, 4) + '년 ' + Number(r.month.slice(5)) + '월')}</b></td><td>${r.joined}</td><td>${r.active == null ? '<span class="muted">–</span>' : r.active}</td><td>${r.questions}</td><td>${r.answers}</td><td>${pct(r.rate)}</td><td>${dur(r.avgHours)}</td></tr>`).join('')}
+      </tbody></table></div></section>
+    <section class="card kpi-sec"><div class="sec-head"><h2>공개 질문과 1:1 질문 나눠 보기</h2></div>
+      <div class="table-box"><table><thead><tr><th>구분</th><th>질문</th><th>답이 달린 질문</th><th>답변율</th><th>평균 첫 답변</th><th>이틀 안 답변</th></tr></thead><tbody>
+      ${[['공개 질문', k.qa.pub], ['1:1 질문', k.qa.prv]].map(([t, x]) => `<tr><td><b>${t}</b></td><td>${x.questions}</td><td>${x.answered}</td><td>${pct(x.rate)}</td><td>${dur(x.avgHours)}</td><td>${pct(x.within2d)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="muted small">1:1 질문은 7일 안에 답이 없으면 다른 졸업생에게 넘어가요. 평균 첫 답변 시간이 길면 재배정 기준이나 3일 알림을 다시 살펴보세요.</p></section>
+    ${Hank.isDemo() ? '<p class="muted small">예시 화면의 방문 숫자는 가상 숫자예요.</p>' : ''}`;
+  }
+
   function render() {
-    main.innerHTML = { overview, members, qna, reports, lecture, points, suggest, staff: staffTab }[tab]();
+    main.innerHTML = { overview, members, qna, reports, lecture, kpi, points, suggest, staff: staffTab }[tab]();
     if (tab === 'members') memberRows();
     if (tab === 'lecture') lectureResults();
     if (tab === 'points') pointsFill();
+    if (tab === 'kpi') kpiFill();
     badge();
   }
 
